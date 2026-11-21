@@ -748,76 +748,88 @@ export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
               })}
             </div>
 
-            <div className="mt-3 space-y-2.5">
+            <div className="mt-3 grid grid-cols-2 gap-3">
               {filteredServices.length === 0 ? (
-                <EmptyState
-                  title="Nenhum serviço cadastrado"
-                  description="Adicione serviços por modelo de aparelho para aparecerem no app do cliente."
-                  action={
-                    <button
-                      type="button"
-                      onClick={openNewServiceModal}
-                      className="w-full h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold flex items-center justify-center gap-1.5"
-                    >
-                      <Plus size={18} /> Cadastrar serviço
-                    </button>
-                  }
-                />
+                <div className="col-span-2">
+                  <EmptyState
+                    title="Nenhum serviço cadastrado"
+                    description="Adicione serviços por modelo de aparelho para aparecerem no app do cliente."
+                    action={
+                      <button
+                        type="button"
+                        onClick={openNewServiceModal}
+                        className="w-full h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold flex items-center justify-center gap-1.5"
+                      >
+                        <Plus size={18} /> Cadastrar serviço
+                      </button>
+                    }
+                  />
+                </div>
               ) : (
                 filteredServices.map((srv) => (
-                  <div
+                  <article
                     key={srv.id}
-                    className="bg-white border border-[#E3E4E8] rounded-[14px] p-3"
+                    className="min-w-0 bg-white rounded-[16px] p-3 border border-[#E3E4E8] shadow-[0_1px_3px_rgba(22,24,29,0.05)] flex flex-col justify-between"
                   >
-                    <div className="flex justify-between items-start gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-start justify-between gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEditServiceModal(srv)}
+                          className="text-left min-w-0 flex-1"
+                        >
+                          <h3 className="text-[14px] leading-tight font-bold text-[#16181D] line-clamp-2">
+                            {srv.name}
+                          </h3>
+                          <p className="text-[11px] text-[#5F6368] mt-1 line-clamp-2">
+                            {srv.deviceModel}
+                          </p>
+                        </button>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={srv.active}
+                          aria-label={`Alternar ${srv.name}`}
+                          onClick={() => toggleServiceActive(srv.id)}
+                          className="w-[36px] h-[36px] -mt-1 -mr-1 flex items-center justify-center shrink-0"
+                        >
+                          <span
+                            className={`w-[32px] h-[19px] rounded-full relative transition-colors block ${
+                              srv.active ? 'bg-[#1B9A47]' : 'bg-[#C5C8CF]'
+                            }`}
+                          >
+                            <span
+                              className={`absolute top-[2px] w-[15px] h-[15px] rounded-full bg-white transition-all ${
+                                srv.active ? 'right-[2px]' : 'left-[2px]'
+                              }`}
+                            />
+                          </span>
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5 mt-2.5">
+                        <span className="text-[10px] leading-4 bg-[#F4F5F7] text-[#5F6368] px-2 py-0.5 rounded-full">
+                          {srv.estimatedTime}
+                        </span>
+                        <span className="text-[10px] leading-4 bg-[#EAF6EE] text-[#17692F] px-2 py-0.5 rounded-full font-semibold">
+                          {srv.warrantyDays} dias de garantia
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 pt-2.5 border-t border-[#F0F1F4] flex flex-col gap-2">
+                      <span className="text-[16px] font-extrabold text-[#16181D] tabular-nums">
+                        {formatBRL(srv.price)}
+                      </span>
                       <button
                         type="button"
                         onClick={() => openEditServiceModal(srv)}
-                        className="text-left flex-1 min-w-0"
+                        className="w-full min-h-[36px] bg-[#B91C3C] text-white text-[12px] font-semibold py-2 rounded-[11px]"
                       >
-                        <div className="text-[15px] font-bold text-[#16181D] truncate">
-                          {srv.name}
-                        </div>
-                        <div className="text-[13px] text-[#5F6368] mt-0.5 truncate">
-                          {srv.deviceModel}
-                        </div>
-                      </button>
-
-                      {/* Interruptor ativo/inativo dentro de alvo 44px */}
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={srv.active}
-                        aria-label={`Alternar ${srv.name}`}
-                        onClick={() => toggleServiceActive(srv.id)}
-                        className="w-[48px] h-[44px] -mt-2 -mr-1 flex items-center justify-center shrink-0"
-                      >
-                        <span
-                          className={`w-[44px] h-[26px] rounded-[13px] relative transition-colors block ${
-                            srv.active ? 'bg-[#1B9A47]' : 'bg-[#C5C8CF]'
-                          }`}
-                        >
-                          <span
-                            className={`absolute top-[3px] w-[20px] h-[20px] rounded-full bg-white transition-all ${
-                              srv.active ? 'right-[3px]' : 'left-[3px]'
-                            }`}
-                          />
-                        </span>
+                        Editar serviço
                       </button>
                     </div>
-
-                    <div className="flex gap-2 mt-2 text-[12px] font-semibold flex-wrap tabular-nums">
-                      <span className="px-2 py-0.5 rounded-[8px] bg-[#F4F5F7] text-[#16181D]">
-                        {formatBRL(srv.price)}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-[8px] bg-[#F4F5F7] text-[#16181D]">
-                        {srv.estimatedTime}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-[8px] bg-[#EAF6EE] text-[#17692F]">
-                        {srv.warrantyDays} dias de garantia
-                      </span>
-                    </div>
-                  </div>
+                  </article>
                 ))
               )}
             </div>
