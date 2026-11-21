@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Kora</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>body{margin:0}button{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#FAFAFB;font-family:Inter,system-ui,sans-serif;color:#16181D;padding:20px 16px 0">
+<div style="display:flex;align-items:center;height:44px"><button aria-label="Voltar" style="width:44px;height:44px;margin-left:-10px;border:0;background:transparent"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16181D" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="font-size:18px;font-weight:800;letter-spacing:-0.4px">Notificações</div></div>
+<div style="display:flex;gap:8px;margin-top:6px"><button style="height:44px;padding:0 16px;border-radius:22px;border:0;background:#16181D;color:#fff;font-size:14px;font-weight:600">Todas</button><button style="height:44px;padding:0 16px;border-radius:22px;border:1px solid #D5D8DF;background:#fff;font-size:14px;font-weight:600">Pedidos</button><button style="height:44px;padding:0 16px;border-radius:22px;border:1px solid #D5D8DF;background:#fff;font-size:14px;font-weight:600">Promoções</button></div>
+<div style="margin-top:12px;background:#fff;border:1px solid #E3E4E8;border-radius:16px;overflow:hidden">
+<div style="display:flex;gap:10px;padding:14px;background:#FFF7F8;border-bottom:1px solid #F0F1F4"><span style="width:8px;height:8px;border-radius:4px;background:{{brand}};flex:none;margin-top:6px"></span><div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">Seu aparelho está pronto</b><span style="font-size:12px;color:#5F6368;white-space:nowrap">[há X min]</span></div><div style="font-size:13px;color:#3C4043;margin-top:3px;line-height:1.4">KORA Centro finalizou a troca de bateria. Retire na loja.</div></div></div>
+<div style="display:flex;gap:10px;padding:14px;background:#FFF7F8;border-bottom:1px solid #F0F1F4"><span style="width:8px;height:8px;border-radius:4px;background:{{brand}};flex:none;margin-top:6px"></span><div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">Pedido em reparo</b><span style="font-size:12px;color:#5F6368;white-space:nowrap">[hora]</span></div><div style="font-size:13px;color:#3C4043;margin-top:3px;line-height:1.4">A troca de tela do pedido #[0000] começou.</div></div></div>
+<div style="display:flex;gap:10px;padding:14px;background:#fff;border-bottom:1px solid #F0F1F4"><span style="width:8px;flex:none"></span><div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">Cupom da sua loja favorita</b><span style="font-size:12px;color:#5F6368;white-space:nowrap">[ontem]</span></div><div style="font-size:13px;color:#3C4043;margin-top:3px;line-height:1.4">[Loja] oferece [X]% em acessórios até [data].</div></div></div>
+<div style="display:flex;gap:10px;padding:14px;background:#fff;border-bottom:1px solid #F0F1F4"><span style="width:8px;flex:none"></span><div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">Avalie seu pedido</b><span style="font-size:12px;color:#5F6368;white-space:nowrap">[dd/mm]</span></div><div style="font-size:13px;color:#3C4043;margin-top:3px;line-height:1.4">Conte como foi o serviço da película.</div></div></div>
+</div>
+<button style="width:100%;height:48px;margin-top:12px;border:0;background:transparent;color:{{brand}};font-size:14px;font-weight:700">Marcar todas como lidas</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#C42A44"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { brand: this.props.brand ?? '#C42A44' }; }
+}
+</script>
+</body>
+</html>

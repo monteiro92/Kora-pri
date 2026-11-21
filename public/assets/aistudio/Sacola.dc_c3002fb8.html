@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Kora</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>body{margin:0}button{font-family:inherit}input{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#FAFAFB;font-family:Inter,system-ui,sans-serif;color:#16181D;padding:20px 16px 0">
+<div style="display:flex;align-items:center;height:44px"><button aria-label="Voltar" style="width:44px;height:44px;margin-left:-10px;border:0;background:transparent"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16181D" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="font-size:18px;font-weight:800;letter-spacing:-0.4px">Sacola</div></div>
+<div style="display:flex;gap:6px;background:#EEF0F3;border-radius:14px;padding:4px;margin-top:6px"><button style="flex:1;height:44px;border:0;border-radius:11px;background:transparent;font-size:14px;font-weight:600;color:#5F6368">Itens · 3</button><button style="flex:1;height:44px;border:0;border-radius:11px;background:#fff;font-size:14px;font-weight:700;color:#16181D;box-shadow:0 1px 3px rgba(0,0,0,.12)">Meus pedidos</button></div>
+<div style="margin-top:10px;background:#fff;border:1px solid #E3E4E8;border-radius:14px;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">Troca de tela</div><span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;background:#E6F0FF;color:#0B4CB3">Em reparo</span></div><div style="font-size:13px;color:#5F6368;margin-top:3px">[Loja] · R$ [—] · [data]</div><button style="height:44px;padding:0 16px;border-radius:12px;border:1px solid #D5D8DF;background:#fff;color:#16181D;font-size:13px;font-weight:700;margin-top:10px">Acompanhar</button></div>
+<div style="margin-top:10px;background:#fff;border:1px solid #E3E4E8;border-radius:14px;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">Troca de bateria</div><span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;background:#EAF6EE;color:#17692F">Pronto para retirada</span></div><div style="font-size:13px;color:#5F6368;margin-top:3px">[Loja] · R$ [—] · [data]</div><button style="height:44px;padding:0 16px;border-radius:12px;border:0;background:{{brand}};color:#fff;font-size:13px;font-weight:700;margin-top:10px">Ver como retirar</button></div>
+<div style="margin-top:10px;background:#fff;border:1px solid #E3E4E8;border-radius:14px;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">Película</div><span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;background:#EEF0F3;color:#3C4043">Entregue</span></div><div style="font-size:13px;color:#5F6368;margin-top:3px">[Loja] · R$ [—] · [data]</div><button style="height:44px;padding:0 16px;border-radius:12px;border:1px solid #D5D8DF;background:#fff;color:#16181D;font-size:13px;font-weight:700;margin-top:10px">Avaliar</button></div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:76px;background:#fff;border-top:1px solid #ECEDF0;display:flex;padding:6px 8px 0;box-sizing:border-box"><button style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#5F6368;height:50px;position:relative"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="2" aria-hidden="true"><path d="M4 10l1.5-5h13L20 10M4 10v10h16V10M4 10h16M10 20v-5h4v5"></path></svg>Início</button><button style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#5F6368;height:50px;position:relative"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Busca</button><button style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:700;color:{{brand}};height:50px;position:relative"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="2" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"></path></svg>Sacola<span style="position:absolute;top:-2px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:{{brand}};color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">3</span></button><button style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#5F6368;height:50px;position:relative"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Perfil</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#C42A44"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { brand: this.props.brand ?? '#C42A44' }; }
+}
+</script>
+</body>
+</html>

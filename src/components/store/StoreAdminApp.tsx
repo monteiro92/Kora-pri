@@ -1,0 +1,1214 @@
+import React, { useMemo, useState } from 'react';
+import {
+  BarChart3,
+  ChevronLeft,
+  LayoutGrid,
+  List,
+  LogOut,
+  Plus,
+  Receipt,
+  Trash2,
+} from 'lucide-react';
+import { useKora } from '../../context/KoraContext';
+import { Order, OrderStatus, ServiceCategory, ServiceItem } from '../../types';
+import {
+  buildWhatsAppUrl,
+  formatBRL,
+  getOrderStatusStyle,
+  NEXT_ORDER_STATUS,
+  ORDER_STATUS_LABEL,
+  ORDER_STEPS,
+} from '../../utils/format';
+import { EmptyState, MobileShell } from '../BrandUI';
+
+type StoreTab = 'resumo' | 'pedidos' | 'catalogo' | 'financeiro';
+type CatalogFilter = 'Todos' | ServiceCategory;
+
+const SHORT_STEP_LABEL: Record<Exclude<OrderStatus, 'cancelado'>, string> = {
+  recebido: 'Recebido',
+  diagnostico: 'Diagnóstico',
+  em_reparo: 'Reparo',
+  pronto: 'Pronto',
+  entregue: 'Entregue',
+};
+
+export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
+  const {
+    state,
+    currentStore,
+    logout,
+    toggleStoreOpen,
+    advanceOrderStatus,
+    sendOrderQuote,
+    updateOrderInternalNotes,
+    addService,
+    updateService,
+    deleteService,
+    toggleServiceActive,
+    upgradeStorePlan,
+  } = useKora();
+
+  const handleLogout = onLogout ?? logout;
+
+  const [tab, setTab] = useState<StoreTab>('resumo');
+  const [statusFilter, setStatusFilter] = useState<OrderStatus | 'todos'>('recebido');
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [catalogFilter, setCatalogFilter] = useState<CatalogFilter>('Todos');
+
+  // Modais
+  const [quoteOrder, setQuoteOrder] = useState<Order | null>(null);
+  const [quotePrice, setQuotePrice] = useState('');
+  const [quoteEta, setQuoteEta] = useState('');
+  const [quoteNote, setQuoteNote] = useState('');
+
+  const [serviceModalOpen, setServiceModalOpen] = useState(false);
+  const [editingService, setEditingService] = useState<ServiceItem | null>(null);
+  const [srvName, setSrvName] = useState('');
+  const [srvCategory, setSrvCategory] = useState<ServiceCategory>('Tela');
+  const [srvModel, setSrvModel] = useState('');
+  const [srvPrice, setSrvPrice] = useState('');
+  const [srvEta, setSrvEta] = useState('');
+  const [srvWarranty, setSrvWarranty] = useState('90');
+
+  const [premiumModalOpen, setPremiumModalOpen] = useState(false);
+  const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setFeedbackToast(msg);
+    setTimeout(() => setFeedbackToast(null), 2600);
+  };
+
+  // Lojista só enxerga os dados da própria loja
+  const storeOrders = useMemo(
+    () =>
+      currentStore
+        ? state.orders.filter((o) => o.storeId === currentStore.id)
+        : [],
+    [state.orders, currentStore]
+  );
+
+  const storeServices = useMemo(
+    () =>
+      currentStore
+        ? state.services.filter((s) => s.storeId === currentStore.id)
+        : [],
+    [state.services, currentStore]
+  );
+
+  const storeInvoices = useMemo(
+    () =>
+      currentStore
+        ? state.invoices.filter((i) => i.storeId === currentStore.id)
+        : [],
+    [state.invoices, currentStore]
+  );
+
+  if (!currentStore) {
+    return (
+      <MobileShell>
+        <div className="flex-1 flex flex-col items-center justify-center p-6">
+          <EmptyState
+            title="Nenhuma loja vinculada"
+            description="Entre novamente com uma conta de lojista válida."
+            action={
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+              >
+                Voltar ao login
+              </button>
+            }
+          />
+        </div>
+      </MobileShell>
+    );
+  }
+
+  const activePlan = state.plans.find((p) => p.id === currentStore.plan);
+  const premiumPlan = state.plans.find((p) => p.id === 'premium');
+
+  const todayPrefix = new Date().toISOString().slice(0, 10);
+  const ordersToday = storeOrders.filter(
+    (o) =>
+      o.createdAt.startsWith(todayPrefix) || o.createdAt.startsWith('2026-11-21')
+  );
+  const revenueToday = ordersToday
+    .filter((o) => o.status !== 'cancelado')
+    .reduce((acc, o) => acc + o.total, 0);
+  const inRepairCount = storeOrders.filter(
+    (o) => o.status === 'em_reparo' || o.status === 'diagnostico'
+  ).length;
+  const newCount = storeOrders.filter((o) => o.status === 'recebido').length;
+
+  const filteredOrders =
+    statusFilter === 'todos'
+      ? storeOrders
+      : storeOrders.filter((o) => o.status === statusFilter);
+
+  const filteredServices =
+    catalogFilter === 'Todos'
+      ? storeServices
+      : storeServices.filter((s) => s.category === catalogFilter);
+
+  const selectedOrder = selectedOrderId
+    ? storeOrders.find((o) => o.id === selectedOrderId) ?? null
+    : null;
+
+  const openNewServiceModal = () => {
+    setEditingService(null);
+    setSrvName('');
+    setSrvCategory('Tela');
+    setSrvModel('');
+    setSrvPrice('');
+    setSrvEta('2 horas');
+    setSrvWarranty('90');
+    setServiceModalOpen(true);
+  };
+
+  const openEditServiceModal = (srv: ServiceItem) => {
+    setEditingService(srv);
+    setSrvName(srv.name);
+    setSrvCategory(srv.category);
+    setSrvModel(srv.deviceModel);
+    setSrvPrice(String(srv.price));
+    setSrvEta(srv.estimatedTime);
+    setSrvWarranty(String(srv.warrantyDays));
+    setServiceModalOpen(true);
+  };
+
+  const handleSaveService = (e: React.FormEvent) => {
+    e.preventDefault();
+    const numericPrice = Number(srvPrice.replace(',', '.'));
+    const numericWarranty = Number(srvWarranty) || 0;
+    if (!srvName.trim() || !srvModel.trim() || Number.isNaN(numericPrice) || numericPrice <= 0) {
+      return;
+    }
+
+    if (editingService) {
+      updateService(editingService.id, {
+        name: srvName.trim(),
+        category: srvCategory,
+        deviceModel: srvModel.trim(),
+        price: numericPrice,
+        estimatedTime: srvEta.trim() || '2 horas',
+        warrantyDays: numericWarranty,
+      });
+      showToast('Serviço atualizado no catálogo.');
+    } else {
+      addService(currentStore.id, {
+        name: srvName.trim(),
+        category: srvCategory,
+        deviceModel: srvModel.trim(),
+        price: numericPrice,
+        estimatedTime: srvEta.trim() || '2 horas',
+        warrantyDays: numericWarranty,
+      });
+      showToast('Novo serviço adicionado ao catálogo.');
+    }
+    setServiceModalOpen(false);
+  };
+
+  /* ===================== DETALHE DO PEDIDO ===================== */
+  if (selectedOrder) {
+    const stepIndex = ORDER_STEPS.indexOf(selectedOrder.status);
+    const nextAction = NEXT_ORDER_STATUS[selectedOrder.status];
+    const whatsappClientUrl = buildWhatsAppUrl(
+      selectedOrder.clientPhone,
+      `Olá ${selectedOrder.clientName}, aqui é da ${currentStore.name} sobre o pedido #${selectedOrder.code} (${selectedOrder.serviceName}).`
+    );
+
+    return (
+      <MobileShell>
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FAFAFB] relative">
+          <div className="bg-white px-4 pt-5 pb-3.5 border-b border-[#ECEDF0] flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSelectedOrderId(null)}
+              aria-label="Voltar"
+              className="w-[44px] h-[44px] -ml-2.5 flex items-center justify-center text-[#16181D]"
+            >
+              <ChevronLeft size={22} strokeWidth={2} />
+            </button>
+            <div className="min-w-0">
+              <div className="text-[12px] text-[#5F6368] font-semibold truncate">
+                {selectedOrder.serviceName}
+              </div>
+              <div className="text-[20px] font-extrabold tracking-[-0.5px] tabular-nums">
+                Pedido #{selectedOrder.code}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3.5 pb-28 space-y-2.5">
+            {/* Andamento horizontal */}
+            <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-bold">Andamento</span>
+                <span className="text-[12px] font-semibold text-[#5F6368]">
+                  {ORDER_STATUS_LABEL[selectedOrder.status]}
+                </span>
+              </div>
+
+              {selectedOrder.status === 'cancelado' ? (
+                <div className="mt-3 text-[13px] font-semibold text-[#A8203A] bg-[#FDECEF] rounded-[10px] p-2.5">
+                  Pedido cancelado
+                </div>
+              ) : (
+                <div className="flex justify-between mt-3 text-[11px] font-semibold text-center">
+                  {ORDER_STEPS.map((st, idx) => {
+                    const done =
+                      idx < stepIndex || selectedOrder.status === 'entregue';
+                    const current =
+                      idx === stepIndex && selectedOrder.status !== 'entregue';
+                    return (
+                      <div
+                        key={st}
+                        className={`flex-1 ${
+                          current
+                            ? 'text-[var(--brand)] font-bold'
+                            : done
+                            ? 'text-[#16181D]'
+                            : 'text-[#5F6368]'
+                        }`}
+                      >
+                        <div
+                          className={`w-[14px] h-[14px] rounded-full mx-auto mb-1.5 box-border ${
+                            done
+                              ? 'bg-[var(--brand)]'
+                              : current
+                              ? 'bg-white border-4 border-[var(--brand)]'
+                              : 'bg-[#E3E4E8]'
+                          }`}
+                        />
+                        {SHORT_STEP_LABEL[st as Exclude<OrderStatus, 'cancelado'>]}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Cliente + WhatsApp */}
+            <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[15px] font-bold truncate">
+                  {selectedOrder.clientName}
+                </div>
+                <div className="text-[13px] text-[#5F6368] mt-0.5 truncate">
+                  {selectedOrder.deliveryMode === 'retirada'
+                    ? 'Retirada na loja'
+                    : selectedOrder.deliveryAddress ?? 'Entrega em Balsas'}
+                </div>
+              </div>
+              <a
+                href={whatsappClientUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-[44px] px-3.5 rounded-[12px] border border-[#BFE3CB] bg-[#EAF6EE] text-[#17692F] text-[13px] font-bold flex items-center justify-center shrink-0"
+              >
+                WhatsApp
+              </a>
+            </div>
+
+            {/* Resumo técnico */}
+            <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5 text-[14px] space-y-2.5">
+              <div className="flex justify-between gap-2">
+                <span className="text-[#5F6368]">Aparelho</span>
+                <strong className="text-right">{selectedOrder.deviceModel}</strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#5F6368]">Serviço</span>
+                <strong className="text-right">{selectedOrder.serviceName}</strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#5F6368]">Prazo</span>
+                <strong className="text-right">{selectedOrder.estimatedTime}</strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#5F6368]">Garantia</span>
+                <strong className="text-right text-[#17692F]">
+                  {selectedOrder.warrantyDays} dias
+                </strong>
+              </div>
+              <div className="flex justify-between pt-3 border-t border-[#ECEDF0] text-[16px]">
+                <span className="font-bold">Total</span>
+                <strong className="tabular-nums">
+                  {formatBRL(selectedOrder.total)}
+                </strong>
+              </div>
+            </div>
+
+            {/* Observações internas */}
+            <label className="block">
+              <span className="text-[13px] font-semibold">Observações internas</span>
+              <input
+                type="text"
+                value={selectedOrder.internalNotes}
+                onChange={(e) =>
+                  updateOrderInternalNotes(selectedOrder.id, e.target.value)
+                }
+                placeholder="Ex.: cliente pediu urgência"
+                className="block w-full h-[48px] mt-1.5 px-3.5 rounded-[12px] border border-[#D5D8DF] bg-white text-[15px] outline-none focus:border-[var(--brand)]"
+              />
+            </label>
+          </div>
+
+          {/* Rodapé ações */}
+          {selectedOrder.status !== 'entregue' &&
+            selectedOrder.status !== 'cancelado' && (
+              <div className="absolute left-0 right-0 bottom-0 px-4 pt-3 pb-6 bg-white border-t border-[#ECEDF0] flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    advanceOrderStatus(selectedOrder.id, 'cancelado');
+                    showToast('Pedido cancelado e cliente notificado.');
+                  }}
+                  className="flex-1 h-[52px] rounded-[14px] border border-[#D5D8DF] bg-white text-[15px] font-semibold text-[#16181D]"
+                >
+                  Cancelar
+                </button>
+                {nextAction && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      advanceOrderStatus(selectedOrder.id, nextAction.next);
+                      showToast(
+                        `Status atualizado para "${ORDER_STATUS_LABEL[nextAction.next]}" e cliente notificado.`
+                      );
+                    }}
+                    className="flex-[2] h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[16px] font-bold"
+                  >
+                    {nextAction.label}
+                  </button>
+                )}
+              </div>
+            )}
+
+          {feedbackToast && (
+            <div className="absolute top-20 left-4 right-4 bg-[#16181D] text-white text-[13px] font-semibold rounded-[12px] px-3.5 py-2.5 shadow-lg z-30">
+              {feedbackToast}
+            </div>
+          )}
+        </div>
+      </MobileShell>
+    );
+  }
+
+  const totalMonthRevenue = storeOrders
+    .filter((o) => o.status !== 'cancelado')
+    .reduce((acc, o) => acc + o.total, 0);
+  const commissionRate = activePlan?.commissionPercent ?? 8;
+  const commissionAmount = (totalMonthRevenue * commissionRate) / 100;
+  const netRevenue = totalMonthRevenue - commissionAmount;
+
+  return (
+    <MobileShell>
+      {/* ===================== ABA RESUMO ===================== */}
+      {tab === 'resumo' && (
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="bg-white px-4 pt-5 pb-3.5 border-b border-[#ECEDF0] shrink-0">
+            <div className="flex items-center justify-between gap-2 h-[44px]">
+              <div className="min-w-0">
+                <div className="text-[12px] text-[#5F6368] font-semibold">
+                  Painel da loja
+                </div>
+                <div className="text-[20px] font-extrabold tracking-[-0.5px] truncate">
+                  {currentStore.name}
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={currentStore.status !== 'ativa'}
+                onClick={() => toggleStoreOpen(currentStore.id)}
+                className={`h-[44px] px-3.5 rounded-[22px] text-[14px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap border ${
+                  currentStore.status !== 'ativa'
+                    ? 'bg-[#FFF1D6] border-[#F0D8A0] text-[#8A5300]'
+                    : currentStore.isOpen
+                    ? 'bg-[#EAF6EE] border-[#BFE3CB] text-[#17692F]'
+                    : 'bg-[#F4F5F7] border-[#E3E4E8] text-[#5F6368]'
+                }`}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    currentStore.status !== 'ativa'
+                      ? 'bg-[#8A5300]'
+                      : currentStore.isOpen
+                      ? 'bg-[#1B9A47]'
+                      : 'bg-[#5F6368]'
+                  }`}
+                />
+                {currentStore.status === 'em_analise'
+                  ? 'Em análise'
+                  : currentStore.status === 'pausada'
+                  ? 'Pausada'
+                  : currentStore.isOpen
+                  ? 'Loja aberta'
+                  : 'Loja fechada'}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3.5 pb-6">
+            {currentStore.status === 'em_analise' && (
+              <div className="mb-3 rounded-[14px] bg-[#FFF6E0] border border-[#F0D8A0] p-3.5 text-[13px] text-[#8A5300]">
+                <strong className="block text-[14px]">Cadastro em análise</strong>
+                Sua loja já pode montar o catálogo, mas só aparece no app do cliente
+                depois de aprovada pelo admin mestre.
+              </div>
+            )}
+
+            {currentStore.status === 'pausada' && (
+              <div className="mb-3 rounded-[14px] bg-[#FDECEF] border border-[#F5C2CB] p-3.5 text-[13px] text-[#A8203A]">
+                <strong className="block text-[14px]">Loja pausada</strong>
+                Sua loja está oculta no app do cliente no momento.
+              </div>
+            )}
+
+            {/* 4 indicadores */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3">
+                <div className="text-[12px] text-[#5F6368] font-semibold">
+                  Pedidos hoje
+                </div>
+                <div className="text-[26px] font-extrabold mt-1 tabular-nums">
+                  {ordersToday.length}
+                </div>
+              </div>
+              <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3">
+                <div className="text-[12px] text-[#5F6368] font-semibold">
+                  Faturamento hoje
+                </div>
+                <div className="text-[24px] font-extrabold mt-1 tabular-nums truncate">
+                  {formatBRL(revenueToday)}
+                </div>
+              </div>
+              <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3">
+                <div className="text-[12px] text-[#5F6368] font-semibold">
+                  Em reparo
+                </div>
+                <div className="text-[26px] font-extrabold mt-1 tabular-nums">
+                  {inRepairCount}
+                </div>
+              </div>
+              <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3">
+                <div className="text-[12px] text-[#5F6368] font-semibold">
+                  Avaliação
+                </div>
+                <div className="text-[26px] font-extrabold mt-1 text-[#B26A00] tabular-nums">
+                  {currentStore.rating ? `★ ${currentStore.rating.toFixed(1)}` : '—'}
+                </div>
+              </div>
+            </div>
+
+            {/* Abas de pedidos por status */}
+            <div className="flex gap-2 mt-4 overflow-x-auto no-scrollbar">
+              {(
+                [
+                  { id: 'recebido', label: `Novos · ${newCount}` },
+                  { id: 'diagnostico', label: 'Diagnóstico' },
+                  { id: 'em_reparo', label: 'Em reparo' },
+                  { id: 'pronto', label: 'Prontos' },
+                  { id: 'entregue', label: 'Entregues' },
+                ] as const
+              ).map((st) => {
+                const active = statusFilter === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setStatusFilter(st.id)}
+                    className={`h-[44px] px-4 rounded-[22px] text-[14px] font-semibold whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-[#16181D] text-white'
+                        : 'bg-white border border-[#E3E4E8] text-[#16181D]'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Lista de pedidos filtrados */}
+            <div className="mt-3 space-y-2.5">
+              {filteredOrders.length === 0 ? (
+                <EmptyState
+                  title="Nenhum pedido nesta etapa"
+                  description="Novos pedidos dos clientes de Balsas aparecerão aqui."
+                />
+              ) : (
+                filteredOrders.map((ord) => {
+                  const badge = getOrderStatusStyle(ord.status);
+                  return (
+                    <div
+                      key={ord.id}
+                      className="bg-white border border-[#E3E4E8] rounded-[14px] p-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOrderId(ord.id)}
+                        className="w-full text-left"
+                      >
+                        <div className="flex justify-between items-center gap-2">
+                          <div className="text-[15px] font-bold truncate tabular-nums">
+                            Pedido #{ord.code} · {ord.serviceName}
+                          </div>
+                          <span
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-[8px] shrink-0 ${badge.bg} ${badge.text}`}
+                          >
+                            {ORDER_STATUS_LABEL[ord.status]}
+                          </span>
+                        </div>
+                        <div className="text-[13px] text-[#5F6368] mt-1 truncate">
+                          {ord.clientName} · {ord.deviceModel} ·{' '}
+                          {ord.deliveryMode === 'retirada' ? 'Retirada' : 'Entrega'}
+                        </div>
+                      </button>
+
+                      {ord.status === 'recebido' && (
+                        <div className="flex gap-2 mt-2.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              advanceOrderStatus(ord.id, 'diagnostico');
+                              showToast(
+                                `Pedido #${ord.code} aceito e cliente notificado.`
+                              );
+                            }}
+                            className="flex-1 h-[44px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                          >
+                            Aceitar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuoteOrder(ord);
+                              setQuotePrice(String(ord.total));
+                              setQuoteEta(ord.estimatedDeliveryLabel);
+                              setQuoteNote(ord.quoteNote ?? '');
+                            }}
+                            className="flex-1 h-[44px] rounded-[12px] border border-[#E3E4E8] bg-white text-[#16181D] text-[14px] font-semibold"
+                          >
+                            Enviar orçamento
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Faixa convite ao Premium */}
+            {currentStore.plan === 'gratis' && (
+              <div className="mt-3 rounded-[14px] bg-[#16181D] text-white px-3.5 py-3 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[14px] font-bold">Premium</div>
+                  <div className="text-[12px] opacity-85 mt-0.5">
+                    Destaque no app, cupons e relatórios
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPremiumModalOpen(true)}
+                  className="h-[44px] px-3.5 rounded-[12px] bg-white text-[#16181D] text-[13px] font-bold shrink-0"
+                >
+                  Conhecer
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ===================== ABA PEDIDOS ===================== */}
+      {tab === 'pedidos' && (
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="bg-white px-4 pt-5 pb-3.5 border-b border-[#ECEDF0] shrink-0">
+            <div className="text-[12px] text-[#5F6368] font-semibold">
+              {currentStore.name}
+            </div>
+            <div className="text-[20px] font-extrabold tracking-[-0.5px]">
+              Todos os pedidos
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3.5 pb-6">
+            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-3">
+              {(
+                [
+                  { id: 'todos', label: 'Todos' },
+                  { id: 'recebido', label: 'Novos' },
+                  { id: 'diagnostico', label: 'Diagnóstico' },
+                  { id: 'em_reparo', label: 'Em reparo' },
+                  { id: 'pronto', label: 'Prontos' },
+                  { id: 'entregue', label: 'Entregues' },
+                ] as const
+              ).map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setStatusFilter(st.id)}
+                  className={`h-[44px] px-4 rounded-[22px] text-[14px] font-semibold whitespace-nowrap shrink-0 ${
+                    statusFilter === st.id
+                      ? 'bg-[#16181D] text-white'
+                      : 'bg-white border border-[#E3E4E8] text-[#16181D]'
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+
+            {filteredOrders.length === 0 ? (
+              <EmptyState
+                title="Nenhum pedido ainda"
+                description="Quando um cliente contratar um serviço da sua loja, ele aparecerá aqui."
+              />
+            ) : (
+              <div className="space-y-2.5">
+                {filteredOrders.map((ord) => {
+                  const badge = getOrderStatusStyle(ord.status);
+                  return (
+                    <button
+                      key={ord.id}
+                      type="button"
+                      onClick={() => setSelectedOrderId(ord.id)}
+                      className="w-full text-left bg-white border border-[#E3E4E8] rounded-[14px] p-3.5"
+                    >
+                      <div className="flex justify-between items-center gap-2">
+                        <div className="text-[15px] font-bold truncate tabular-nums">
+                          #{ord.code} · {ord.serviceName}
+                        </div>
+                        <span
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-[8px] shrink-0 ${badge.bg} ${badge.text}`}
+                        >
+                          {ORDER_STATUS_LABEL[ord.status]}
+                        </span>
+                      </div>
+                      <div className="text-[13px] text-[#5F6368] mt-1">
+                        {ord.clientName} · {ord.deviceModel}
+                      </div>
+                      <div className="text-[13px] font-bold text-[#16181D] mt-1.5 tabular-nums">
+                        {formatBRL(ord.total)} · {ord.warrantyDays} dias de garantia
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ===================== ABA CATÁLOGO ===================== */}
+      {tab === 'catalogo' && (
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="bg-white px-4 pt-5 pb-3.5 border-b border-[#ECEDF0] shrink-0">
+            <div className="flex items-center justify-between gap-2 h-[44px]">
+              <div className="min-w-0">
+                <div className="text-[12px] text-[#5F6368] font-semibold truncate">
+                  {currentStore.name}
+                </div>
+                <div className="text-[20px] font-extrabold tracking-[-0.5px]">
+                  Catálogo de serviços
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={openNewServiceModal}
+                className="h-[44px] px-3.5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold shrink-0"
+              >
+                + Novo
+              </button>
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3.5 pb-6">
+            <div className="flex gap-2 overflow-x-auto no-scrollbar">
+              {(
+                ['Todos', 'Tela', 'Bateria', 'Reparos', 'Acessórios', 'iPhone'] as const
+              ).map((cat) => {
+                const active = catalogFilter === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCatalogFilter(cat)}
+                    className={`h-[44px] px-4 rounded-[22px] text-[14px] font-semibold whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-[#16181D] text-white'
+                        : 'bg-white border border-[#E3E4E8] text-[#16181D]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-3 space-y-2.5">
+              {filteredServices.length === 0 ? (
+                <EmptyState
+                  title="Nenhum serviço cadastrado"
+                  description="Adicione serviços por modelo de aparelho para aparecerem no app do cliente."
+                  action={
+                    <button
+                      type="button"
+                      onClick={openNewServiceModal}
+                      className="w-full h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold flex items-center justify-center gap-1.5"
+                    >
+                      <Plus size={18} /> Cadastrar serviço
+                    </button>
+                  }
+                />
+              ) : (
+                filteredServices.map((srv) => (
+                  <div
+                    key={srv.id}
+                    className="bg-white border border-[#E3E4E8] rounded-[14px] p-3"
+                  >
+                    <div className="flex justify-between items-start gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditServiceModal(srv)}
+                        className="text-left flex-1 min-w-0"
+                      >
+                        <div className="text-[15px] font-bold text-[#16181D] truncate">
+                          {srv.name}
+                        </div>
+                        <div className="text-[13px] text-[#5F6368] mt-0.5 truncate">
+                          {srv.deviceModel}
+                        </div>
+                      </button>
+
+                      {/* Interruptor ativo/inativo dentro de alvo 44px */}
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={srv.active}
+                        aria-label={`Alternar ${srv.name}`}
+                        onClick={() => toggleServiceActive(srv.id)}
+                        className="w-[48px] h-[44px] -mt-2 -mr-1 flex items-center justify-center shrink-0"
+                      >
+                        <span
+                          className={`w-[44px] h-[26px] rounded-[13px] relative transition-colors block ${
+                            srv.active ? 'bg-[#1B9A47]' : 'bg-[#C5C8CF]'
+                          }`}
+                        >
+                          <span
+                            className={`absolute top-[3px] w-[20px] h-[20px] rounded-full bg-white transition-all ${
+                              srv.active ? 'right-[3px]' : 'left-[3px]'
+                            }`}
+                          />
+                        </span>
+                      </button>
+                    </div>
+
+                    <div className="flex gap-2 mt-2 text-[12px] font-semibold flex-wrap tabular-nums">
+                      <span className="px-2 py-0.5 rounded-[8px] bg-[#F4F5F7] text-[#16181D]">
+                        {formatBRL(srv.price)}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-[8px] bg-[#F4F5F7] text-[#16181D]">
+                        {srv.estimatedTime}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-[8px] bg-[#EAF6EE] text-[#17692F]">
+                        {srv.warrantyDays} dias de garantia
+                      </span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== ABA FINANCEIRO ===================== */}
+      {tab === 'financeiro' && (
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="bg-white px-4 pt-5 pb-3.5 border-b border-[#ECEDF0] shrink-0">
+            <div className="text-[12px] text-[#5F6368] font-semibold">
+              {currentStore.name}
+            </div>
+            <div className="text-[20px] font-extrabold tracking-[-0.5px]">
+              Financeiro
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3.5 pb-6 space-y-3">
+            <div className="bg-[#16181D] text-white rounded-[16px] p-4">
+              <div className="text-[12px] opacity-80 font-semibold">
+                Receita líquida estimada (mês)
+              </div>
+              <div className="text-[28px] font-extrabold mt-1 tabular-nums">
+                {formatBRL(netRevenue)}
+              </div>
+              <div className="flex gap-4 mt-3 pt-3 border-t border-white/15 text-[12px]">
+                <div>
+                  <div className="opacity-75">Bruto</div>
+                  <div className="font-bold tabular-nums mt-0.5">
+                    {formatBRL(totalMonthRevenue)}
+                  </div>
+                </div>
+                <div>
+                  <div className="opacity-75">Comissão ({commissionRate}%)</div>
+                  <div className="font-bold tabular-nums mt-0.5">
+                    - {formatBRL(commissionAmount)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[12px] text-[#5F6368] font-semibold">
+                  Seu plano atual
+                </div>
+                <div className="text-[16px] font-extrabold mt-0.5">
+                  {activePlan?.name ?? 'Grátis'} ·{' '}
+                  {activePlan && activePlan.monthlyPrice > 0
+                    ? `${formatBRL(activePlan.monthlyPrice)}/mês`
+                    : 'R$ 0/mês'}
+                </div>
+                <div className="text-[12px] text-[#5F6368] mt-0.5">
+                  Comissão de {commissionRate}% por pedido
+                </div>
+              </div>
+              {currentStore.plan === 'gratis' && (
+                <button
+                  type="button"
+                  onClick={() => setPremiumModalOpen(true)}
+                  className="h-[44px] px-3.5 rounded-[12px] bg-[var(--brand)] text-white text-[13px] font-bold shrink-0"
+                >
+                  Assinar Premium
+                </button>
+              )}
+            </div>
+
+            <div>
+              <div className="text-[14px] font-bold mb-2">
+                Cobranças da loja
+              </div>
+              {storeInvoices.length === 0 ? (
+                <EmptyState
+                  title="Nenhuma cobrança registrada"
+                  description="As faturas do seu plano ou comissões aparecerão aqui."
+                />
+              ) : (
+                <div className="bg-white border border-[#E3E4E8] rounded-[14px] overflow-hidden">
+                  {storeInvoices.map((inv, idx) => (
+                    <div
+                      key={inv.id}
+                      className={`px-3.5 py-3 flex items-center justify-between text-[14px] ${
+                        idx > 0 ? 'border-t border-[#F0F1F4]' : ''
+                      }`}
+                    >
+                      <div>
+                        <div className="font-bold capitalize">
+                          Plano {inv.plan} · {formatBRL(inv.amount)}
+                        </div>
+                        <div className="text-[12px] text-[#5F6368]">
+                          Vencimento {inv.dueDate}
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[13px] font-bold ${
+                          inv.status === 'pago'
+                            ? 'text-[#17692F]'
+                            : inv.status === 'atrasado'
+                            ? 'text-[#A8203A]'
+                            : 'text-[#8A5300]'
+                        }`}
+                      >
+                        {inv.status === 'pago'
+                          ? 'Pago'
+                          : inv.status === 'atrasado'
+                          ? 'Atrasado'
+                          : 'Pendente'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full h-[48px] rounded-[14px] border border-[#E3E4E8] bg-white text-[#A8203A] text-[15px] font-bold flex items-center justify-center gap-2"
+            >
+              <LogOut size={18} /> Sair da conta da loja
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== MENU INFERIOR LOJISTA ===================== */}
+      <nav
+        aria-label="Navegação do painel da loja"
+        className="shrink-0 w-full h-[76px] pb-[env(safe-area-inset-bottom)] bg-white border-t border-[#ECEDF0] flex px-2 pt-1.5 z-30 shadow-[0_-2px_10px_rgba(22,24,29,0.04)]"
+      >
+        {(
+          [
+            { id: 'resumo', label: 'Resumo', icon: <LayoutGrid size={23} /> },
+            { id: 'pedidos', label: 'Pedidos', icon: <Receipt size={23} /> },
+            { id: 'catalogo', label: 'Catálogo', icon: <List size={23} /> },
+            { id: 'financeiro', label: 'Financeiro', icon: <BarChart3 size={23} /> },
+          ] as const
+        ).map((item) => {
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`flex-1 h-[54px] flex flex-col items-center justify-center gap-1 text-[12px] ${
+                active
+                  ? 'font-bold text-[var(--brand)]'
+                  : 'font-semibold text-[#5F6368]'
+              }`}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* ===================== MODAL ENVIAR ORÇAMENTO ===================== */}
+      {quoteOrder && (
+        <div className="absolute inset-0 bg-black/45 z-40 flex items-end">
+          <div className="w-full bg-white rounded-t-[20px] p-4 pb-6 space-y-3">
+            <div className="text-[17px] font-extrabold">
+              Enviar orçamento · #{quoteOrder.code}
+            </div>
+            <label className="block">
+              <span className="text-[13px] font-semibold">Valor total (R$)</span>
+              <input
+                type="number"
+                value={quotePrice}
+                onChange={(e) => setQuotePrice(e.target.value)}
+                className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[15px] tabular-nums"
+              />
+            </label>
+            <label className="block">
+              <span className="text-[13px] font-semibold">Previsão de entrega</span>
+              <input
+                type="text"
+                value={quoteEta}
+                onChange={(e) => setQuoteEta(e.target.value)}
+                placeholder="Ex.: Hoje, até 17:30"
+                className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[15px]"
+              />
+            </label>
+            <label className="block">
+              <span className="text-[13px] font-semibold">Detalhes para o cliente</span>
+              <input
+                type="text"
+                value={quoteNote}
+                onChange={(e) => setQuoteNote(e.target.value)}
+                placeholder="Ex.: Peça original com garantia de 90 dias"
+                className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[15px]"
+              />
+            </label>
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setQuoteOrder(null)}
+                className="flex-1 h-[48px] rounded-[12px] border border-[#D5D8DF] text-[14px] font-semibold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const val = Number(quotePrice);
+                  if (Number.isNaN(val) || val <= 0) return;
+                  sendOrderQuote(quoteOrder.id, val, quoteEta, quoteNote);
+                  setQuoteOrder(null);
+                  showToast('Orçamento enviado ao cliente.');
+                }}
+                className="flex-[1.5] h-[48px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+              >
+                Enviar orçamento
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== MODAL NOVO / EDITAR SERVIÇO ===================== */}
+      {serviceModalOpen && (
+        <div className="absolute inset-0 bg-black/45 z-40 flex items-end">
+          <form
+            onSubmit={handleSaveService}
+            className="w-full bg-white rounded-t-[20px] p-4 pb-6 space-y-3 max-h-[85%] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between">
+              <div className="text-[17px] font-extrabold">
+                {editingService ? 'Editar serviço' : 'Novo serviço'}
+              </div>
+              {editingService && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteService(editingService.id);
+                    setServiceModalOpen(false);
+                    showToast('Serviço removido.');
+                  }}
+                  aria-label="Excluir serviço"
+                  className="w-[44px] h-[44px] flex items-center justify-center text-[#A8203A]"
+                >
+                  <Trash2 size={18} />
+                </button>
+              )}
+            </div>
+
+            <label className="block">
+              <span className="text-[13px] font-semibold">Nome do serviço</span>
+              <input
+                type="text"
+                required
+                value={srvName}
+                onChange={(e) => setSrvName(e.target.value)}
+                placeholder="Ex.: Troca de tela"
+                className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[15px]"
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-[13px] font-semibold">Categoria</span>
+              <select
+                value={srvCategory}
+                onChange={(e) => setSrvCategory(e.target.value as ServiceCategory)}
+                className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] bg-white text-[15px]"
+              >
+                {(['Tela', 'Bateria', 'Reparos', 'Acessórios', 'iPhone'] as const).map(
+                  (cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  )
+                )}
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="text-[13px] font-semibold">
+                Marca e modelo do aparelho
+              </span>
+              <input
+                type="text"
+                required
+                value={srvModel}
+                onChange={(e) => setSrvModel(e.target.value)}
+                placeholder="Ex.: iPhone 14 / Galaxy S23"
+                className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[15px]"
+              />
+            </label>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="block">
+                <span className="text-[13px] font-semibold">Preço (R$)</span>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  value={srvPrice}
+                  onChange={(e) => setSrvPrice(e.target.value)}
+                  placeholder="250"
+                  className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[15px] tabular-nums"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[13px] font-semibold">Garantia (dias)</span>
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  value={srvWarranty}
+                  onChange={(e) => setSrvWarranty(e.target.value)}
+                  placeholder="90"
+                  className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[15px] tabular-nums"
+                />
+              </label>
+            </div>
+
+            <label className="block">
+              <span className="text-[13px] font-semibold">Prazo médio</span>
+              <input
+                type="text"
+                required
+                value={srvEta}
+                onChange={(e) => setSrvEta(e.target.value)}
+                placeholder="Ex.: 2 horas"
+                className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[15px]"
+              />
+            </label>
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setServiceModalOpen(false)}
+                className="flex-1 h-[48px] rounded-[12px] border border-[#D5D8DF] text-[14px] font-semibold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="flex-[1.5] h-[48px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+              >
+                Salvar
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* ===================== MODAL PREMIUM ===================== */}
+      {premiumModalOpen && (
+        <div className="absolute inset-0 bg-black/45 z-40 flex items-end">
+          <div className="w-full bg-white rounded-t-[20px] p-4 pb-6 space-y-3">
+            <div className="text-[18px] font-extrabold">
+              Plano Premium · {formatBRL(premiumPlan?.monthlyPrice ?? 149)}/mês
+            </div>
+            <p className="text-[13px] text-[#5F6368] leading-relaxed">
+              Destaque nas buscas de Balsas, cupons promocionais, relatórios
+              avançados, orçamento por foto, vários usuários e comissão reduzida
+              de {premiumPlan?.commissionPercent ?? 5}% por pedido.
+            </p>
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPremiumModalOpen(false)}
+                className="flex-1 h-[48px] rounded-[12px] border border-[#D5D8DF] text-[14px] font-semibold"
+              >
+                Agora não
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  upgradeStorePlan(currentStore.id, 'premium');
+                  setPremiumModalOpen(false);
+                  showToast('Plano atualizado para Premium.');
+                }}
+                className="flex-[1.6] h-[48px] rounded-[12px] bg-[#16181D] text-white text-[14px] font-bold"
+              >
+                Ativar Premium
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {feedbackToast && (
+        <div className="absolute top-20 left-4 right-4 bg-[#16181D] text-white text-[13px] font-semibold rounded-[12px] px-3.5 py-2.5 shadow-lg z-30">
+          {feedbackToast}
+        </div>
+      )}
+    </MobileShell>
+  );
+}

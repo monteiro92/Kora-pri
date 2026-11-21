@@ -1,0 +1,1401 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Check,
+  LogOut,
+  Plus,
+  Search,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
+import { BALSAS_NEIGHBORHOODS } from '../../data/seedData';
+import { useKora } from '../../context/KoraContext';
+import { PlanConfig, PlanId, Store, StoreStatus } from '../../types';
+import {
+  formatBRL,
+  formatShortDate,
+  getStoreStatusLabel,
+} from '../../utils/format';
+import { EmptyState, KoraLogo, StoreAvatar, VerifiedBadge } from '../BrandUI';
+
+type MasterSection =
+  | 'visao_geral'
+  | 'lojas'
+  | 'aprovacoes'
+  | 'planos'
+  | 'financeiro'
+  | 'banners'
+  | 'suporte';
+
+const NAV_ITEMS: { id: MasterSection; label: string }[] = [
+  { id: 'visao_geral', label: 'Visão geral' },
+  { id: 'lojas', label: 'Lojas' },
+  { id: 'aprovacoes', label: 'Aprovações' },
+  { id: 'planos', label: 'Planos e cobrança' },
+  { id: 'financeiro', label: 'Financeiro' },
+  { id: 'banners', label: 'Banners e promoções' },
+  { id: 'suporte', label: 'Suporte' },
+];
+
+export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
+  const {
+    state,
+    currentUser,
+    logout,
+    masterUpdateStoreStatus,
+    masterToggleStoreVerified,
+    masterCreateStore,
+    masterUpdatePlan,
+    masterUpdateInvoiceStatus,
+    masterCreateInvoice,
+    masterUpdateBanner,
+    masterResolveTicket,
+  } = useKora();
+
+  const handleLogout = onLogout ?? logout;
+
+  const [section, setSection] = useState<MasterSection>('lojas');
+  const [search, setSearch] = useState('');
+  const [planFilter, setPlanFilter] = useState<'todos' | PlanId>('todos');
+  const [statusFilter, setStatusFilter] = useState<'todos' | StoreStatus>('todos');
+
+  const [inspectStoreId, setInspectStoreId] = useState<string | null>(null);
+  const [createStoreOpen, setCreateStoreOpen] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<PlanConfig | null>(null);
+
+  // Form cadastrar loja
+  const [newStoreName, setNewStoreName] = useState('');
+  const [newOwnerName, setNewOwnerName] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [newDoc, setNewDoc] = useState('');
+  const [newWhatsapp, setNewWhatsapp] = useState('');
+  const [newAddress, setNewAddress] = useState('');
+  const [newNeighborhood, setNewNeighborhood] = useState('Centro');
+  const [newPlan, setNewPlan] = useState<PlanId>('gratis');
+  const [newCategory, setNewCategory] = useState('Smartphones e Assistência');
+  const [createError, setCreateError] = useState<string | null>(null);
+
+  // Form editar plano
+  const [planPriceInput, setPlanPriceInput] = useState('');
+  const [planCommissionInput, setPlanCommissionInput] = useState('');
+  const [planBenefitsInput, setPlanBenefitsInput] = useState('');
+
+  // Form banner
+  const [bannerTitle, setBannerTitle] = useState(state.banner.title);
+  const [bannerSubtitle, setBannerSubtitle] = useState(state.banner.subtitle);
+  const [bannerCta, setBannerCta] = useState(state.banner.ctaLabel);
+  const [bannerActive, setBannerActive] = useState(state.banner.active);
+  const [bannerSaved, setBannerSaved] = useState(false);
+
+  // Nova cobrança
+  const [newInvoiceStoreId, setNewInvoiceStoreId] = useState(
+    state.stores[0]?.id ?? ''
+  );
+  const [newInvoiceDue, setNewInvoiceDue] = useState('05/12');
+
+  const activeStoresCount = state.stores.filter((s) => s.status === 'ativa').length;
+  const pendingApprovalStores = state.stores.filter(
+    (s) => s.status === 'em_analise'
+  );
+  const todayPrefix = new Date().toISOString().slice(0, 10);
+  const ordersTodayCount = state.orders.filter(
+    (o) =>
+      o.createdAt.startsWith(todayPrefix) || o.createdAt.startsWith('2026-11-21')
+  ).length;
+
+  const totalCommissionAndSubs = useMemo(() => {
+    const subs = state.invoices
+      .filter((i) => i.status === 'pago')
+      .reduce((acc, i) => acc + i.amount, 0);
+    const comm = state.orders
+      .filter((o) => o.status !== 'cancelado')
+      .reduce((acc, o) => {
+        const st = state.stores.find((s) => s.id === o.storeId);
+        const pl = state.plans.find((p) => p.id === (st?.plan ?? 'gratis'));
+        return acc + (o.total * (pl?.commissionPercent ?? 8)) / 100;
+      }, 0);
+    return Math.round(subs + comm);
+  }, [state.invoices, state.orders, state.stores, state.plans]);
+
+  const filteredStores = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return state.stores.filter((st) => {
+      if (planFilter !== 'todos' && st.plan !== planFilter) return false;
+      if (statusFilter !== 'todos' && st.status !== statusFilter) return false;
+      if (q) {
+        const match =
+          st.name.toLowerCase().includes(q) ||
+          st.neighborhood.toLowerCase().includes(q) ||
+          st.ownerName.toLowerCase().includes(q);
+        if (!match) return false;
+      }
+      return true;
+    });
+  }, [state.stores, search, planFilter, statusFilter]);
+
+  const inspectStore: Store | null = inspectStoreId
+    ? state.stores.find((s) => s.id === inspectStoreId) ?? null
+    : null;
+
+  const getStoreOrdersCount = (storeId: string) =>
+    state.orders.filter((o) => o.storeId === storeId && o.status !== 'cancelado')
+      .length;
+
+  const openPlanEditor = (plan: PlanConfig) => {
+    setEditingPlan(plan);
+    setPlanPriceInput(String(plan.monthlyPrice));
+    setPlanCommissionInput(String(plan.commissionPercent));
+    setPlanBenefitsInput(plan.benefits.join('\n'));
+  };
+
+  const handleSavePlan = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPlan) return;
+    masterUpdatePlan(editingPlan.id, {
+      monthlyPrice: Math.max(0, Number(planPriceInput) || 0),
+      commissionPercent: Math.max(0, Number(planCommissionInput) || 0),
+      benefits: planBenefitsInput
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean),
+    });
+    setEditingPlan(null);
+  };
+
+  const handleCreateStore = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreateError(null);
+    if (!newStoreName.trim() || !newOwnerName.trim() || !newEmail.trim()) {
+      setCreateError('Preencha nome da loja, responsável e e-mail.');
+      return;
+    }
+    const res = masterCreateStore({
+      storeName: newStoreName,
+      ownerName: newOwnerName,
+      email: newEmail,
+      document: newDoc || '00.000.000/0001-00',
+      whatsapp: newWhatsapp || '(99) 99999-0000',
+      address: newAddress || 'Centro, Balsas',
+      neighborhood: newNeighborhood,
+      plan: newPlan,
+      categoryLabel: newCategory,
+    });
+    if (!res.ok) {
+      setCreateError(res.error ?? 'Erro ao cadastrar loja.');
+      return;
+    }
+    setCreateStoreOpen(false);
+    setNewStoreName('');
+    setNewOwnerName('');
+    setNewEmail('');
+    setNewDoc('');
+    setNewWhatsapp('');
+    setNewAddress('');
+  };
+
+  return (
+    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[#F4F5F7] text-[#16181D]">
+      {/* ===================== MENU LATERAL ESCURO ===================== */}
+      <aside className="w-full lg:w-[232px] bg-[#16181D] text-white px-3 py-5 flex flex-col shrink-0">
+        <div className="px-3 pb-5 flex items-center justify-between">
+          <KoraLogo size="md" dark suffix="mestre" />
+        </div>
+
+        <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible no-scrollbar">
+          {NAV_ITEMS.map((item) => {
+            const active = section === item.id;
+            const badge =
+              item.id === 'aprovacoes' && pendingApprovalStores.length > 0
+                ? pendingApprovalStores.length
+                : item.id === 'suporte' &&
+                  state.tickets.filter((t) => t.status === 'aberto').length > 0
+                ? state.tickets.filter((t) => t.status === 'aberto').length
+                : 0;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSection(item.id)}
+                className={`h-[44px] px-3 rounded-[10px] text-left text-[14px] font-semibold flex items-center justify-between whitespace-nowrap shrink-0 transition-colors ${
+                  active
+                    ? 'bg-[var(--brand)] text-white'
+                    : 'bg-transparent text-[#D5D8DF] hover:bg-white/10'
+                }`}
+              >
+                <span>{item.label}</span>
+                {badge > 0 && (
+                  <span className="ml-2 min-w-[20px] h-[20px] px-1.5 rounded-full bg-white/20 text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
+                    {badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="mt-4 lg:mt-auto pt-4 border-t border-white/10 px-2 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-[13px] font-bold truncate">
+              {currentUser?.name}
+            </div>
+            <div className="text-[11px] text-[#B8BCC6] truncate">
+              Balsas - MA
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            aria-label="Sair"
+            className="h-[44px] px-3 rounded-[10px] bg-white/10 hover:bg-white/15 text-[13px] font-semibold text-white flex items-center gap-1.5 shrink-0"
+          >
+            <LogOut size={16} />
+            <span>Sair</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* ===================== CONTEÚDO PRINCIPAL ===================== */}
+      <main className="flex-1 p-5 lg:p-7 overflow-x-auto">
+        <div className="max-w-[1200px] mx-auto space-y-5">
+          {/* KPIs compartilhados em Visão geral e Lojas */}
+          {(section === 'visao_geral' || section === 'lojas') && (
+            <>
+              <div className="flex flex-wrap justify-between items-center gap-3">
+                <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+                  {section === 'visao_geral'
+                    ? 'Visão geral da operação'
+                    : 'Gestão de lojas'}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => setCreateStoreOpen(true)}
+                  className="h-[44px] px-4 rounded-[12px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[14px] font-bold whitespace-nowrap"
+                >
+                  + Cadastrar loja
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
+                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                    Lojas ativas
+                  </div>
+                  <div className="text-[28px] font-extrabold mt-1 tabular-nums">
+                    {activeStoresCount}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
+                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                    Pedidos hoje
+                  </div>
+                  <div className="text-[28px] font-extrabold mt-1 tabular-nums">
+                    {ordersTodayCount}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
+                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                    Comissão e assinaturas (mês)
+                  </div>
+                  <div className="text-[28px] font-extrabold mt-1 tabular-nums">
+                    {formatBRL(totalCommissionAndSubs)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSection('aprovacoes')}
+                  className="text-left bg-[#FFF6E0] border border-[#F0D8A0] rounded-[14px] p-3.5 hover:brightness-[0.98] transition"
+                >
+                  <div className="text-[12px] text-[#8A5300] font-semibold">
+                    Aguardando aprovação
+                  </div>
+                  <div className="text-[28px] font-extrabold mt-1 text-[#8A5300] tabular-nums">
+                    {pendingApprovalStores.length}
+                  </div>
+                </button>
+              </div>
+            </>
+          )}
+
+          {/* ===================== SEÇÃO VISÃO GERAL ===================== */}
+          {section === 'visao_geral' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-[16px] font-bold">
+                    Fila de aprovações ({pendingApprovalStores.length})
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setSection('aprovacoes')}
+                    className="h-[44px] px-2 text-[13px] font-bold text-[var(--brand)]"
+                  >
+                    Ver todas
+                  </button>
+                </div>
+                {pendingApprovalStores.length === 0 ? (
+                  <p className="text-[13px] text-[#5F6368] py-4">
+                    Nenhuma loja aguardando aprovação no momento.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {pendingApprovalStores.map((st) => (
+                      <div
+                        key={st.id}
+                        className="border border-[#E3E4E8] rounded-[12px] p-3 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[14px] font-bold truncate">
+                            {st.name}
+                          </div>
+                          <div className="text-[12px] text-[#5F6368] truncate">
+                            {st.ownerName} · {st.neighborhood}
+                          </div>
+                        </div>
+                        <div className="flex gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => masterUpdateStoreStatus(st.id, 'ativa')}
+                            className="h-[44px] px-3 rounded-[10px] bg-[var(--brand)] text-white text-[13px] font-bold"
+                          >
+                            Aprovar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => masterUpdateStoreStatus(st.id, 'recusada')}
+                            className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] text-[13px] font-semibold"
+                          >
+                            Recusar
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
+                <h2 className="text-[16px] font-bold mb-3">
+                  Últimos pedidos em Balsas
+                </h2>
+                {state.orders.length === 0 ? (
+                  <p className="text-[13px] text-[#5F6368] py-4">
+                    Nenhum pedido registrado ainda.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#F0F1F4]">
+                    {state.orders.slice(0, 5).map((ord) => (
+                      <div
+                        key={ord.id}
+                        className="py-2.5 flex items-center justify-between gap-2 text-[13px]"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold truncate">
+                            #{ord.code} · {ord.serviceName}
+                          </div>
+                          <div className="text-[#5F6368] truncate">
+                            {ord.storeName} · {ord.clientName}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0 tabular-nums">
+                          <div className="font-bold">{formatBRL(ord.total)}</div>
+                          <div className="text-[11px] text-[#5F6368]">
+                            {formatShortDate(ord.createdAt)}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ===================== SEÇÃO LOJAS ===================== */}
+          {section === 'lojas' && (
+            <>
+              <div className="flex flex-wrap gap-2 items-center">
+                <label className="flex-1 min-w-[240px] h-[44px] rounded-[12px] bg-white border border-[#E3E4E8] flex items-center gap-2 px-3.5">
+                  <Search size={18} className="text-[#5F6368] shrink-0" />
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Buscar loja por nome, bairro ou responsável"
+                    className="flex-1 bg-transparent border-0 text-[14px] text-[#16181D] outline-none"
+                  />
+                </label>
+
+                <select
+                  aria-label="Filtrar por plano"
+                  value={planFilter}
+                  onChange={(e) => setPlanFilter(e.target.value as 'todos' | PlanId)}
+                  className="h-[44px] px-4 rounded-[12px] border border-[#E3E4E8] bg-white text-[14px] font-semibold"
+                >
+                  <option value="todos">Plano: todos</option>
+                  <option value="premium">Plano: Premium</option>
+                  <option value="gratis">Plano: Grátis</option>
+                </select>
+
+                <select
+                  aria-label="Filtrar por status"
+                  value={statusFilter}
+                  onChange={(e) =>
+                    setStatusFilter(e.target.value as 'todos' | StoreStatus)
+                  }
+                  className="h-[44px] px-4 rounded-[12px] border border-[#E3E4E8] bg-white text-[14px] font-semibold"
+                >
+                  <option value="todos">Status: todos</option>
+                  <option value="ativa">Status: Ativa</option>
+                  <option value="em_analise">Status: Em análise</option>
+                  <option value="pausada">Status: Pausada</option>
+                  <option value="recusada">Status: Recusada</option>
+                </select>
+              </div>
+
+              <div className="bg-white border border-[#E3E4E8] rounded-[14px] overflow-x-auto">
+                <div className="min-w-[780px]">
+                  <div className="grid grid-cols-[2.2fr_1fr_1fr_1fr_1fr_1.4fr] px-4 py-3 text-[12px] font-bold text-[#5F6368] bg-[#FAFAFB] border-b border-[#E3E4E8]">
+                    <div>Loja</div>
+                    <div>Plano</div>
+                    <div>Status</div>
+                    <div>Pedidos (mês)</div>
+                    <div>Avaliação</div>
+                    <div>Ações</div>
+                  </div>
+
+                  {filteredStores.length === 0 ? (
+                    <div className="p-8 text-center text-[14px] text-[#5F6368]">
+                      Nenhuma loja encontrada com os filtros selecionados.
+                    </div>
+                  ) : (
+                    filteredStores.map((st, idx) => {
+                      const statusMeta = getStoreStatusLabel(st.status);
+                      const monthOrders = getStoreOrdersCount(st.id);
+                      return (
+                        <div
+                          key={st.id}
+                          className={`grid grid-cols-[2.2fr_1fr_1fr_1fr_1fr_1.4fr] px-4 py-2.5 items-center text-[14px] min-h-[60px] ${
+                            idx < filteredStores.length - 1
+                              ? 'border-b border-[#F0F1F4]'
+                              : ''
+                          }`}
+                        >
+                          <div className="min-w-0 pr-2">
+                            <button
+                              type="button"
+                              onClick={() => setInspectStoreId(st.id)}
+                              className="font-bold text-left hover:underline truncate block"
+                            >
+                              {st.name}
+                            </button>
+                            <div className="text-[12px] text-[#5F6368] font-medium">
+                              {st.verified ? 'Verificada' : st.neighborhood}
+                            </div>
+                          </div>
+
+                          <div>
+                            <span
+                              className={`px-2 py-0.5 rounded-[8px] text-[12px] font-bold ${
+                                st.plan === 'premium'
+                                  ? 'bg-[#16181D] text-white'
+                                  : 'bg-[#EEF0F3] text-[#3C4043]'
+                              }`}
+                            >
+                              {st.plan === 'premium' ? 'Premium' : 'Grátis'}
+                            </span>
+                          </div>
+
+                          <div className={`font-semibold ${statusMeta.colorClass}`}>
+                            {statusMeta.label}
+                          </div>
+
+                          <div className="tabular-nums">
+                            {st.status === 'em_analise' ? '–' : monthOrders}
+                          </div>
+
+                          <div className="tabular-nums">
+                            {st.rating ? (
+                              <span className="text-[#B26A00] font-bold">
+                                ★ {st.rating.toFixed(1)}
+                              </span>
+                            ) : (
+                              '–'
+                            )}
+                          </div>
+
+                          <div className="flex gap-1.5">
+                            {st.status === 'em_analise' ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    masterUpdateStoreStatus(st.id, 'ativa')
+                                  }
+                                  className="h-[44px] px-3 rounded-[10px] bg-[var(--brand)] text-white text-[13px] font-bold"
+                                >
+                                  Aprovar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    masterUpdateStoreStatus(st.id, 'recusada')
+                                  }
+                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-semibold"
+                                >
+                                  Recusar
+                                </button>
+                              </>
+                            ) : st.status === 'pausada' || st.status === 'recusada' ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => setInspectStoreId(st.id)}
+                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-semibold"
+                                >
+                                  Abrir
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    masterUpdateStoreStatus(st.id, 'ativa')
+                                  }
+                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-semibold"
+                                >
+                                  Reativar
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => setInspectStoreId(st.id)}
+                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-semibold"
+                                >
+                                  Abrir
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    masterUpdateStoreStatus(st.id, 'pausada')
+                                  }
+                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-semibold"
+                                >
+                                  Pausar
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ===================== SEÇÃO APROVAÇÕES ===================== */}
+          {section === 'aprovacoes' && (
+            <div className="space-y-4">
+              <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+                Aprovações pendentes ({pendingApprovalStores.length})
+              </h1>
+
+              {pendingApprovalStores.length === 0 ? (
+                <EmptyState
+                  icon={<ShieldCheck size={22} />}
+                  title="Nenhuma aprovação pendente"
+                  description="Todas as lojas enviadas pelo cadastro já foram analisadas."
+                />
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {pendingApprovalStores.map((st) => (
+                    <div
+                      key={st.id}
+                      className="bg-white border border-[#E3E4E8] rounded-[16px] p-5 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <StoreAvatar store={st} size="md" />
+                          <div>
+                            <div className="text-[16px] font-extrabold">
+                              {st.name}
+                            </div>
+                            <div className="text-[12px] text-[#5F6368]">
+                              Responsável: {st.ownerName}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-[8px] bg-[#FFF1D6] text-[#8A5300] text-[12px] font-bold">
+                          Em análise
+                        </span>
+                      </div>
+
+                      <div className="text-[13px] space-y-1.5 text-[#3C4043]">
+                        <div>
+                          <strong>CNPJ/CPF:</strong> {st.document}
+                        </div>
+                        <div>
+                          <strong>Endereço:</strong> {st.address}
+                        </div>
+                        <div>
+                          <strong>WhatsApp:</strong> {st.whatsapp}
+                        </div>
+                        <div>
+                          <strong>Plano escolhido:</strong>{' '}
+                          <span className="capitalize font-semibold">{st.plan}</span>
+                        </div>
+                        <div>
+                          <strong>Horário:</strong> Seg–Sex {st.hours.weekdaysStart}–
+                          {st.hours.weekdaysEnd} · Sáb {st.hours.saturdayStart}–
+                          {st.hours.saturdayEnd}
+                        </div>
+                        {st.documents && (
+                          <div className="pt-1 text-[12px] text-[#5F6368]">
+                            Documentos anexados: {st.documents.ownerDocName},{' '}
+                            {st.documents.addressProofName},{' '}
+                            {st.documents.facadePhotoName}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex gap-2 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => masterUpdateStoreStatus(st.id, 'ativa')}
+                          className="flex-1 h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                        >
+                          Aprovar e publicar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => masterUpdateStoreStatus(st.id, 'recusada')}
+                          className="h-[46px] px-4 rounded-[12px] border border-[#E3E4E8] bg-white text-[14px] font-semibold"
+                        >
+                          Recusar
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ===================== SEÇÃO PLANOS E COBRANÇA ===================== */}
+          {section === 'planos' && (
+            <div className="space-y-4">
+              <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+                Planos e cobrança
+              </h1>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {state.plans.map((pl) => {
+                  const count = state.stores.filter((s) => s.plan === pl.id).length;
+                  const isPremium = pl.id === 'premium';
+                  return (
+                    <div
+                      key={pl.id}
+                      className={`rounded-[14px] p-4 ${
+                        isPremium
+                          ? 'bg-[#16181D] text-white'
+                          : 'bg-white border border-[#E3E4E8] text-[#16181D]'
+                      }`}
+                    >
+                      <div className="flex justify-between items-center gap-2">
+                        <div className="text-[18px] font-extrabold tabular-nums">
+                          {pl.name}
+                          {isPremium ? ` · ${formatBRL(pl.monthlyPrice)}/mês` : ''}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openPlanEditor(pl)}
+                          className={`h-[44px] px-3.5 rounded-[10px] text-[13px] font-bold ${
+                            isPremium
+                              ? 'bg-white text-[#16181D]'
+                              : 'border border-[#E3E4E8] bg-white text-[#16181D]'
+                          }`}
+                        >
+                          Editar
+                        </button>
+                      </div>
+                      <div
+                        className={`text-[13px] mt-0.5 tabular-nums ${
+                          isPremium ? 'text-[#C9CCD4]' : 'text-[#5F6368]'
+                        }`}
+                      >
+                        {count} {count === 1 ? 'loja' : 'lojas'} · comissão{' '}
+                        {pl.commissionPercent}% por pedido
+                      </div>
+                      <div className="text-[14px] leading-relaxed mt-2.5 space-y-0.5">
+                        {pl.benefits.map((b) => (
+                          <div key={b}>{b}</div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <h2 className="text-[16px] font-bold">Cobranças recentes</h2>
+                <div className="flex gap-2 items-center flex-wrap">
+                  <select
+                    value={newInvoiceStoreId}
+                    onChange={(e) => setNewInvoiceStoreId(e.target.value)}
+                    className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-semibold"
+                  >
+                    {state.stores.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    value={newInvoiceDue}
+                    onChange={(e) => setNewInvoiceDue(e.target.value)}
+                    placeholder="dd/mm"
+                    className="w-[86px] h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] tabular-nums"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!newInvoiceStoreId) return;
+                      masterCreateInvoice(newInvoiceStoreId, newInvoiceDue || '10/12');
+                    }}
+                    className="h-[44px] px-3.5 rounded-[10px] bg-[#16181D] text-white text-[13px] font-bold flex items-center gap-1"
+                  >
+                    <Plus size={16} /> Gerar cobrança
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-white border border-[#E3E4E8] rounded-[14px] overflow-x-auto">
+                <div className="min-w-[600px]">
+                  <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1.1fr] px-4 py-3 text-[12px] font-bold text-[#5F6368] bg-[#FAFAFB]">
+                    <div>Loja</div>
+                    <div>Plano</div>
+                    <div>Valor</div>
+                    <div>Vencimento</div>
+                    <div>Status</div>
+                    <div>Ação</div>
+                  </div>
+                  {state.invoices.length === 0 ? (
+                    <div className="p-6 text-center text-[13px] text-[#5F6368]">
+                      Nenhuma cobrança registrada.
+                    </div>
+                  ) : (
+                    state.invoices.map((inv) => (
+                      <div
+                        key={inv.id}
+                        className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1.1fr] px-4 py-2.5 items-center text-[14px] min-h-[54px] border-t border-[#F0F1F4]"
+                      >
+                        <div className="font-bold">{inv.storeName}</div>
+                        <div className="capitalize">{inv.plan}</div>
+                        <div className="tabular-nums font-semibold">
+                          {formatBRL(inv.amount)}
+                        </div>
+                        <div className="tabular-nums">{inv.dueDate}</div>
+                        <div
+                          className={`font-semibold ${
+                            inv.status === 'pago'
+                              ? 'text-[#17692F]'
+                              : inv.status === 'atrasado'
+                              ? 'text-[#A8203A]'
+                              : 'text-[#8A5300]'
+                          }`}
+                        >
+                          {inv.status === 'pago'
+                            ? 'Pago'
+                            : inv.status === 'atrasado'
+                            ? 'Atrasado'
+                            : 'Pendente'}
+                        </div>
+                        <div>
+                          {inv.status !== 'pago' ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                masterUpdateInvoiceStatus(inv.id, 'pago')
+                              }
+                              className="h-[44px] px-3 rounded-[10px] border border-[#BFE3CB] bg-[#EAF6EE] text-[#17692F] text-[12px] font-bold"
+                            >
+                              Marcar pago
+                            </button>
+                          ) : (
+                            <span className="text-[12px] text-[#5F6368]">
+                              Liquidado
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ===================== SEÇÃO FINANCEIRO ===================== */}
+          {section === 'financeiro' && (
+            <div className="space-y-4">
+              <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+                Financeiro da plataforma
+              </h1>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
+                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                    Volume movimentado (GMV)
+                  </div>
+                  <div className="text-[26px] font-extrabold mt-1 tabular-nums">
+                    {formatBRL(
+                      state.orders
+                        .filter((o) => o.status !== 'cancelado')
+                        .reduce((acc, o) => acc + o.total, 0)
+                    )}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
+                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                    Receita Kora (comissões + assinaturas)
+                  </div>
+                  <div className="text-[26px] font-extrabold mt-1 text-[#17692F] tabular-nums">
+                    {formatBRL(totalCommissionAndSubs)}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
+                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                    Cobranças em aberto
+                  </div>
+                  <div className="text-[26px] font-extrabold mt-1 text-[#8A5300] tabular-nums">
+                    {formatBRL(
+                      state.invoices
+                        .filter((i) => i.status !== 'pago')
+                        .reduce((acc, i) => acc + i.amount, 0)
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white border border-[#E3E4E8] rounded-[14px] overflow-x-auto">
+                <div className="min-w-[600px]">
+                  <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] px-4 py-3 text-[12px] font-bold text-[#5F6368] bg-[#FAFAFB] border-b border-[#E3E4E8]">
+                    <div>Loja</div>
+                    <div>Plano</div>
+                    <div>Pedidos</div>
+                    <div>Faturamento</div>
+                    <div>Comissão Kora</div>
+                  </div>
+                  {state.stores.map((st) => {
+                    const orders = state.orders.filter(
+                      (o) => o.storeId === st.id && o.status !== 'cancelado'
+                    );
+                    const total = orders.reduce((acc, o) => acc + o.total, 0);
+                    const pl = state.plans.find((p) => p.id === st.plan);
+                    const comm = (total * (pl?.commissionPercent ?? 8)) / 100;
+                    return (
+                      <div
+                        key={st.id}
+                        className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] px-4 py-3 items-center text-[14px] border-t border-[#F0F1F4]"
+                      >
+                        <div className="font-bold">{st.name}</div>
+                        <div className="capitalize">{st.plan}</div>
+                        <div className="tabular-nums">{orders.length}</div>
+                        <div className="tabular-nums">{formatBRL(total)}</div>
+                        <div className="tabular-nums font-bold text-[#17692F]">
+                          {formatBRL(comm)}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ===================== SEÇÃO BANNERS E PROMOÇÕES ===================== */}
+          {section === 'banners' && (
+            <div className="space-y-4 max-w-[640px]">
+              <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+                Banners e promoções
+              </h1>
+              <p className="text-[13px] text-[#5F6368]">
+                Este banner é exibido na tela inicial do aplicativo do cliente em
+                Balsas - MA.
+              </p>
+
+              {/* Preview fiel */}
+              <div className="h-[84px] max-w-[390px] rounded-[16px] bg-[var(--brand)] flex items-center justify-between gap-3 px-4 text-white">
+                <div className="min-w-0">
+                  <div className="text-[16px] font-bold truncate">
+                    {bannerTitle || 'Título do banner'}
+                  </div>
+                  <div className="text-[12px] opacity-95 truncate">
+                    {bannerSubtitle || 'Subtítulo'}
+                  </div>
+                </div>
+                <span className="h-[44px] px-3.5 rounded-[12px] bg-white text-[#A8203A] text-[13px] font-bold flex items-center shrink-0">
+                  {bannerCta || 'Ver lojas'}
+                </span>
+              </div>
+
+              <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4 space-y-3">
+                <label className="block">
+                  <span className="text-[13px] font-semibold">Título principal</span>
+                  <input
+                    type="text"
+                    value={bannerTitle}
+                    onChange={(e) => {
+                      setBannerTitle(e.target.value);
+                      setBannerSaved(false);
+                    }}
+                    className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[14px]"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="text-[13px] font-semibold">Subtítulo</span>
+                  <input
+                    type="text"
+                    value={bannerSubtitle}
+                    onChange={(e) => {
+                      setBannerSubtitle(e.target.value);
+                      setBannerSaved(false);
+                    }}
+                    className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[14px]"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="text-[13px] font-semibold">Texto do botão</span>
+                  <input
+                    type="text"
+                    value={bannerCta}
+                    onChange={(e) => {
+                      setBannerCta(e.target.value);
+                      setBannerSaved(false);
+                    }}
+                    className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[14px]"
+                  />
+                </label>
+
+                <label className="flex items-center gap-3 min-h-[44px] text-[14px] font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={bannerActive}
+                    onChange={(e) => {
+                      setBannerActive(e.target.checked);
+                      setBannerSaved(false);
+                    }}
+                    className="w-[22px] h-[22px] accent-[var(--brand)]"
+                  />
+                  Exibir banner no app do cliente
+                </label>
+
+                {bannerSaved && (
+                  <div className="rounded-[10px] bg-[#EAF6EE] border border-[#BFE3CB] px-3.5 py-2 text-[13px] font-semibold text-[#17692F]">
+                    Banner atualizado no app do cliente.
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    masterUpdateBanner({
+                      title: bannerTitle.trim(),
+                      subtitle: bannerSubtitle.trim(),
+                      ctaLabel: bannerCta.trim() || 'Ver lojas',
+                      active: bannerActive,
+                    });
+                    setBannerSaved(true);
+                  }}
+                  className="h-[48px] px-5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                >
+                  Salvar alterações
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ===================== SEÇÃO SUPORTE ===================== */}
+          {section === 'suporte' && (
+            <div className="space-y-4">
+              <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+                Suporte e chamados
+              </h1>
+
+              {state.tickets.length === 0 ? (
+                <EmptyState
+                  title="Nenhum chamado aberto"
+                  description="Mensagens enviadas por clientes e lojistas aparecerão aqui."
+                />
+              ) : (
+                <div className="space-y-2.5">
+                  {state.tickets.map((tkt) => (
+                    <div
+                      key={tkt.id}
+                      className="bg-white border border-[#E3E4E8] rounded-[14px] p-4 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <strong className="text-[15px]">{tkt.subject}</strong>
+                          <span
+                            className={`px-2 py-0.5 rounded-[8px] text-[11px] font-bold ${
+                              tkt.status === 'aberto'
+                                ? 'bg-[#FFF1D6] text-[#8A5300]'
+                                : 'bg-[#EAF6EE] text-[#17692F]'
+                            }`}
+                          >
+                            {tkt.status === 'aberto' ? 'Aberto' : 'Resolvido'}
+                          </span>
+                        </div>
+                        <div className="text-[12px] text-[#5F6368] mt-0.5">
+                          {tkt.userName} · {tkt.userRole} ·{' '}
+                          {formatShortDate(tkt.createdAt)}
+                        </div>
+                        <p className="text-[13px] text-[#16181D] mt-2">
+                          {tkt.message}
+                        </p>
+                      </div>
+                      {tkt.status === 'aberto' && (
+                        <button
+                          type="button"
+                          onClick={() => masterResolveTicket(tkt.id)}
+                          className="h-[44px] px-4 rounded-[10px] bg-[#16181D] text-white text-[13px] font-bold flex items-center gap-1.5 shrink-0"
+                        >
+                          <Check size={16} /> Marcar resolvido
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* ===================== MODAL DETALHE DA LOJA ===================== */}
+      {inspectStore && (
+        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-[540px] bg-white rounded-[16px] border border-[#E3E4E8] p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-3">
+                <StoreAvatar store={inspectStore} size="md" />
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <h2 className="text-[18px] font-extrabold">
+                      {inspectStore.name}
+                    </h2>
+                    {inspectStore.verified && <VerifiedBadge />}
+                  </div>
+                  <div className="text-[12px] text-[#5F6368]">
+                    Responsável: {inspectStore.ownerName}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Fechar"
+                onClick={() => setInspectStoreId(null)}
+                className="w-[44px] h-[44px] -mr-2 -mt-2 flex items-center justify-center text-[#5F6368]"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-[13px] bg-[#FAFAFB] border border-[#E3E4E8] rounded-[12px] p-3.5">
+              <div>
+                <span className="text-[#5F6368] block">CNPJ / CPF</span>
+                <strong>{inspectStore.document}</strong>
+              </div>
+              <div>
+                <span className="text-[#5F6368] block">WhatsApp</span>
+                <strong>{inspectStore.whatsapp}</strong>
+              </div>
+              <div className="col-span-2">
+                <span className="text-[#5F6368] block">Endereço</span>
+                <strong>{inspectStore.address}</strong>
+              </div>
+              <div>
+                <span className="text-[#5F6368] block">Plano</span>
+                <strong className="capitalize">{inspectStore.plan}</strong>
+              </div>
+              <div>
+                <span className="text-[#5F6368] block">Serviços cadastrados</span>
+                <strong>
+                  {
+                    state.services.filter((s) => s.storeId === inspectStore.id)
+                      .length
+                  }
+                </strong>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => masterToggleStoreVerified(inspectStore.id)}
+                className="h-[44px] px-4 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-bold"
+              >
+                {inspectStore.verified
+                  ? 'Remover selo Verificada'
+                  : 'Conceder selo Verificada'}
+              </button>
+
+              {inspectStore.status === 'ativa' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    masterUpdateStoreStatus(inspectStore.id, 'pausada');
+                  }}
+                  className="h-[44px] px-4 rounded-[10px] border border-[#F5C2CB] bg-[#FDECEF] text-[#A8203A] text-[13px] font-bold"
+                >
+                  Pausar loja
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    masterUpdateStoreStatus(inspectStore.id, 'ativa');
+                  }}
+                  className="h-[44px] px-4 rounded-[10px] bg-[var(--brand)] text-white text-[13px] font-bold"
+                >
+                  Ativar loja
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== MODAL CADASTRAR LOJA (ADMIN) ===================== */}
+      {createStoreOpen && (
+        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleCreateStore}
+            className="w-full max-w-[520px] bg-white rounded-[16px] border border-[#E3E4E8] p-5 space-y-3 max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-[18px] font-extrabold">Cadastrar nova loja</h2>
+              <button
+                type="button"
+                aria-label="Fechar"
+                onClick={() => setCreateStoreOpen(false)}
+                className="w-[44px] h-[44px] -mr-2 flex items-center justify-center"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block sm:col-span-2">
+                <span className="text-[13px] font-semibold">Nome da loja</span>
+                <input
+                  type="text"
+                  required
+                  value={newStoreName}
+                  onChange={(e) => setNewStoreName(e.target.value)}
+                  placeholder="Ex.: Master Cell Balsas"
+                  className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[13px] font-semibold">Responsável</span>
+                <input
+                  type="text"
+                  required
+                  value={newOwnerName}
+                  onChange={(e) => setNewOwnerName(e.target.value)}
+                  className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[13px] font-semibold">E-mail de acesso</span>
+                <input
+                  type="email"
+                  required
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  placeholder="loja@email.com"
+                  className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[13px] font-semibold">CNPJ ou CPF</span>
+                <input
+                  type="text"
+                  value={newDoc}
+                  onChange={(e) => setNewDoc(e.target.value)}
+                  className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[13px] font-semibold">WhatsApp</span>
+                <input
+                  type="tel"
+                  value={newWhatsapp}
+                  onChange={(e) => setNewWhatsapp(e.target.value)}
+                  placeholder="(99) 99999-9999"
+                  className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[13px] font-semibold">Endereço</span>
+                <input
+                  type="text"
+                  value={newAddress}
+                  onChange={(e) => setNewAddress(e.target.value)}
+                  placeholder="Rua e número"
+                  className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[13px] font-semibold">Bairro</span>
+                <select
+                  value={newNeighborhood}
+                  onChange={(e) => setNewNeighborhood(e.target.value)}
+                  className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] bg-white text-[14px]"
+                >
+                  {BALSAS_NEIGHBORHOODS.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="text-[13px] font-semibold">Categoria</span>
+                <input
+                  type="text"
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[13px] font-semibold">Plano</span>
+                <select
+                  value={newPlan}
+                  onChange={(e) => setNewPlan(e.target.value as PlanId)}
+                  className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] bg-white text-[14px]"
+                >
+                  <option value="gratis">Grátis</option>
+                  <option value="premium">Premium</option>
+                </select>
+              </label>
+            </div>
+
+            {createError && (
+              <div className="rounded-[10px] bg-[#FDECEF] px-3 py-2 text-[13px] text-[#A8203A] font-medium">
+                {createError}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setCreateStoreOpen(false)}
+                className="h-[46px] px-4 rounded-[12px] border border-[#D5D8DF] text-[14px] font-semibold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="h-[46px] px-5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+              >
+                Cadastrar e ativar
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* ===================== MODAL EDITAR PLANO ===================== */}
+      {editingPlan && (
+        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSavePlan}
+            className="w-full max-w-[460px] bg-white rounded-[16px] border border-[#E3E4E8] p-5 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-[18px] font-extrabold">
+                Editar plano {editingPlan.name}
+              </h2>
+              <button
+                type="button"
+                aria-label="Fechar"
+                onClick={() => setEditingPlan(null)}
+                className="w-[44px] h-[44px] -mr-2 flex items-center justify-center"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block">
+                <span className="text-[13px] font-semibold">Mensalidade (R$)</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={planPriceInput}
+                  onChange={(e) => setPlanPriceInput(e.target.value)}
+                  className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px] tabular-nums"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[13px] font-semibold">Comissão (%)</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={50}
+                  value={planCommissionInput}
+                  onChange={(e) => setPlanCommissionInput(e.target.value)}
+                  className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px] tabular-nums"
+                />
+              </label>
+            </div>
+
+            <label className="block">
+              <span className="text-[13px] font-semibold">
+                Benefícios (um por linha)
+              </span>
+              <textarea
+                rows={4}
+                value={planBenefitsInput}
+                onChange={(e) => setPlanBenefitsInput(e.target.value)}
+                className="w-full mt-1 p-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
+              />
+            </label>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingPlan(null)}
+                className="h-[46px] px-4 rounded-[12px] border border-[#D5D8DF] text-[14px] font-semibold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="h-[46px] px-5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+              >
+                Salvar plano
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

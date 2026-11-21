@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Kora – Admin mestre</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>body{margin:0}button{font-family:inherit}</style>
+</helmet>
+<div style="width:1180px;height:760px;box-sizing:border-box;display:flex;background:#F4F5F7;font-family:Inter,system-ui,sans-serif;color:#16181D;overflow:hidden">
+
+<div style="width:220px;background:#16181D;color:#fff;padding:24px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+<div style="font-size:26px;font-weight:800;letter-spacing:-1.2px;padding:0 12px 20px"><span style="color:#FF6B81">k</span>ora<span style="color:#FF6B81">.</span> <span style="font-size:12px;font-weight:600;letter-spacing:0;color:#B8BCC6">mestre</span></div>
+<button style="height:44px;border:0;border-radius:10px;background:{{brand}};color:#fff;text-align:left;padding:0 12px;font-size:14px;font-weight:600">Visão geral</button>
+<button style="height:44px;border:0;border-radius:10px;background:transparent;color:#D5D8DF;text-align:left;padding:0 12px;font-size:14px;font-weight:600">Lojas</button>
+<button style="height:44px;border:0;border-radius:10px;background:transparent;color:#D5D8DF;text-align:left;padding:0 12px;font-size:14px;font-weight:600">Aprovações</button>
+<button style="height:44px;border:0;border-radius:10px;background:transparent;color:#D5D8DF;text-align:left;padding:0 12px;font-size:14px;font-weight:600">Planos e cobrança</button>
+<button style="height:44px;border:0;border-radius:10px;background:transparent;color:#D5D8DF;text-align:left;padding:0 12px;font-size:14px;font-weight:600">Financeiro</button>
+<button style="height:44px;border:0;border-radius:10px;background:transparent;color:#D5D8DF;text-align:left;padding:0 12px;font-size:14px;font-weight:600">Banners e promoções</button>
+<button style="height:44px;border:0;border-radius:10px;background:transparent;color:#D5D8DF;text-align:left;padding:0 12px;font-size:14px;font-weight:600">Suporte</button>
+</div>
+
+<div style="flex:1;padding:24px 28px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<div style="font-size:22px;font-weight:800;letter-spacing:-0.5px">Gestão de lojas</div>
+<button style="height:44px;padding:0 18px;border-radius:12px;border:0;background:{{brand}};color:#fff;font-size:14px;font-weight:700">+ Cadastrar loja</button>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+<div style="background:#fff;border:1px solid #E3E4E8;border-radius:14px;padding:14px"><div style="font-size:12px;color:#5F6368;font-weight:600">Lojas ativas</div><div style="font-size:28px;font-weight:800;margin-top:4px">[—]</div></div>
+<div style="background:#fff;border:1px solid #E3E4E8;border-radius:14px;padding:14px"><div style="font-size:12px;color:#5F6368;font-weight:600">Pedidos hoje</div><div style="font-size:28px;font-weight:800;margin-top:4px">[—]</div></div>
+<div style="background:#fff;border:1px solid #E3E4E8;border-radius:14px;padding:14px"><div style="font-size:12px;color:#5F6368;font-weight:600">Comissão e assinaturas (mês)</div><div style="font-size:28px;font-weight:800;margin-top:4px">R$ [—]</div></div>
+<div style="background:#FFF6E0;border:1px solid #F0D8A0;border-radius:14px;padding:14px"><div style="font-size:12px;color:#8A5300;font-weight:600">Aguardando aprovação</div><div style="font-size:28px;font-weight:800;margin-top:4px;color:#8A5300">[—]</div></div>
+</div>
+
+<div style="display:flex;gap:8px;align-items:center">
+<div style="flex:1;height:44px;border-radius:12px;background:#fff;border:1px solid #E3E4E8;display:flex;align-items:center;padding:0 14px;font-size:14px;color:#5F6368;box-sizing:border-box">Buscar loja por nome, bairro ou responsável</div>
+<button style="height:44px;padding:0 16px;border-radius:12px;border:1px solid #E3E4E8;background:#fff;font-size:14px;font-weight:600">Plano: todos</button>
+<button style="height:44px;padding:0 16px;border-radius:12px;border:1px solid #E3E4E8;background:#fff;font-size:14px;font-weight:600">Status: todos</button>
+</div>
+
+<div style="background:#fff;border:1px solid #E3E4E8;border-radius:14px;overflow:hidden">
+<div style="display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr 1fr 1.2fr;padding:12px 16px;font-size:12px;font-weight:700;color:#5F6368;background:#FAFAFB;border-bottom:1px solid #E3E4E8"><div>Loja</div><div>Plano</div><div>Status</div><div>Pedidos (mês)</div><div>Avaliação</div><div>Ações</div></div>
+
+<div style="display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr 1fr 1.2fr;padding:10px 16px;align-items:center;font-size:14px;border-bottom:1px solid #F0F1F4;min-height:56px;box-sizing:border-box">
+<div style="font-weight:700">KORA Centro<div style="font-size:12px;color:#5F6368;font-weight:500">Verificada</div></div>
+<div><span style="padding:3px 8px;border-radius:8px;background:#16181D;color:#fff;font-size:12px;font-weight:700">Premium</span></div>
+<div style="color:#17692F;font-weight:600">Ativa</div><div>[—]</div><div style="color:#B26A00;font-weight:700">★ 4.9</div>
+<div style="display:flex;gap:6px"><button style="height:44px;padding:0 12px;border-radius:10px;border:1px solid #E3E4E8;background:#fff;font-size:13px;font-weight:600">Abrir</button><button style="height:44px;padding:0 12px;border-radius:10px;border:1px solid #E3E4E8;background:#fff;font-size:13px;font-weight:600">Pausar</button></div></div>
+
+<div style="display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr 1fr 1.2fr;padding:10px 16px;align-items:center;font-size:14px;border-bottom:1px solid #F0F1F4;min-height:56px;box-sizing:border-box">
+<div style="font-weight:700">Balsas Tech</div>
+<div><span style="padding:3px 8px;border-radius:8px;background:#EEF0F3;color:#3C4043;font-size:12px;font-weight:700">Grátis</span></div>
+<div style="color:#17692F;font-weight:600">Ativa</div><div>[—]</div><div>[—]</div>
+<div style="display:flex;gap:6px"><button style="height:44px;padding:0 12px;border-radius:10px;border:1px solid #E3E4E8;background:#fff;font-size:13px;font-weight:600">Abrir</button><button style="height:44px;padding:0 12px;border-radius:10px;border:1px solid #E3E4E8;background:#fff;font-size:13px;font-weight:600">Pausar</button></div></div>
+
+<div style="display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr 1fr 1.2fr;padding:10px 16px;align-items:center;font-size:14px;border-bottom:1px solid #F0F1F4;min-height:56px;box-sizing:border-box">
+<div style="font-weight:700">iCell Balsas</div>
+<div><span style="padding:3px 8px;border-radius:8px;background:#EEF0F3;color:#3C4043;font-size:12px;font-weight:700">Grátis</span></div>
+<div style="color:#8A5300;font-weight:600">Em análise</div><div>–</div><div>–</div>
+<div style="display:flex;gap:6px"><button style="height:44px;padding:0 12px;border-radius:10px;border:0;background:{{brand}};color:#fff;font-size:13px;font-weight:700">Aprovar</button><button style="height:44px;padding:0 12px;border-radius:10px;border:1px solid #E3E4E8;background:#fff;font-size:13px;font-weight:600">Recusar</button></div></div>
+
+<div style="display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr 1fr 1.2fr;padding:10px 16px;align-items:center;font-size:14px;min-height:56px;box-sizing:border-box">
+<div style="font-weight:700">SmartFix Pro</div>
+<div><span style="padding:3px 8px;border-radius:8px;background:#16181D;color:#fff;font-size:12px;font-weight:700">Premium</span></div>
+<div style="color:#A8203A;font-weight:600">Pausada</div><div>[—]</div><div>[—]</div>
+<div style="display:flex;gap:6px"><button style="height:44px;padding:0 12px;border-radius:10px;border:1px solid #E3E4E8;background:#fff;font-size:13px;font-weight:600">Abrir</button><button style="height:44px;padding:0 12px;border-radius:10px;border:1px solid #E3E4E8;background:#fff;font-size:13px;font-weight:600">Reativar</button></div></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#C42A44"},"$preview":{"width":1180,"height":760}}'>
+class Component extends DCLogic {
+renderVals() { return { brand: this.props.brand ?? '#C42A44' }; }
+}
+</script>
+</body>
+</html>

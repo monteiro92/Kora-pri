@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Kora</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>body{margin:0}button{font-family:inherit}input{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#FAFAFB;font-family:Inter,system-ui,sans-serif;color:#16181D;padding:20px 16px 0">
+<div style="display:flex;align-items:center;justify-content:space-between;height:44px">
+<button aria-label="Voltar" style="width:44px;height:44px;margin-left:-10px;border:0;background:transparent"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16181D" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<div style="font-size:26px;font-weight:800;letter-spacing:-1.2px"><span style="color:{{brand}}">k</span>ora<span style="color:{{brand}}">.</span></div>
+<div style="width:34px"></div>
+</div>
+<div style="display:flex;gap:6px;margin-top:8px"><span style="flex:1;height:5px;border-radius:3px;background:{{brand}}"></span><span style="flex:1;height:5px;border-radius:3px;background:{{brand}}"></span><span style="flex:1;height:5px;border-radius:3px;background:{{brand}}"></span><span style="flex:1;height:5px;border-radius:3px;background:#E3E4E8"></span></div>
+<div style="font-size:12px;color:#5F6368;font-weight:600;margin-top:10px">Passo 3 de 4</div>
+<div style="font-size:24px;font-weight:800;letter-spacing:-0.6px;margin-top:2px">Documentos e horário</div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;background:#fff;border:1px dashed #BFC3CC;border-radius:14px;padding:12px 14px"><div><div style="font-size:14px;font-weight:700">Documento do responsável</div><div style="font-size:12px;color:#5F6368;margin-top:2px">RG ou CNH</div></div><button style="height:44px;padding:0 14px;border-radius:12px;border:1px solid #D5D8DF;background:#fff;font-size:13px;font-weight:600">Enviar</button></div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;background:#fff;border:1px dashed #BFC3CC;border-radius:14px;padding:12px 14px"><div><div style="font-size:14px;font-weight:700">Comprovante de endereço</div><div style="font-size:12px;color:#5F6368;margin-top:2px">Da loja</div></div><button style="height:44px;padding:0 14px;border-radius:12px;border:1px solid #D5D8DF;background:#fff;font-size:13px;font-weight:600">Enviar</button></div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;background:#fff;border:1px dashed #BFC3CC;border-radius:14px;padding:12px 14px"><div><div style="font-size:14px;font-weight:700">Foto da fachada</div><div style="font-size:12px;color:#5F6368;margin-top:2px">Ajuda o cliente a encontrar você</div></div><button style="height:44px;padding:0 14px;border-radius:12px;border:1px solid #D5D8DF;background:#fff;font-size:13px;font-weight:600">Enviar</button></div>
+<div style="font-size:13px;font-weight:600;margin-top:16px">Horário de funcionamento</div>
+<div style="display:flex;gap:8px;margin-top:8px;align-items:center;font-size:14px"><span style="width:90px;font-weight:600">Seg a sex</span><input placeholder="[hh:mm]" style="flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid #D5D8DF;padding:0 12px;font-size:14px;box-sizing:border-box"><span>às</span><input placeholder="[hh:mm]" style="flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid #D5D8DF;padding:0 12px;font-size:14px;box-sizing:border-box"></div>
+<div style="display:flex;gap:8px;margin-top:8px;align-items:center;font-size:14px"><span style="width:90px;font-weight:600">Sábado</span><input placeholder="[hh:mm]" style="flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid #D5D8DF;padding:0 12px;font-size:14px;box-sizing:border-box"><span>às</span><input placeholder="[hh:mm]" style="flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid #D5D8DF;padding:0 12px;font-size:14px;box-sizing:border-box"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 24px;background:#fff;border-top:1px solid #ECEDF0"><button style="width:100%;height:52px;border-radius:14px;border:0;background:{{brand}};color:#fff;font-size:16px;font-weight:700">Continuar</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#C42A44"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { brand: this.props.brand ?? '#C42A44' }; }
+}
+</script>
+</body>
+</html>

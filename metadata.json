@@ -1,0 +1,6 @@
+{
+  "name": "Kora",
+  "description": "Marketplace de lojas de celulares e assistência técnica em Balsas - MA.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

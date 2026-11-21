@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Kora – Início</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit}
+.cats{overflow-x:auto;scrollbar-width:none}
+.cats button{flex:none!important;width:84px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#FAFAFB;font-family:Inter,system-ui,sans-serif;color:#16181D">
+
+<div style="position:absolute;top:0;left:0;right:0;background:#FFFFFF;padding:20px 16px 12px;box-sizing:border-box;z-index:2;border-bottom:1px solid #ECEDF0">
+<div style="display:flex;align-items:center;justify-content:space-between;height:44px">
+<div style="font-size:30px;font-weight:800;letter-spacing:-1.5px;color:#16181D;line-height:1"><span style="color:{{brand}}">k</span>ora<span style="color:{{brand}}">.</span></div>
+<div style="display:flex;gap:8px;align-items:center">
+<button style="height:44px;padding:0 14px;border-radius:22px;border:1px solid #E3E4E8;background:#F4F5F7;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:#16181D">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
+Balsas - MA
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+</button>
+<button aria-label="Notificações" style="width:44px;height:44px;border-radius:22px;border:1px solid #E3E4E8;background:#F4F5F7;display:flex;align-items:center;justify-content:center">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16181D" stroke-width="1.8" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"></path><path d="M10 21h4"></path></svg>
+</button>
+</div>
+</div>
+<label style="display:flex;align-items:center;gap:10px;height:48px;margin-top:10px;padding:0 14px;border-radius:14px;background:#F4F5F7;border:1px solid #E3E4E8;box-sizing:border-box">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<input placeholder="Buscar loja, produto ou serviço" style="flex:1;border:0;background:transparent;font-family:inherit;font-size:15px;outline:none;color:#16181D">
+</label>
+</div>
+
+<div style="position:absolute;top:136px;left:0;right:0;bottom:0;overflow:hidden;padding:14px 0 0">
+
+<div class="cats" style="display:flex;gap:8px;padding:0 16px">
+<button style="flex:1;height:76px;border-radius:14px;border:1px solid #E3E4E8;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;color:#16181D">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="1.8" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect><path d="M10 6l4 4M10 10l4-4"></path></svg>Tela</button>
+<button style="flex:1;height:76px;border-radius:14px;border:1px solid #E3E4E8;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;color:#16181D">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="16" height="10" rx="2"></rect><path d="M21 10v4M10 9l-2 3h4l-2 3"></path></svg>Bateria</button>
+<button style="flex:1;height:76px;border-radius:14px;border:1px solid #E3E4E8;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;color:#16181D">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="1.8" aria-hidden="true"><path d="M16 3a4 4 0 0 0-4 5L4 16a2 2 0 0 0 4 4l8-8a4 4 0 0 0 5-4l-3 2-2-2 2-3z"></path></svg>Reparos</button>
+<button style="flex:1;height:76px;border-radius:14px;border:1px solid #E3E4E8;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;color:#16181D">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="1.8" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"></path><rect x="3" y="14" width="4" height="6" rx="1.5"></rect><rect x="17" y="14" width="4" height="6" rx="1.5"></rect></svg>Acessórios</button>
+<button style="flex:1;height:76px;border-radius:14px;border:1px solid #E3E4E8;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;color:#16181D">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="1.8" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"></rect><path d="M11 18.5h2"></path></svg>iPhone</button>
+</div>
+
+<div style="margin:12px 16px 0;height:84px;border-radius:16px;background:{{brand}};display:flex;align-items:center;justify-content:space-between;padding:0 16px;box-sizing:border-box;color:#fff">
+<div>
+<div style="font-size:17px;font-weight:700;letter-spacing:-0.3px">Receba hoje, entrega grátis</div>
+<div style="font-size:12px;margin-top:3px;opacity:.95">Nas lojas participantes ou retire fácil</div>
+</div>
+<button style="height:44px;padding:0 14px;border-radius:12px;border:0;background:#fff;color:#A8203A;font-size:13px;font-weight:700">Ver lojas</button>
+</div>
+
+<div style="display:flex;gap:8px;padding:16px 16px 0;overflow:hidden">
+<button style="height:44px;padding:0 16px;border-radius:22px;border:0;background:#16181D;color:#fff;font-size:14px;font-weight:600;white-space:nowrap">Todos</button>
+<button style="height:44px;padding:0 16px;border-radius:22px;border:1px solid #E3E4E8;background:#fff;color:#16181D;font-size:14px;font-weight:600;white-space:nowrap">Mais próximos</button>
+<button style="height:44px;padding:0 16px;border-radius:22px;border:1px solid #E3E4E8;background:#fff;color:#16181D;font-size:14px;font-weight:600;white-space:nowrap">Melhor avaliados</button>
+<button style="height:44px;padding:0 16px;border-radius:22px;border:1px solid #E3E4E8;background:#fff;color:#16181D;font-size:14px;font-weight:600;white-space:nowrap">Menor preço</button>
+</div>
+
+<div style="padding:16px 16px 6px;font-size:16px;font-weight:700;letter-spacing:-0.2px">Lojas e assistências em Balsas</div>
+
+<div style="margin:0 16px 10px;background:#fff;border:1px solid #E3E4E8;border-radius:16px;padding:12px;display:flex;gap:12px">
+<div style="width:72px;height:72px;border-radius:14px;background:#16181D;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;letter-spacing:-1px;flex:none"><span style="color:#FF6B81">k</span>C</div>
+<div style="flex:1;min-width:0">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<div style="display:flex;align-items:center;gap:6px;font-size:16px;font-weight:700">KORA Centro
+<span style="display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 6px;border-radius:10px;background:#E6F0FF;color:#0B4CB3;font-size:11px;font-weight:600"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#0B4CB3" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Verificada</span></div>
+<button aria-label="Favoritar" style="width:44px;height:44px;margin:-10px -10px -10px 0;border:0;background:transparent;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="2" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"></path></svg></button>
+</div>
+<div style="font-size:13px;color:#5F6368;margin-top:2px"><b style="color:#B26A00">★ 4.9</b> · Smartphones e Assistência</div>
+<div style="font-size:13px;color:#5F6368;margin-top:3px">[X] km · 30–45 min · <span style="color:#1B7F3B;font-weight:600">Entrega grátis</span></div>
+<div style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;font-weight:600">
+<span style="padding:3px 8px;border-radius:8px;background:#EAF6EE;color:#17692F">[90] dias de garantia</span>
+<span style="color:#16181D">a partir de [R$ —]</span>
+</div>
+</div>
+</div>
+
+<div style="margin:0 16px;background:#fff;border:1px solid #E3E4E8;border-radius:16px;padding:12px;display:flex;gap:12px">
+<div style="width:72px;height:72px;border-radius:14px;background:#EEF1F6;color:#2A3A55;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;flex:none">BT</div>
+<div style="flex:1;min-width:0">
+<div style="font-size:16px;font-weight:700">Balsas Tech</div>
+<div style="font-size:13px;color:#5F6368;margin-top:2px"><b style="color:#B26A00">★ [—]</b> · [Categoria]</div>
+<div style="font-size:13px;color:#5F6368;margin-top:3px">[X] km · [tempo] min</div>
+<div style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;font-weight:600"><span style="padding:3px 8px;border-radius:8px;background:#EAF6EE;color:#17692F">[90] dias de garantia</span><span>a partir de [R$ —]</span></div>
+</div>
+</div>
+
+</div>
+
+<div style="position:absolute;left:0;right:0;bottom:0;height:76px;background:#fff;border-top:1px solid #ECEDF0;display:flex;padding:6px 8px 0;box-sizing:border-box;z-index:3">
+<button style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:700;color:{{brand}};height:50px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="2" aria-hidden="true"><path d="M4 10l1.5-5h13L20 10M4 10v10h16V10M4 10h16M10 20v-5h4v5"></path></svg>Início
+<span style="width:5px;height:5px;border-radius:3px;background:{{brand}};margin-top:-2px"></span></button>
+<button style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#5F6368;height:50px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Busca</button>
+<button style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#5F6368;height:50px;position:relative">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="2" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"></path></svg>Sacola
+<span style="position:absolute;top:-2px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:{{brand}};color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">3</span></button>
+<button style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#5F6368;height:50px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Perfil</button>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#C42A44"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { brand: this.props.brand ?? '#C42A44' };
+}
+}
+</script>
+</body>
+</html>

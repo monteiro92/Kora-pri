@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Kora – Planos e cobrança</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>body{margin:0}button{font-family:inherit}</style>
+</helmet>
+<div style="width:1180px;height:760px;box-sizing:border-box;display:flex;background:#F4F5F7;font-family:Inter,system-ui,sans-serif;color:#16181D;overflow:hidden">
+<div style="width:220px;background:#16181D;color:#fff;padding:24px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+<div style="font-size:26px;font-weight:800;letter-spacing:-1.2px;padding:0 12px 20px"><span style="color:#FF6B81">k</span>ora<span style="color:#FF6B81">.</span> <span style="font-size:12px;font-weight:600;letter-spacing:0;color:#B8BCC6">mestre</span></div>
+<button style="height:44px;border:0;border-radius:10px;background:transparent;color:#D5D8DF;text-align:left;padding:0 12px;font-size:14px;font-weight:600">Visão geral</button>
+<button style="height:44px;border:0;border-radius:10px;background:transparent;color:#D5D8DF;text-align:left;padding:0 12px;font-size:14px;font-weight:600">Lojas</button>
+<button style="height:44px;border:0;border-radius:10px;background:transparent;color:#D5D8DF;text-align:left;padding:0 12px;font-size:14px;font-weight:600">Aprovações</button>
+<button style="height:44px;border:0;border-radius:10px;background:{{brand}};color:#fff;text-align:left;padding:0 12px;font-size:14px;font-weight:600">Planos e cobrança</button>
+<button style="height:44px;border:0;border-radius:10px;background:transparent;color:#D5D8DF;text-align:left;padding:0 12px;font-size:14px;font-weight:600">Financeiro</button>
+<button style="height:44px;border:0;border-radius:10px;background:transparent;color:#D5D8DF;text-align:left;padding:0 12px;font-size:14px;font-weight:600">Banners e promoções</button>
+<button style="height:44px;border:0;border-radius:10px;background:transparent;color:#D5D8DF;text-align:left;padding:0 12px;font-size:14px;font-weight:600">Suporte</button>
+</div>
+<div style="flex:1;padding:24px 28px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+<div style="font-size:22px;font-weight:800;letter-spacing:-0.5px">Planos e cobrança</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div style="background:#fff;border:1px solid #E3E4E8;border-radius:14px;padding:16px">
+<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:18px;font-weight:800">Grátis</div><button style="height:44px;padding:0 14px;border-radius:10px;border:1px solid #E3E4E8;background:#fff;font-size:13px;font-weight:600">Editar</button></div>
+<div style="font-size:13px;color:#5F6368;margin-top:2px">[—] lojas · comissão [—]% por pedido</div>
+<div style="font-size:14px;line-height:1.7;margin-top:10px">Perfil, catálogo e pedidos<br>Relatórios básicos<br>Entrega e retirada</div>
+</div>
+<div style="background:#16181D;color:#fff;border-radius:14px;padding:16px">
+<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:18px;font-weight:800">Premium · R$ [—]/mês</div><button style="height:44px;padding:0 14px;border-radius:10px;border:0;background:#fff;color:#16181D;font-size:13px;font-weight:700">Editar</button></div>
+<div style="font-size:13px;color:#C9CCD4;margin-top:2px">[—] lojas · comissão [—]% por pedido</div>
+<div style="font-size:14px;line-height:1.7;margin-top:10px">Tudo do plano Grátis<br>Destaque no app, cupons e promoções<br>Relatórios avançados, orçamento por foto, vários usuários</div>
+</div>
+</div>
+<div style="font-size:16px;font-weight:700;margin-top:4px">Cobranças recentes</div>
+<div style="background:#fff;border:1px solid #E3E4E8;border-radius:14px;overflow:hidden">
+<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;padding:12px 16px;font-size:12px;font-weight:700;color:#5F6368;background:#FAFAFB"><div>Loja</div><div>Plano</div><div>Vencimento</div><div>Status</div></div>
+<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;padding:10px 16px;align-items:center;font-size:14px;min-height:52px;box-sizing:border-box;border-top:1px solid #F0F1F4"><div style="font-weight:700">KORA Centro</div><div>Premium</div><div>[dd/mm]</div><div style="color:#17692F;font-weight:600">Pago</div></div>
+<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;padding:10px 16px;align-items:center;font-size:14px;min-height:52px;box-sizing:border-box;border-top:1px solid #F0F1F4"><div style="font-weight:700">SmartFix Pro</div><div>Premium</div><div>[dd/mm]</div><div style="color:#A8203A;font-weight:600">Atrasado</div></div>
+<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;padding:10px 16px;align-items:center;font-size:14px;min-height:52px;box-sizing:border-box;border-top:1px solid #F0F1F4"><div style="font-weight:700">Balsas Tech</div><div>Premium</div><div>[dd/mm]</div><div style="color:#8A5300;font-weight:600">Pendente</div></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#C42A44"},"$preview":{"width":1180,"height":760}}'>
+class Component extends DCLogic {
+renderVals() { return { brand: this.props.brand ?? '#C42A44' }; }
+}
+</script>
+</body>
+</html>

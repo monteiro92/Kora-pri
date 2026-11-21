@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Kora – Admin da loja</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>body{margin:0}button{font-family:inherit}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#FAFAFB;font-family:Inter,system-ui,sans-serif;color:#16181D">
+
+<div style="background:#fff;padding:20px 16px 14px;border-bottom:1px solid #ECEDF0">
+<div style="display:flex;align-items:center;justify-content:space-between;height:44px">
+<div>
+<div style="font-size:12px;color:#5F6368;font-weight:600">Painel da loja</div>
+<div style="font-size:20px;font-weight:800;letter-spacing:-0.5px">KORA Centro</div>
+</div>
+<button style="height:44px;padding:0 14px;border-radius:22px;border:1px solid #BFE3CB;background:#EAF6EE;color:#17692F;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:4px;background:#1B9A47"></span>Loja aberta</button>
+</div>
+</div>
+
+<div style="padding:14px 16px 0">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div style="background:#fff;border:1px solid #E3E4E8;border-radius:14px;padding:12px"><div style="font-size:12px;color:#5F6368;font-weight:600">Pedidos hoje</div><div style="font-size:26px;font-weight:800;margin-top:4px">[—]</div></div>
+<div style="background:#fff;border:1px solid #E3E4E8;border-radius:14px;padding:12px"><div style="font-size:12px;color:#5F6368;font-weight:600">Faturamento hoje</div><div style="font-size:26px;font-weight:800;margin-top:4px">R$ [—]</div></div>
+<div style="background:#fff;border:1px solid #E3E4E8;border-radius:14px;padding:12px"><div style="font-size:12px;color:#5F6368;font-weight:600">Em reparo</div><div style="font-size:26px;font-weight:800;margin-top:4px">[—]</div></div>
+<div style="background:#fff;border:1px solid #E3E4E8;border-radius:14px;padding:12px"><div style="font-size:12px;color:#5F6368;font-weight:600">Avaliação</div><div style="font-size:26px;font-weight:800;margin-top:4px;color:#B26A00">★ 4.9</div></div>
+</div>
+
+<div style="display:flex;gap:8px;margin-top:16px;overflow:hidden">
+<button style="height:44px;padding:0 16px;border-radius:22px;border:0;background:#16181D;color:#fff;font-size:14px;font-weight:600;white-space:nowrap">Novos · [n]</button>
+<button style="height:44px;padding:0 16px;border-radius:22px;border:1px solid #E3E4E8;background:#fff;font-size:14px;font-weight:600;white-space:nowrap">Em reparo</button>
+<button style="height:44px;padding:0 16px;border-radius:22px;border:1px solid #E3E4E8;background:#fff;font-size:14px;font-weight:600;white-space:nowrap">Prontos</button>
+<button style="height:44px;padding:0 16px;border-radius:22px;border:1px solid #E3E4E8;background:#fff;font-size:14px;font-weight:600;white-space:nowrap">Entregues</button>
+</div>
+
+<div style="margin-top:12px;background:#fff;border:1px solid #E3E4E8;border-radius:14px;padding:12px">
+<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">Pedido #[0000] · Troca de tela</div><span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;background:#FFF1D6;color:#8A5300">Novo</span></div>
+<div style="font-size:13px;color:#5F6368;margin-top:3px">[Cliente] · [Modelo do aparelho] · Retirada</div>
+<div style="display:flex;gap:8px;margin-top:10px">
+<button style="flex:1;height:44px;border-radius:12px;border:0;background:{{brand}};color:#fff;font-size:14px;font-weight:700">Aceitar</button>
+<button style="flex:1;height:44px;border-radius:12px;border:1px solid #E3E4E8;background:#fff;font-size:14px;font-weight:600">Enviar orçamento</button>
+</div>
+</div>
+<div style="margin-top:10px;background:#fff;border:1px solid #E3E4E8;border-radius:14px;padding:12px">
+<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">Pedido #[0000] · Bateria</div><span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;background:#E6F0FF;color:#0B4CB3">Em reparo</span></div>
+<div style="font-size:13px;color:#5F6368;margin-top:3px">[Cliente] · [Modelo] · Entrega</div>
+</div>
+
+<div style="margin-top:12px;border-radius:14px;background:#16181D;color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between">
+<div><div style="font-size:14px;font-weight:700">Premium</div><div style="font-size:12px;opacity:.85;margin-top:2px">Destaque no app, cupons e relatórios</div></div>
+<button style="height:44px;padding:0 14px;border-radius:12px;border:0;background:#fff;color:#16181D;font-size:13px;font-weight:700">Conhecer</button>
+</div>
+</div>
+
+<div style="position:absolute;left:0;right:0;bottom:0;height:76px;background:#fff;border-top:1px solid #ECEDF0;display:flex;padding:6px 8px 0;box-sizing:border-box">
+<button style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:700;color:{{brand}};height:50px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{brand}}" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"></rect><rect x="13" y="3" width="8" height="8" rx="2"></rect><rect x="3" y="13" width="8" height="8" rx="2"></rect><rect x="13" y="13" width="8" height="8" rx="2"></rect></svg>Resumo</button>
+<button style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#5F6368;height:50px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"></path></svg>Pedidos</button>
+<button style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#5F6368;height:50px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path></svg>Catálogo</button>
+<button style="flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#5F6368;height:50px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"></path></svg>Financeiro</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#C42A44"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { brand: this.props.brand ?? '#C42A44' }; }
+}
+</script>
+</body>
+</html>

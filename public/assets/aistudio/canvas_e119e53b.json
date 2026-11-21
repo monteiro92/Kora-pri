@@ -1,0 +1,127 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "App do cliente – Início"
+    },
+    {
+      "file": "Loja.dc.html",
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Admin da loja"
+    },
+    {
+      "file": "Mestre.dc.html",
+      "x": 940,
+      "y": 0,
+      "w": 1180,
+      "h": 760,
+      "title": "Admin mestre"
+    },
+    {
+      "file": "Catalogo.dc.html",
+      "x": 0,
+      "y": 964,
+      "w": 390,
+      "h": 844,
+      "title": "Admin da loja – Catálogo"
+    },
+    {
+      "file": "Planos.dc.html",
+      "x": 470,
+      "y": 964,
+      "w": 1180,
+      "h": 760,
+      "title": "Admin mestre – Planos e cobrança"
+    },
+    {
+      "file": "Cadastro.dc.html",
+      "x": 1730,
+      "y": 964,
+      "w": 390,
+      "h": 844,
+      "title": "Cadastro da loja"
+    },
+    {
+      "file": "Pedido.dc.html",
+      "x": 2200,
+      "y": 964,
+      "w": 390,
+      "h": 844,
+      "title": "Admin da loja – Pedido"
+    },
+    {
+      "file": "Cadastro1.dc.html",
+      "x": 0,
+      "y": 1928,
+      "w": 390,
+      "h": 844,
+      "title": "Cadastro – Passo 1"
+    },
+    {
+      "file": "Cadastro3.dc.html",
+      "x": 470,
+      "y": 1928,
+      "w": 390,
+      "h": 844,
+      "title": "Cadastro – Passo 3"
+    },
+    {
+      "file": "Cadastro4.dc.html",
+      "x": 940,
+      "y": 1928,
+      "w": 390,
+      "h": 844,
+      "title": "Cadastro – Passo 4"
+    },
+    {
+      "file": "Acompanhar.dc.html",
+      "x": 1410,
+      "y": 1928,
+      "w": 390,
+      "h": 844,
+      "title": "App do cliente – Acompanhar pedido"
+    },
+    {
+      "file": "Avaliar.dc.html",
+      "x": 1880,
+      "y": 1928,
+      "w": 390,
+      "h": 844,
+      "title": "App do cliente – Avaliação"
+    },
+    {
+      "file": "Sacola.dc.html",
+      "x": 2350,
+      "y": 1928,
+      "w": 390,
+      "h": 844,
+      "title": "App do cliente – Sacola e pedidos"
+    },
+    {
+      "file": "Perfil.dc.html",
+      "x": 0,
+      "y": 2892,
+      "w": 390,
+      "h": 844,
+      "title": "App do cliente – Perfil"
+    },
+    {
+      "file": "Notificacoes.dc.html",
+      "x": 470,
+      "y": 2892,
+      "w": 390,
+      "h": 844,
+      "title": "App do cliente – Notificações"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}
