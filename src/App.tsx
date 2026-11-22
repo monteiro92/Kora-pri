@@ -68,7 +68,17 @@ class KoraErrorBoundary extends React.Component<
 }
 
 function shouldShowInitialSplash(path: string): boolean {
-  return path === '/splash';
+  if (
+    path.startsWith('/mestre') ||
+    path.startsWith('/admin') ||
+    path.startsWith('/loja') ||
+    path.startsWith('/lojista') ||
+    path === '/cadastro' ||
+    path === '/cadastro-loja'
+  ) {
+    return false;
+  }
+  return true;
 }
 
 function KoraRouter() {
@@ -108,42 +118,59 @@ function KoraRouter() {
   const handleSplashFinish = useCallback(() => {
     setShowSplash(false);
 
-    // Se já está logado -> vai direto para a área do perfil
-    if (currentUser) {
-      if (currentUser.role === 'admin') {
-        navigate('/mestre');
-      } else if (currentUser.role === 'lojista') {
-        navigate('/loja');
-      } else {
-        navigate('/');
+    if (routePath === '/splash') {
+      if (currentUser) {
+        if (currentUser.role === 'admin') {
+          navigate('/mestre');
+        } else if (currentUser.role === 'lojista') {
+          navigate('/loja');
+        } else {
+          navigate('/');
+        }
+        return;
       }
-      return;
-    }
 
-    // Se já escolheu a cidade e estava em modo visitante -> vai para a Área do cliente
-    if (selectedCity && state.guestMode) {
-      navigate('/');
-      return;
-    }
+      if (selectedCity && state.guestMode) {
+        navigate('/');
+        return;
+      }
 
-    // Se já escolheu a cidade antes -> pula para Entrar ou criar conta
-    if (selectedCity) {
-      navigate('/login');
-      return;
-    }
+      if (selectedCity) {
+        navigate('/login');
+        return;
+      }
 
-    // Caso contrário -> Sua cidade
-    navigate('/cidade');
-  }, [currentUser, selectedCity, state.guestMode, navigate]);
+      navigate('/cidade');
+    }
+  }, [routePath, currentUser, selectedCity, state.guestMode, navigate]);
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
-  // 1. Splash (dura ~2s no fluxo inicial ou em /splash)
-  if (showSplash) {
-    return <SplashScreen onFinish={handleSplashFinish} durationMs={2000} />;
+  const renderWithSplashOverlay = (screen: React.ReactNode) => (
+    <>
+      {screen}
+      {showSplash && (
+        <SplashScreen
+          onFinish={handleSplashFinish}
+          durationMs={2500}
+          cityName={selectedCity?.name ?? 'Balsas'}
+        />
+      )}
+    </>
+  );
+
+  // Rota explícita /splash
+  if (routePath === '/splash' && showSplash) {
+    return (
+      <SplashScreen
+        onFinish={handleSplashFinish}
+        durationMs={2500}
+        cityName={selectedCity?.name ?? 'Balsas'}
+      />
+    );
   }
 
   // Cadastro da loja em 4 passos
@@ -162,7 +189,7 @@ function KoraRouter() {
   // 2. Sua cidade (rota /cidade ou troca de cidade a partir do app)
   if (routePath === '/cidade' || pickingCityFromApp) {
     const canGoBack = Boolean(selectedCity && (currentUser || state.guestMode || pickingCityFromApp));
-    return (
+    return renderWithSplashOverlay(
       <CitySelectScreen
         onBack={
           canGoBack
@@ -264,7 +291,7 @@ function KoraRouter() {
 
   // 3. Rota /login -> Entrar ou criar conta
   if (wantsLogin) {
-    return (
+    return renderWithSplashOverlay(
       <AuthScreen
         key="portal-login"
         portalHint="geral"
@@ -284,7 +311,7 @@ function KoraRouter() {
   if (wantsHome) {
     // Se cliente logado ou modo visitante -> Área do cliente
     if (currentUser?.role === 'cliente' || (!currentUser && state.guestMode)) {
-      return (
+      return renderWithSplashOverlay(
         <ClientApp
           onStartStoreRegistration={() => navigate('/cadastro')}
           onLogout={handleLogout}
@@ -296,7 +323,7 @@ function KoraRouter() {
 
     // Se ainda não escolheu a cidade e não está logado -> Sua cidade
     if (!currentUser && !selectedCity) {
-      return (
+      return renderWithSplashOverlay(
         <CitySelectScreen
           onContinue={() => navigate('/login')}
           onOpenClientApp={() => navigate('/')}
@@ -306,7 +333,7 @@ function KoraRouter() {
 
     // Se já escolheu a cidade (ou logado em outro perfil) -> Entrar ou criar conta
     const homePortalHint: AuthPortalHint = currentUser ? 'cliente' : 'geral';
-    return (
+    return renderWithSplashOverlay(
       <AuthScreen
         key={`portal-${homePortalHint}`}
         portalHint={homePortalHint}
@@ -330,7 +357,7 @@ function KoraRouter() {
     return <StoreAdminApp onLogout={handleLogout} />;
   }
   if (currentUser?.role === 'cliente' || state.guestMode) {
-    return (
+    return renderWithSplashOverlay(
       <ClientApp
         onStartStoreRegistration={() => navigate('/cadastro')}
         onLogout={handleLogout}
@@ -341,7 +368,7 @@ function KoraRouter() {
   }
 
   if (!selectedCity) {
-    return (
+    return renderWithSplashOverlay(
       <CitySelectScreen
         onContinue={() => navigate('/login')}
         onOpenClientApp={() => navigate('/')}
@@ -349,7 +376,7 @@ function KoraRouter() {
     );
   }
 
-  return (
+  return renderWithSplashOverlay(
     <AuthScreen
       key="portal-fallback"
       portalHint="geral"

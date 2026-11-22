@@ -92,10 +92,22 @@ function loadState(): KoraState {
         ? parsed.users
         : DEFAULT_STATE.users;
 
-    const cities =
+    const rawCities =
       Array.isArray(parsed.cities) && parsed.cities.length > 0
         ? parsed.cities
         : DEFAULT_STATE.cities;
+
+    const cities = rawCities.map((c) => {
+      const normName = c.name
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
+      const isBalsas =
+        c.id === 'city-balsas-ma' ||
+        (normName === 'balsas' && c.uf.toUpperCase() === 'MA');
+      return isBalsas ? { ...c, available: true } : { ...c, available: false };
+    });
 
     const validCityId =
       typeof parsed.selectedCityId === 'string' &&

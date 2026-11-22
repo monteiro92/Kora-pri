@@ -79,6 +79,33 @@
   font-variant-numeric: tabular-nums;
 }
 
+@keyframes zunetFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes zunetProgress {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.animate-zunet-float {
+  animation: zunetFloat 2.4s ease-in-out infinite;
+}
+
+.animate-zunet-progress {
+  animation: zunetProgress 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* Placa de Avaliação Zunet */
 .kora-plaque-border {
   background-color: #09090B;

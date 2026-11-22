@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   BatteryCharging,
   Bell,
@@ -14,8 +14,10 @@ import {
   MonitorSmartphone,
   Navigation,
   Search,
+  ShieldCheck,
   ShoppingBag,
   Smartphone,
+  Sparkles,
   Star,
   Store as StoreIcon,
   Tag,
@@ -23,6 +25,7 @@ import {
   User,
   Wrench,
   X,
+  Zap,
 } from 'lucide-react';
 import { getProductsForStore } from '../../data/seedData';
 import { useKora } from '../../context/KoraContext';
@@ -103,7 +106,9 @@ export function ClientApp({
   const [selectedCategory, setSelectedCategory] = useState<HomeCategory | null>(null);
   const [homeFilter, setHomeFilter] = useState<HomeFilter>('todos');
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
-  const [riachaoPopupOpen, setRiachaoPopupOpen] = useState(false);
+  const [comingSoonCityLabel, setComingSoonCityLabel] = useState<string | null>(null);
+  const [activeBannerIndex, setActiveBannerIndex] = useState(0);
+  const bannerScrollRef = useRef<HTMLDivElement | null>(null);
 
   // Modal de orçamento ("Pedir orçamento") -> adiciona à Sacola
   const [quoteStore, setQuoteStore] = useState<Store | null>(null);
@@ -628,30 +633,146 @@ export function ClientApp({
               </div>
             </div>
 
-            {/* Banner Promocional #A62632 */}
-            {state.banner.active && (
-              <div className="mx-4 mt-4 rounded-2xl bg-[#A62632] flex items-center justify-between gap-3 px-4 py-4 text-[#FFFFFF]">
-                <div className="min-w-0">
-                  <div className="text-[16px] font-extrabold tracking-[-0.3px] leading-snug">
-                    {state.banner.title}
-                  </div>
-                  <div className="text-[12.5px] mt-0.5 text-[#FFFFFF]/85 leading-snug">
-                    {state.banner.subtitle}
-                  </div>
-                </div>
+            {/* Carrossel de Destaques (Banners Top) */}
+            <div className="mt-4">
+              <div
+                ref={bannerScrollRef}
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  const firstChild = el.firstElementChild as HTMLElement | null;
+                  if (!firstChild) return;
+                  const slideStride = firstChild.offsetWidth + 12;
+                  if (slideStride <= 0) return;
+                  const idx = Math.round(el.scrollLeft / slideStride);
+                  setActiveBannerIndex(Math.max(0, Math.min(2, idx)));
+                }}
+                className="flex gap-3 px-4 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-pl-4"
+              >
+                {/* Banner 1: Diagnóstico Grátis */}
                 <button
                   type="button"
-                  onClick={() =>
-                    setHomeFilter(
-                      homeFilter === 'entrega_gratis' ? 'todos' : 'entrega_gratis'
-                    )
-                  }
-                  className="h-[40px] px-4 rounded-full bg-[#FFFFFF] hover:bg-[#FDF2F3] text-[#09090B] text-[12.5px] font-bold shrink-0 whitespace-nowrap active:scale-[0.97] transition-all"
+                  onClick={() => {
+                    const featuredStore = filteredStores[0] ?? activeStores[0];
+                    if (featuredStore) {
+                      setQuoteStore(featuredStore);
+                      setQuoteServiceId(null);
+                      setQuoteDevice('');
+                      setQuoteIssue('');
+                      setQuoteBudget('');
+                      setQuoteDeliveryMode(featuredStore.freeDelivery ? 'entrega' : 'retirada');
+                    } else {
+                      showToast('Orçamento rápido disponível nas lojas parceiras.');
+                    }
+                  }}
+                  className="snap-start shrink-0 w-[88%] rounded-2xl bg-gradient-to-br from-[#A61C28] to-[#7F1520] px-4 py-4 text-left text-[#FFFFFF] shadow-sm active:scale-[0.985] transition-transform flex items-center justify-between gap-3"
                 >
-                  {homeFilter === 'entrega_gratis' ? 'Mostrar todas' : 'Ver todas'}
+                  <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#FFFFFF]/85">
+                      <Sparkles size={12} strokeWidth={2.2} />
+                      Sem compromisso
+                    </span>
+                    <div className="text-[16px] font-extrabold tracking-[-0.3px] leading-snug mt-0.5">
+                      Diagnóstico Grátis
+                    </div>
+                    <div className="text-[12px] mt-1 text-[#FFFFFF]/85 leading-snug">
+                      Orçamento rápido sem compromisso nas lojas parceiras
+                    </div>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-[#FFFFFF]/15 border border-[#FFFFFF]/20 flex items-center justify-center shrink-0">
+                    <Wrench size={20} strokeWidth={2} className="text-[#FFFFFF]" />
+                  </div>
+                </button>
+
+                {/* Banner 2: Entrega Express */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = homeFilter === 'entrega_gratis' ? 'todos' : 'entrega_gratis';
+                    setHomeFilter(next);
+                    showToast(
+                      next === 'entrega_gratis'
+                        ? `Exibindo lojas com Entrega Express em ${selectedCity?.name ?? 'Balsas'}.`
+                        : 'Exibindo todas as lojas disponíveis.'
+                    );
+                  }}
+                  className="snap-start shrink-0 w-[88%] rounded-2xl bg-gradient-to-br from-[#111827] to-[#030712] px-4 py-4 text-left text-[#FFFFFF] shadow-sm active:scale-[0.985] transition-transform flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#FDF2F3]/85">
+                      <Zap size={12} strokeWidth={2.2} className="text-[#A61C28]" />
+                      Até 50 min
+                    </span>
+                    <div className="text-[16px] font-extrabold tracking-[-0.3px] leading-snug mt-0.5">
+                      Entrega Express
+                    </div>
+                    <div className="text-[12px] mt-1 text-[#FFFFFF]/80 leading-snug">
+                      Receba peças e acessórios em até 50 min em {selectedCity?.name ?? 'Balsas'}
+                    </div>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-[#A61C28] flex items-center justify-center shrink-0">
+                    <Zap size={20} strokeWidth={2} className="text-[#FFFFFF]" />
+                  </div>
+                </button>
+
+                {/* Banner 3: Garantia de 90 Dias */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextCat = selectedCategory === 'Tela' ? null : 'Tela';
+                    setSelectedCategory(nextCat);
+                    showToast(
+                      nextCat
+                        ? 'Filtrando assistências com 90 dias de garantia em tela e bateria.'
+                        : 'Mostrando todas as categorias.'
+                    );
+                  }}
+                  className="snap-start shrink-0 w-[88%] rounded-2xl bg-gradient-to-br from-[#0F4C5C] to-[#164E63] px-4 py-4 text-left text-[#FFFFFF] shadow-sm active:scale-[0.985] transition-transform flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#FFFFFF]/85">
+                      <ShieldCheck size={12} strokeWidth={2.2} />
+                      Proteção ZUNET
+                    </span>
+                    <div className="text-[16px] font-extrabold tracking-[-0.3px] leading-snug mt-0.5">
+                      Garantia de 90 Dias
+                    </div>
+                    <div className="text-[12px] mt-1 text-[#FFFFFF]/85 leading-snug">
+                      Segurança total em trocas de tela e bateria
+                    </div>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-[#FFFFFF]/15 border border-[#FFFFFF]/20 flex items-center justify-center shrink-0">
+                    <ShieldCheck size={20} strokeWidth={2} className="text-[#FFFFFF]" />
+                  </div>
                 </button>
               </div>
-            )}
+
+              {/* Indicadores de paginação (dots) sincronizados ao scroll */}
+              <div className="flex items-center justify-center gap-1.5 mt-2.5" aria-label="Indicadores de destaque">
+                {[0, 1, 2].map((idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    aria-label={`Ver destaque ${idx + 1}`}
+                    onClick={() => {
+                      const container = bannerScrollRef.current;
+                      const firstChild = container?.firstElementChild as HTMLElement | null;
+                      if (!container || !firstChild) return;
+                      const slideStride = firstChild.offsetWidth + 12;
+                      container.scrollTo({
+                        left: idx * slideStride,
+                        behavior: 'smooth',
+                      });
+                      setActiveBannerIndex(idx);
+                    }}
+                    className={`h-1.5 rounded-full transition-all duration-200 ${
+                      activeBannerIndex === idx
+                        ? 'w-5 bg-[#A61C28]'
+                        : 'w-1.5 bg-[#D4D4D8] hover:bg-[#A1A1AA]'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
 
             {/* Filtros Horizontais em Pílula com Ícones */}
             <div className="pt-4">
@@ -691,9 +812,14 @@ export function ClientApp({
 
             {/* Seção: Lojas e assistências */}
             <div className="px-4 pt-4 pb-2.5 flex items-center justify-between gap-2">
-              <h2 className="text-[17px] font-extrabold text-[#09090B] tracking-[-0.3px] truncate">
-                Lojas e assistências em {selectedCity?.name ?? 'Balsas'}
-              </h2>
+              <div className="flex items-center gap-2 min-w-0">
+                <h2 className="text-[17px] font-extrabold text-[#09090B] tracking-[-0.3px] truncate">
+                  Lojas e assistências em {selectedCity?.name ?? 'Balsas'}
+                </h2>
+                <span className="px-2 py-0.5 rounded-full bg-[#F4F4F5] text-[#52525B] text-[11px] font-bold tabular-nums shrink-0">
+                  {filteredStores.length}
+                </span>
+              </div>
               {(selectedCategory || homeFilter !== 'todos' || searchQuery) && (
                 <button
                   type="button"
@@ -1437,36 +1563,35 @@ export function ClientApp({
                   Cidades atendidas
                 </div>
                 {state.cities.map((city) => {
-                  const isSelected = selectedCity?.id === city.id;
-                  const isRiachao =
-                    city.id === 'city-riachao-ma' ||
+                  const isBalsas =
+                    city.id === 'city-balsas-ma' ||
                     (city.name
                       .normalize('NFD')
                       .replace(/[\u0300-\u036f]/g, '')
                       .trim()
-                      .toLowerCase() === 'riachao' &&
+                      .toLowerCase() === 'balsas' &&
                       city.uf.toUpperCase() === 'MA');
+                  const isSelected = isBalsas && selectedCity?.id === city.id;
+                  const isComingSoon = !isBalsas || !city.available;
                   return (
                     <button
                       key={city.id}
                       type="button"
-                      disabled={!city.available && !isRiachao}
                       onClick={() => {
-                        if (isRiachao) {
+                        if (isComingSoon) {
                           setCityPickerOpen(false);
-                          setRiachaoPopupOpen(true);
+                          setComingSoonCityLabel(`${city.name} - ${city.uf}`);
                           return;
                         }
-                        if (!city.available) return;
                         selectCity(city.id);
                         setCityPickerOpen(false);
                         showToast(`Cidade alterada para ${city.name} - ${city.uf}.`);
                       }}
                       className={`w-full h-[48px] px-3.5 rounded-xl flex items-center justify-between text-[14px] font-semibold transition-colors ${
-                        !city.available && !isRiachao
-                          ? 'bg-[#F8F8F9] border border-[#E4E4E7] text-[#52525B] opacity-60 cursor-not-allowed'
-                          : isSelected
+                        isSelected
                           ? 'bg-[#09090B] text-[#FFFFFF]'
+                          : isComingSoon
+                          ? 'bg-[#F8F8F9] border border-[#E4E4E7] text-[#52525B] hover:border-[#A62632]/40'
                           : 'bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B] hover:border-[#A62632]'
                       }`}
                     >
@@ -1476,9 +1601,9 @@ export function ClientApp({
                           className={
                             isSelected
                               ? 'text-[#FFFFFF]'
-                              : city.available || isRiachao
-                              ? 'text-[#A62632]'
-                              : 'text-[#52525B]'
+                              : isComingSoon
+                              ? 'text-[#52525B]'
+                              : 'text-[#A62632]'
                           }
                         />
                         <span>
@@ -1487,7 +1612,7 @@ export function ClientApp({
                       </span>
                       {isSelected ? (
                         <Check size={16} strokeWidth={2.5} />
-                      ) : !city.available ? (
+                      ) : isComingSoon ? (
                         <span className="text-[11px] font-semibold text-[#52525B]">
                           Em breve
                         </span>
@@ -1514,11 +1639,11 @@ export function ClientApp({
         </div>
       )}
 
-      {/* ===================== POP-UP EM BREVE: RIACHÃO - MA ===================== */}
-      {riachaoPopupOpen && (
+      {/* ===================== POP-UP EM BREVE: OUTRAS CIDADES ===================== */}
+      {comingSoonCityLabel && (
         <div
           onClick={() => {
-            setRiachaoPopupOpen(false);
+            setComingSoonCityLabel(null);
             const balsas = state.cities.find((c) => c.id === 'city-balsas-ma');
             if (balsas) selectCity(balsas.id);
           }}
@@ -1528,16 +1653,16 @@ export function ClientApp({
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="riachao-coming-soon-title"
+            aria-labelledby="city-coming-soon-title"
             className="w-full max-w-[330px] bg-[#FFFFFF] border border-[#E4E4E7] rounded-3xl p-6 text-center shadow-xl"
           >
             <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F3] text-[#A62632] text-[13px] font-bold">
               <span aria-hidden="true">📍</span>
-              <span>Riachão - MA</span>
+              <span>{comingSoonCityLabel}</span>
             </div>
 
             <h3
-              id="riachao-coming-soon-title"
+              id="city-coming-soon-title"
               className="mt-3 text-[20px] font-extrabold text-[#09090B] tracking-[-0.4px]"
             >
               Em breve!
@@ -1550,7 +1675,7 @@ export function ClientApp({
             <button
               type="button"
               onClick={() => {
-                setRiachaoPopupOpen(false);
+                setComingSoonCityLabel(null);
                 const balsas = state.cities.find((c) => c.id === 'city-balsas-ma');
                 if (balsas) selectCity(balsas.id);
               }}

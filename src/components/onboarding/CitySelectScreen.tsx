@@ -50,7 +50,7 @@ export function CitySelectScreen({
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [locating, setLocating] = useState(false);
-  const [riachaoPopupOpen, setRiachaoPopupOpen] = useState(false);
+  const [comingSoonCityLabel, setComingSoonCityLabel] = useState<string | null>(null);
   const [locationFeedback, setLocationFeedback] = useState<{
     type: 'success' | 'info';
     text: string;
@@ -257,32 +257,31 @@ export function CitySelectScreen({
             />
           ) : (
             filteredCities.map((city) => {
-              const selected = pickedCity?.id === city.id;
-              const isRiachao =
-                city.id === 'city-riachao-ma' ||
+              const isBalsas =
+                city.id === 'city-balsas-ma' ||
                 (city.name
                   .normalize('NFD')
                   .replace(/[\u0300-\u036f]/g, '')
                   .trim()
-                  .toLowerCase() === 'riachao' &&
+                  .toLowerCase() === 'balsas' &&
                   city.uf.toUpperCase() === 'MA');
+              const isComingSoon = !isBalsas || !city.available;
+              const selected = !isComingSoon && pickedCity?.id === city.id;
               return (
                 <button
                   key={city.id}
                   type="button"
-                  disabled={!city.available && !isRiachao}
                   onClick={() => {
-                    if (isRiachao) {
-                      setRiachaoPopupOpen(true);
+                    if (isComingSoon) {
+                      setComingSoonCityLabel(`${city.name} - ${city.uf}`);
                       return;
                     }
-                    if (!city.available) return;
                     setPickedCityId(city.id);
                     setLocationFeedback(null);
                   }}
                   className={`w-full min-h-[62px] px-4 py-3 rounded-2xl border flex items-center justify-between gap-3 text-left transition-colors ${
-                    !city.available && !isRiachao
-                      ? 'bg-[#FFFFFF]/75 border-[#E4E4E7] opacity-65 cursor-not-allowed'
+                    isComingSoon
+                      ? 'bg-[#FFFFFF]/80 border-[#E4E4E7] hover:border-[#A62632]/40'
                       : selected
                       ? 'bg-[#FDF2F3] border-[#A62632]'
                       : 'bg-[#FFFFFF] border-[#E4E4E7] hover:border-[#09090B]/30'
@@ -293,7 +292,7 @@ export function CitySelectScreen({
                       className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                         selected
                           ? 'bg-[#A62632] text-[#FFFFFF]'
-                          : city.available
+                          : !isComingSoon
                           ? 'bg-[#F4F4F5] text-[#09090B]'
                           : 'bg-[#F4F4F5] text-[#52525B]'
                       }`}
@@ -305,7 +304,7 @@ export function CitySelectScreen({
                         {city.name} - {city.uf}
                       </div>
                       <div className="mt-0.5">
-                        {city.available ? (
+                        {!isComingSoon ? (
                           <span className="inline-block text-[12px] font-semibold text-[#A62632]">
                             Disponível
                           </span>
@@ -318,11 +317,11 @@ export function CitySelectScreen({
                     </div>
                   </div>
 
-                  {city.available && selected ? (
+                  {!isComingSoon && selected ? (
                     <span className="w-7 h-7 rounded-full bg-[#A62632] text-[#FFFFFF] flex items-center justify-center shrink-0">
                       <Check size={16} strokeWidth={2.5} />
                     </span>
-                  ) : !city.available ? (
+                  ) : isComingSoon ? (
                     <span className="px-2.5 py-1 rounded-full bg-[#F4F4F5] text-[#52525B] text-[11px] font-semibold shrink-0">
                       Em breve
                     </span>
@@ -346,10 +345,10 @@ export function CitySelectScreen({
         </div>
       </div>
 
-      {riachaoPopupOpen && (
+      {comingSoonCityLabel && (
         <div
           onClick={() => {
-            setRiachaoPopupOpen(false);
+            setComingSoonCityLabel(null);
             const balsas = state.cities.find((c) => c.id === 'city-balsas-ma');
             if (balsas) {
               setPickedCityId(balsas.id);
@@ -362,16 +361,16 @@ export function CitySelectScreen({
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="city-select-riachao-title"
+            aria-labelledby="city-select-coming-soon-title"
             className="w-full max-w-[330px] bg-[#FFFFFF] border border-[#E4E4E7] rounded-3xl p-6 text-center shadow-xl"
           >
             <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F3] text-[#A62632] text-[13px] font-bold">
               <span aria-hidden="true">📍</span>
-              <span>Riachão - MA</span>
+              <span>{comingSoonCityLabel}</span>
             </div>
 
             <h3
-              id="city-select-riachao-title"
+              id="city-select-coming-soon-title"
               className="mt-3 text-[20px] font-extrabold text-[#09090B] tracking-[-0.4px]"
             >
               Em breve!
@@ -384,7 +383,7 @@ export function CitySelectScreen({
             <button
               type="button"
               onClick={() => {
-                setRiachaoPopupOpen(false);
+                setComingSoonCityLabel(null);
                 const balsas = state.cities.find((c) => c.id === 'city-balsas-ma');
                 if (balsas) {
                   setPickedCityId(balsas.id);
