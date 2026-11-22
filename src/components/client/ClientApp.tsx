@@ -9,13 +9,16 @@ import {
   Headphones,
   Heart,
   Home,
+  LayoutGrid,
   MapPin,
   MonitorSmartphone,
+  Navigation,
   Search,
   ShoppingBag,
   Smartphone,
   Star,
   Store as StoreIcon,
+  Tag,
   Trash2,
   User,
   Wrench,
@@ -97,6 +100,7 @@ export function ClientApp({
   const [selectedCategory, setSelectedCategory] = useState<ServiceCategory | null>(null);
   const [homeFilter, setHomeFilter] = useState<HomeFilter>('todos');
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
+  const [riachaoPopupOpen, setRiachaoPopupOpen] = useState(false);
 
   // Modal de orçamento ("Pedir orçamento") -> adiciona à Sacola
   const [quoteStore, setQuoteStore] = useState<Store | null>(null);
@@ -140,11 +144,19 @@ export function ClientApp({
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('retirada');
   const [paymentMethod, setPaymentMethod] = useState('Pix (instantâneo)');
 
-  // Lojas ativas
-  const activeStores = useMemo(
-    () => state.stores.filter((s) => s.status === 'ativa'),
-    [state.stores]
-  );
+  // Lojas ativas na cidade selecionada
+  const activeStores = useMemo(() => {
+    const normalizeCity = (val: string) =>
+      val
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
+    const targetCity = normalizeCity(cityLabel);
+    return state.stores.filter(
+      (s) => s.status === 'ativa' && normalizeCity(s.city) === targetCity
+    );
+  }, [state.stores, cityLabel]);
 
   const clientOrders = useMemo(
     () => state.orders.filter((o) => o.clientId === currentUser?.id),
@@ -232,7 +244,7 @@ export function ClientApp({
   }, [state.services, activeStores, searchQuery, selectedCategory]);
 
   const openStore = openStoreId
-    ? activeStores.find((s) => s.id === openStoreId) ?? null
+    ? state.stores.find((s) => s.id === openStoreId && s.status === 'ativa') ?? null
     : null;
   const trackOrder = trackOrderId
     ? clientOrders.find((o) => o.id === trackOrderId) ?? null
@@ -259,7 +271,7 @@ export function ClientApp({
             setOpenStoreId(store.id);
           }
         }}
-        className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-3 shadow-sm flex flex-col justify-between transition-all hover:border-[#09090B]/25 active:scale-[0.99] cursor-pointer"
+        className="h-full bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-3 shadow-sm flex flex-col justify-between transition-all hover:border-[#09090B]/25 active:scale-[0.99] cursor-pointer"
       >
         <div>
           <div className="flex items-start justify-between gap-2">
@@ -280,8 +292,8 @@ export function ClientApp({
               <Heart
                 size={17}
                 strokeWidth={1.85}
-                className={isFav ? 'text-[#A62632]' : 'text-[#52525B]'}
-                fill={isFav ? '#A62632' : 'none'}
+                className={isFav ? 'text-[#A61C28]' : 'text-[#52525B]'}
+                fill={isFav ? '#A61C28' : 'none'}
               />
             </button>
           </div>
@@ -290,7 +302,7 @@ export function ClientApp({
             <span className="text-[14px] font-bold text-[#09090B] tracking-[-0.2px] leading-tight truncate">
               {store.name}
             </span>
-            {store.verified && <VerifiedBadge />}
+            {store.verified && <VerifiedBadge tone="brand" />}
             {isNewStore && (
               <span className="inline-flex items-center h-[18px] px-1.5 rounded-full bg-[#09090B] text-[#FFFFFF] text-[10px] font-bold shrink-0 whitespace-nowrap">
                 Novo
@@ -308,26 +320,26 @@ export function ClientApp({
                 <Star
                   size={12}
                   strokeWidth={2}
-                  className="text-[#A62632] shrink-0"
-                  fill="#A62632"
+                  className="text-[#A61C28] shrink-0"
+                  fill="#A61C28"
                 />
                 <span className="text-[#09090B] font-bold">
                   {store.rating.toFixed(1).replace('.', ',')}
                 </span>
                 <span>({store.reviewCount})</span>
-                <span>·</span>
+                <span>•</span>
                 <span>{store.distanceKm.toFixed(1).replace('.', ',')} km</span>
               </>
             ) : (
               <span>
-                {store.distanceKm.toFixed(1).replace('.', ',')} km · {store.etaText}
+                {store.distanceKm.toFixed(1).replace('.', ',')} km • {store.etaText}
               </span>
             )}
           </div>
 
           <div className="flex flex-wrap gap-1 mt-2">
             {store.freeDelivery ? (
-              <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-[#FDF2F3] text-[#A62632] whitespace-nowrap">
+              <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-[#FDF2F3] text-[#A61C28] whitespace-nowrap">
                 Entrega grátis
               </span>
             ) : (
@@ -363,7 +375,7 @@ export function ClientApp({
               setQuoteBudget('');
               setQuoteDeliveryMode(store.freeDelivery ? 'entrega' : 'retirada');
             }}
-            className="w-full py-2 rounded-xl bg-[#A62632] hover:bg-[#851D27] active:scale-[0.985] text-[#FFFFFF] text-xs font-semibold transition-all flex items-center justify-center"
+            className="w-full py-2 rounded-xl bg-[#A61C28] hover:bg-[#851D27] active:scale-[0.985] text-[#FFFFFF] text-xs font-semibold transition-all flex items-center justify-center"
           >
             Pedir orçamento
           </button>
@@ -517,7 +529,7 @@ export function ClientApp({
                   onClick={() => setCityPickerOpen(true)}
                   className="h-[40px] px-3 rounded-full bg-[#F4F4F5] hover:bg-[#E4E4E7]/70 border border-[#E4E4E7] transition-colors flex items-center gap-1.5 text-[12.5px] font-semibold text-[#09090B] whitespace-nowrap"
                 >
-                  <MapPin size={14} strokeWidth={2.2} className="text-[#A62632] shrink-0" />
+                  <MapPin size={14} strokeWidth={2.2} className="text-[#A61C28] shrink-0" />
                   <span className="max-w-[120px] truncate">{cityLabel}</span>
                   <ChevronDown size={13} className="text-[#52525B] shrink-0" />
                 </button>
@@ -536,7 +548,7 @@ export function ClientApp({
                 >
                   <Bell size={20} strokeWidth={1.9} />
                   {unreadNotificationsCount > 0 && (
-                    <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-[#A62632] ring-2 ring-[#FFFFFF]" />
+                    <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-[#A61C28] ring-2 ring-[#FFFFFF]" />
                   )}
                 </button>
               </div>
@@ -626,30 +638,36 @@ export function ClientApp({
               </div>
             )}
 
-            {/* Filtros em Pílula (Pills) */}
+            {/* Filtros Horizontais em Pílula com Ícones */}
             <div className="pt-4">
               <div className="flex gap-2 px-4 overflow-x-auto no-scrollbar">
                 {(
                   [
-                    { id: 'todos', label: 'Todos' },
-                    { id: 'proximos', label: 'Mais próximos' },
-                    { id: 'avaliados', label: 'Melhor avaliados' },
-                    { id: 'menor_preco', label: 'Menor preço' },
+                    { id: 'todos', label: 'Todos', Icon: LayoutGrid },
+                    { id: 'proximos', label: 'Mais próximos', Icon: Navigation },
+                    { id: 'avaliados', label: 'Melhor avaliados', Icon: Star },
+                    { id: 'menor_preco', label: 'Menor preço', Icon: Tag },
                   ] as const
                 ).map((pill) => {
                   const active = homeFilter === pill.id;
+                  const PillIcon = pill.Icon;
                   return (
                     <button
                       key={pill.id}
                       type="button"
                       onClick={() => setHomeFilter(pill.id)}
-                      className={`h-[40px] px-4 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                      className={`h-[38px] px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors inline-flex items-center gap-1.5 ${
                         active
-                          ? 'bg-[#09090B] text-[#FFFFFF] border border-[#09090B]'
+                          ? 'bg-[#030712] text-[#FFFFFF] border border-[#030712]'
                           : 'bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B] hover:border-[#09090B]/30'
                       }`}
                     >
-                      {pill.label}
+                      <PillIcon
+                        size={14}
+                        strokeWidth={2.2}
+                        className={active ? 'text-[#FFFFFF] shrink-0' : 'text-[#A61C28] shrink-0'}
+                      />
+                      <span>{pill.label}</span>
                     </button>
                   );
                 })}
@@ -677,7 +695,22 @@ export function ClientApp({
             </div>
 
             <div className="px-4">
-              {filteredStores.length === 0 ? (
+              {activeStores.length === 0 ? (
+                <EmptyState
+                  icon={<StoreIcon size={22} />}
+                  title={`Nenhuma loja em ${selectedCity?.name ?? 'esta cidade'} ainda`}
+                  description={`Ainda não há lojas ou assistências cadastradas em ${cityLabel}.`}
+                  action={
+                    <button
+                      type="button"
+                      onClick={() => setCityPickerOpen(true)}
+                      className="w-full h-[44px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[13px] font-bold transition-colors"
+                    >
+                      Trocar cidade
+                    </button>
+                  }
+                />
+              ) : filteredStores.length === 0 ? (
                 <EmptyState
                   icon={<StoreIcon size={22} />}
                   title="Nenhuma loja encontrada"
@@ -697,7 +730,7 @@ export function ClientApp({
                   }
                 />
               ) : (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 items-stretch">
                   {filteredStores.map(renderStoreCard)}
                 </div>
               )}
@@ -815,7 +848,7 @@ export function ClientApp({
                 <div className="text-[14px] font-bold text-[#09090B] mb-2.5">
                   Lojas ({filteredStores.length})
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 items-stretch">
                   {filteredStores.map(renderStoreCard)}
                 </div>
               </div>
@@ -1390,19 +1423,32 @@ export function ClientApp({
                 </div>
                 {state.cities.map((city) => {
                   const isSelected = selectedCity?.id === city.id;
+                  const isRiachao =
+                    city.id === 'city-riachao-ma' ||
+                    (city.name
+                      .normalize('NFD')
+                      .replace(/[\u0300-\u036f]/g, '')
+                      .trim()
+                      .toLowerCase() === 'riachao' &&
+                      city.uf.toUpperCase() === 'MA');
                   return (
                     <button
                       key={city.id}
                       type="button"
-                      disabled={!city.available}
+                      disabled={!city.available && !isRiachao}
                       onClick={() => {
+                        if (isRiachao) {
+                          setCityPickerOpen(false);
+                          setRiachaoPopupOpen(true);
+                          return;
+                        }
                         if (!city.available) return;
                         selectCity(city.id);
                         setCityPickerOpen(false);
                         showToast(`Cidade alterada para ${city.name} - ${city.uf}.`);
                       }}
                       className={`w-full h-[48px] px-3.5 rounded-xl flex items-center justify-between text-[14px] font-semibold transition-colors ${
-                        !city.available
+                        !city.available && !isRiachao
                           ? 'bg-[#F8F8F9] border border-[#E4E4E7] text-[#52525B] opacity-60 cursor-not-allowed'
                           : isSelected
                           ? 'bg-[#09090B] text-[#FFFFFF]'
@@ -1415,7 +1461,7 @@ export function ClientApp({
                           className={
                             isSelected
                               ? 'text-[#FFFFFF]'
-                              : city.available
+                              : city.available || isRiachao
                               ? 'text-[#A62632]'
                               : 'text-[#52525B]'
                           }
@@ -1449,6 +1495,54 @@ export function ClientApp({
                 </button>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== POP-UP EM BREVE: RIACHÃO - MA ===================== */}
+      {riachaoPopupOpen && (
+        <div
+          onClick={() => {
+            setRiachaoPopupOpen(false);
+            const balsas = state.cities.find((c) => c.id === 'city-balsas-ma');
+            if (balsas) selectCity(balsas.id);
+          }}
+          className="absolute inset-0 bg-[#09090B]/55 z-50 flex items-center justify-center p-5"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="riachao-coming-soon-title"
+            className="w-full max-w-[330px] bg-[#FFFFFF] border border-[#E4E4E7] rounded-3xl p-6 text-center shadow-xl"
+          >
+            <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F3] text-[#A62632] text-[13px] font-bold">
+              <span aria-hidden="true">📍</span>
+              <span>Riachão - MA</span>
+            </div>
+
+            <h3
+              id="riachao-coming-soon-title"
+              className="mt-3 text-[20px] font-extrabold text-[#09090B] tracking-[-0.4px]"
+            >
+              Em breve!
+            </h3>
+
+            <p className="mt-2 text-[14px] text-[#52525B] leading-relaxed">
+              Estamos preparando nossa chegada à sua cidade. Aguarde novidades!
+            </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                setRiachaoPopupOpen(false);
+                const balsas = state.cities.find((c) => c.id === 'city-balsas-ma');
+                if (balsas) selectCity(balsas.id);
+              }}
+              className="mt-5 w-full h-[46px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[14px] font-bold transition-colors"
+            >
+              Entendi
+            </button>
           </div>
         </div>
       )}

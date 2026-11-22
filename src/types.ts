@@ -122,6 +122,9 @@ export interface StoreProduct {
   condition: 'Novo' | 'Lacrado' | 'Seminovo';
   price: number;
   warrantyLabel: string;
+  shortWarranty?: string;
+  batteryHealth?: number;
+  imageUrl?: string;
   inStock: boolean;
 }
 

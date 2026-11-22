@@ -22,6 +22,14 @@
     padding: 0;
   }
 
+  html,
+  body {
+    overflow-x: hidden;
+    width: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: var(--bg-app);
@@ -35,6 +43,12 @@
   textarea,
   select {
     font-family: inherit;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 
   button:not(:disabled),

@@ -50,6 +50,7 @@ export function CitySelectScreen({
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [locating, setLocating] = useState(false);
+  const [riachaoPopupOpen, setRiachaoPopupOpen] = useState(false);
   const [locationFeedback, setLocationFeedback] = useState<{
     type: 'success' | 'info';
     text: string;
@@ -257,18 +258,30 @@ export function CitySelectScreen({
           ) : (
             filteredCities.map((city) => {
               const selected = pickedCity?.id === city.id;
+              const isRiachao =
+                city.id === 'city-riachao-ma' ||
+                (city.name
+                  .normalize('NFD')
+                  .replace(/[\u0300-\u036f]/g, '')
+                  .trim()
+                  .toLowerCase() === 'riachao' &&
+                  city.uf.toUpperCase() === 'MA');
               return (
                 <button
                   key={city.id}
                   type="button"
-                  disabled={!city.available}
+                  disabled={!city.available && !isRiachao}
                   onClick={() => {
+                    if (isRiachao) {
+                      setRiachaoPopupOpen(true);
+                      return;
+                    }
                     if (!city.available) return;
                     setPickedCityId(city.id);
                     setLocationFeedback(null);
                   }}
                   className={`w-full min-h-[62px] px-4 py-3 rounded-2xl border flex items-center justify-between gap-3 text-left transition-colors ${
-                    !city.available
+                    !city.available && !isRiachao
                       ? 'bg-[#FFFFFF]/75 border-[#E4E4E7] opacity-65 cursor-not-allowed'
                       : selected
                       ? 'bg-[#FDF2F3] border-[#A62632]'
@@ -332,6 +345,59 @@ export function CitySelectScreen({
           </button>
         </div>
       </div>
+
+      {riachaoPopupOpen && (
+        <div
+          onClick={() => {
+            setRiachaoPopupOpen(false);
+            const balsas = state.cities.find((c) => c.id === 'city-balsas-ma');
+            if (balsas) {
+              setPickedCityId(balsas.id);
+              selectCity(balsas.id);
+            }
+          }}
+          className="absolute inset-0 bg-[#09090B]/55 z-50 flex items-center justify-center p-5"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="city-select-riachao-title"
+            className="w-full max-w-[330px] bg-[#FFFFFF] border border-[#E4E4E7] rounded-3xl p-6 text-center shadow-xl"
+          >
+            <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F3] text-[#A62632] text-[13px] font-bold">
+              <span aria-hidden="true">📍</span>
+              <span>Riachão - MA</span>
+            </div>
+
+            <h3
+              id="city-select-riachao-title"
+              className="mt-3 text-[20px] font-extrabold text-[#09090B] tracking-[-0.4px]"
+            >
+              Em breve!
+            </h3>
+
+            <p className="mt-2 text-[14px] text-[#52525B] leading-relaxed">
+              Estamos preparando nossa chegada à sua cidade. Aguarde novidades!
+            </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                setRiachaoPopupOpen(false);
+                const balsas = state.cities.find((c) => c.id === 'city-balsas-ma');
+                if (balsas) {
+                  setPickedCityId(balsas.id);
+                  selectCity(balsas.id);
+                }
+              }}
+              className="mt-5 w-full h-[46px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[14px] font-bold transition-colors"
+            >
+              Entendi
+            </button>
+          </div>
+        </div>
+      )}
     </MobileShell>
   );
 }

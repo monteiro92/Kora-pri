@@ -80,6 +80,28 @@ export function formatBRL(value: number): string {
   });
 }
 
+export function formatInstallment(price: number): string {
+  const installments = price >= 300 ? 12 : price >= 120 ? 6 : 3;
+  const installmentValue =
+    installments === 12 ? (price * 1.2) / 12 : price / installments;
+  const formatted = installmentValue.toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return `ou ${installments}x de ${formatted}`;
+}
+
+export function formatShortWarranty(warrantyLabel: string): string {
+  const normalized = warrantyLabel.trim().toLowerCase();
+  const daysMatch = normalized.match(/^(\d+)\s*dias?/);
+  if (daysMatch) return `${daysMatch[1]}d garantia`;
+  const yearMatch = normalized.match(/^(\d+)\s*ano(s)?/);
+  if (yearMatch) return `${yearMatch[1]} ano${yearMatch[2] ?? ''} garantia`;
+  return warrantyLabel;
+}
+
 export function formatShortDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return 'Hoje';

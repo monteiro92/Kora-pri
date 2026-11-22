@@ -30,6 +30,7 @@ import {
   Store,
   StoreDocuments,
   StoreHours,
+  StoreProduct,
   StoreStatus,
   SupportTicket,
   UserAccount,
@@ -191,6 +192,7 @@ interface KoraContextValue {
   addClientAddress: (address: Omit<UserAddress, 'id'>) => void;
   removeClientAddress: (addressId: string) => void;
   addToCart: (service: ServiceItem, deviceModelOverride?: string) => void;
+  addProductToCart: (product: StoreProduct) => void;
   addQuoteToCart: (input: {
     storeId: string;
     serviceName: string;
@@ -425,7 +427,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       whatsapp: input.whatsapp.replace(/\D/g, ''),
       address: `${input.address.trim()} — ${input.neighborhood}`,
       neighborhood: input.neighborhood,
-      city: 'Balsas - MA',
+      city: selectedCity ? `${selectedCity.name} - ${selectedCity.uf}` : 'Balsas - MA',
       categoryLabel:
         input.offerings.length > 0
           ? input.offerings.join(' e ')
@@ -547,6 +549,29 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       price: service.price,
       estimatedTime: service.estimatedTime,
       warrantyDays: service.warrantyDays,
+    };
+    setState((prev) => ({ ...prev, cart: [...prev.cart, item] }));
+  };
+
+  const addProductToCart = (product: StoreProduct) => {
+    const parseWarrantyDays = (label: string): number => {
+      if (label.toLowerCase().includes('ano')) return 365;
+      const match = label.match(/\d+/);
+      return match ? Number(match[0]) : 90;
+    };
+    const batteryPart =
+      product.condition === 'Seminovo' && product.batteryHealth
+        ? ` · Bateria ${product.batteryHealth}%`
+        : '';
+    const item: CartItem = {
+      id: `cart-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      storeId: product.storeId,
+      serviceId: product.id,
+      serviceName: product.name,
+      deviceModel: `${product.condition} · ${product.specs}${batteryPart}`,
+      price: product.price,
+      estimatedTime: 'Pronta entrega',
+      warrantyDays: parseWarrantyDays(product.warrantyLabel),
     };
     setState((prev) => ({ ...prev, cart: [...prev.cart, item] }));
   };
@@ -1282,6 +1307,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         addClientAddress,
         removeClientAddress,
         addToCart,
+        addProductToCart,
         addQuoteToCart,
         removeFromCart,
         checkoutCart,

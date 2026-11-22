@@ -12,6 +12,12 @@ import {
   SupportTicket,
   UserAccount,
 } from '../types';
+import iphone13Img from '../assets/images/product_iphone13_midnight_1795344057304.jpg';
+import airpodsProImg from '../assets/images/product_airpods_pro_1795344058877.jpg';
+import galaxyA55Img from '../assets/images/product_galaxy_a55_1795344058883.jpg';
+import jblBudsImg from '../assets/images/product_jbl_buds_1795344059812.jpg';
+import turboChargerImg from '../assets/images/product_turbo_charger_1795344059812.jpg';
+import redmiNote13Img from '../assets/images/product_redmi_note13_1795344059629.jpg';
 
 export const INITIAL_CITIES: City[] = [
   {
@@ -746,10 +752,13 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     storeId: 'store-kora-centro',
     name: 'iPhone 13 128GB',
     category: 'Celular',
-    specs: 'Meia-noite · Bateria 96%',
+    specs: 'Meia-noite',
     condition: 'Seminovo',
+    batteryHealth: 96,
     price: 2890,
     warrantyLabel: '90 dias de garantia',
+    shortWarranty: '90d garantia',
+    imageUrl: iphone13Img,
     inStock: true,
   },
   {
@@ -761,6 +770,8 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     condition: 'Lacrado',
     price: 1490,
     warrantyLabel: '1 ano de garantia',
+    shortWarranty: '1 ano garantia',
+    imageUrl: airpodsProImg,
     inStock: true,
   },
   {
@@ -768,10 +779,12 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     storeId: 'store-kora-centro',
     name: 'Galaxy A55 5G 256GB',
     category: 'Celular',
-    specs: '8GB RAM · Tela Super AMOLED',
+    specs: '8GB RAM · Super AMOLED',
     condition: 'Novo',
     price: 1890,
     warrantyLabel: '1 ano de garantia',
+    shortWarranty: '1 ano garantia',
+    imageUrl: galaxyA55Img,
     inStock: true,
   },
   {
@@ -779,10 +792,12 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     storeId: 'store-kora-centro',
     name: 'Fone JBL Tune Buds',
     category: 'Fone',
-    specs: 'Bluetooth 5.3 · Até 48h bateria',
+    specs: 'Bluetooth 5.3 · Até 48h',
     condition: 'Novo',
     price: 320,
     warrantyLabel: '90 dias de garantia',
+    shortWarranty: '90d garantia',
+    imageUrl: jblBudsImg,
     inStock: true,
   },
   {
@@ -790,10 +805,12 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     storeId: 'store-kora-centro',
     name: 'Carregador Turbo 20W',
     category: 'Carregador',
-    specs: 'Fonte + cabo USB-C reforçado',
+    specs: 'Fonte + cabo USB-C',
     condition: 'Novo',
     price: 110,
     warrantyLabel: '90 dias de garantia',
+    shortWarranty: '90d garantia',
+    imageUrl: turboChargerImg,
     inStock: true,
   },
   {
@@ -805,6 +822,8 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     condition: 'Lacrado',
     price: 1290,
     warrantyLabel: '1 ano de garantia',
+    shortWarranty: '1 ano garantia',
+    imageUrl: redmiNote13Img,
     inStock: true,
   },
   {
@@ -812,10 +831,13 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     storeId: 'store-balsas-tech',
     name: 'Galaxy S23 128GB',
     category: 'Celular',
-    specs: 'Preto · Impecável com caixa',
+    specs: 'Preto · Com caixa',
     condition: 'Seminovo',
+    batteryHealth: 95,
     price: 2450,
     warrantyLabel: '90 dias de garantia',
+    shortWarranty: '90d garantia',
+    imageUrl: galaxyA55Img,
     inStock: true,
   },
   {
@@ -827,6 +849,8 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     condition: 'Novo',
     price: 229,
     warrantyLabel: '90 dias de garantia',
+    shortWarranty: '90d garantia',
+    imageUrl: jblBudsImg,
     inStock: true,
   },
   {
@@ -838,6 +862,8 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     condition: 'Novo',
     price: 145,
     warrantyLabel: '90 dias de garantia',
+    shortWarranty: '90d garantia',
+    imageUrl: turboChargerImg,
     inStock: true,
   },
   {
@@ -849,6 +875,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     condition: 'Novo',
     price: 75,
     warrantyLabel: '30 dias de garantia',
+    shortWarranty: '30d garantia',
     inStock: true,
   },
   {
@@ -856,10 +883,13 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     storeId: 'store-tecnobalsas',
     name: 'iPhone 14 128GB',
     category: 'Celular',
-    specs: 'Estelar · Saúde bateria 94%',
+    specs: 'Estelar · 128GB',
     condition: 'Seminovo',
+    batteryHealth: 94,
     price: 3390,
     warrantyLabel: '90 dias de garantia',
+    shortWarranty: '90d garantia',
+    imageUrl: iphone13Img,
     inStock: true,
   },
   {
@@ -871,6 +901,8 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     condition: 'Novo',
     price: 159,
     warrantyLabel: '90 dias de garantia',
+    shortWarranty: '90d garantia',
+    imageUrl: jblBudsImg,
     inStock: true,
   },
   {
@@ -882,6 +914,8 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     condition: 'Novo',
     price: 95,
     warrantyLabel: '90 dias de garantia',
+    shortWarranty: '90d garantia',
+    imageUrl: turboChargerImg,
     inStock: true,
   },
   {
@@ -893,6 +927,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     condition: 'Novo',
     price: 55,
     warrantyLabel: '30 dias de garantia',
+    shortWarranty: '30d garantia',
     inStock: true,
   },
 ];
