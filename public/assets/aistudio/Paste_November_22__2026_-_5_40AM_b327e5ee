@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Placa de Avaliação - KORA</title>
+    <!-- Tailwind CSS para a interface de controle responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* Estilos personalizados para a Placa de Avaliação KORA */
+        * {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        /* Estrutura principal da placa */
+        .placa-kora {
+            width: 350px;
+            min-height: 530px;
+            background-color: #0b0b0c;
+            border-radius: 28px;
+            padding: 11px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+            position: relative;
+            transition: all 0.25s ease;
+        }
+
+        /* Tamanho Grande (15x21 cm) */
+        .placa-kora.tamanho-grande {
+            width: 410px;
+            min-height: 615px;
+            padding: 13px;
+            border-radius: 32px;
+        }
+
+        .placa-kora.tamanho-grande .borda-gradiente {
+            min-height: 589px;
+            padding: 32px 26px 22px;
+        }
+
+        /* Borda interna com gradiente estilo Kora / Google */
+        .borda-gradiente {
+            width: 100%;
+            height: 100%;
+            min-height: 508px;
+            border-radius: 20px;
+            padding: 26px 20px 18px;
+            background-color: #0b0b0c;
+            border: 3px solid transparent;
+            background-image: 
+                linear-gradient(#0b0b0c, #0b0b0c), 
+                conic-gradient(
+                    from 315deg,
+                    #e11d48 0deg 95deg,
+                    #f8fafc 95deg 185deg,
+                    #facc15 185deg 265deg,
+                    #e11d48 265deg 360deg
+                );
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            text-align: center;
+            color: #ffffff;
+        }
+
+        /* Estrelas e Nota */
+        .avaliacao-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .estrelas-gold {
+            color: #fbbf24;
+            font-size: 22px;
+            letter-spacing: 3px;
+            line-height: 1;
+            text-shadow: 0 2px 8px rgba(251, 191, 36, 0.25);
+        }
+
+        .nota-valor {
+            color: #fbbf24;
+            font-size: 22px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .titulo-chamada {
+            font-size: 14.5px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: #ffffff;
+            margin-bottom: 18px;
+        }
+
+        /* Container do Ícone / Logo da Loja */
+        .icone-k-container {
+            width: 76px;
+            height: 76px;
+            background-color: #1c1c1f;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 12px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            transition: background-color 0.2s ease, padding 0.2s ease;
+        }
+
+        .icone-k-container.fundo-branco {
+            background-color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .icone-k-container.com-padding {
+            padding: 8px;
+        }
+
+        .icone-k-letra {
+            color: #e11d48;
+            font-size: 44px;
+            font-weight: 900;
+            line-height: 1;
+            transform: translateY(-2px);
+        }
+
+        .logo-cliente-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .logo-cliente-img.fit-contain {
+            object-fit: contain;
+        }
+
+        .nome-estabelecimento {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            color: #ffffff;
+            margin-bottom: 20px;
+            word-break: break-word;
+            max-width: 100%;
+            line-height: 1.15;
+        }
+
+        /* Área do QR Code */
+        .qr-instrucao {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: #e4e4e7;
+            margin-bottom: 8px;
+        }
+
+        .qr-moldura-colorida {
+            padding: 4.5px;
+            border-radius: 20px;
+            background: conic-gradient(
+                from 315deg,
+                #e11d48 0deg 90deg,
+                #22c55e 90deg 180deg,
+                #facc15 180deg 270deg,
+                #3b82f6 270deg 360deg
+            );
+            margin-bottom: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .qr-fundo-branco {
+            background-color: #ffffff;
+            padding: 12px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 168px;
+            height: 168px;
+        }
+
+        #qrcode-img {
+            width: 144px;
+            height: 144px;
+            display: block;
+            object-fit: contain;
+        }
+
+        /* Rodapé e Logo kora. */
+        .rodape-placa {
+            width: 100%;
+            position: relative;
+            padding-top: 2px;
+            padding-bottom: 2px;
+        }
+
+        .rodape-texto {
+            font-size: 11px;
+            color: #d4d4d8;
+            line-height: 1.4;
+            font-weight: 400;
+        }
+
+        .rodape-cidade {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-top: 2px;
+        }
+
+        .marca-kora-pe {
+            position: absolute;
+            right: 2px;
+            bottom: 0px;
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: -0.6px;
+            line-height: 1;
+        }
+
+        .marca-kora-pe .ko {
+            color: #e11d48;
+        }
+
+        .marca-kora-pe .ra {
+            color: #ffffff;
+        }
+
+        .marca-kora-pe .ponto {
+            color: #e11d48;
+        }
+
+        /* Regras específicas para Impressão (Ctrl+P / Botão Imprimir) */
+        @media print {
+            body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .area-impressao {
+                width: 100% !important;
+                min-height: 100vh !important;
+                display: flex !important;
+                justify-content: center !important;
+                align-items: center !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+            }
+            .placa-kora {
+                box-shadow: none !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Barra Superior (Oculta na impressão) -->
+    <header class="no-print bg-zinc-950 text-white border-b border-zinc-800 px-4 py-3.5 shadow-sm">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center font-black text-rose-600 text-xl">
+                    k
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight">
+                        <span class="text-rose-600">ko</span>ra<span class="text-rose-600">.</span> <span class="text-zinc-400 font-normal text-sm">| Gerador de Display</span>
+                    </h1>
+                </div>
+            </div>
+            <span id="badge-tamanho" class="hidden sm:inline-block text-xs bg-zinc-800 text-zinc-300 px-3 py-1 rounded-full font-medium">
+                Padrão 10x15 cm
+            </span>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        <!-- Painel de Edição (Esquerda - Oculto na impressão) -->
+        <section class="no-print lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Personalizar Placa</h2>
+                    <p class="text-sm text-slate-500">Adicione a logo da loja e configure os dados do display.</p>
+                </div>
+            </div>
+
+            <!-- Toast / Mensagem de feedback (substitui alert) -->
+            <div id="feedback-box" class="hidden rounded-xl p-3 text-sm font-medium transition-all"></div>
+
+            <!-- Seção: Logo da Loja -->
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-4 space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Identidade Visual da Loja</span>
+                    <!-- Alternador Logo vs Sigla -->
+                    <div class="inline-flex rounded-lg bg-slate-200/80 p-0.5 text-xs font-semibold">
+                        <button type="button" id="btn-modo-logo" onclick="alternarModoIcone('logo')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                            Usar Logo
+                        </button>
+                        <button type="button" id="btn-modo-sigla" onclick="alternarModoIcone('sigla')" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-xs transition cursor-pointer">
+                            Usar Sigla
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Upload de Imagem da Loja -->
+                <div id="painel-upload-logo" class="space-y-3">
+                    <div class="flex items-center gap-3">
+                        <label for="input-logo-file" class="flex-1 flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border-2 border-dashed border-slate-300 hover:border-rose-500 bg-white text-slate-700 hover:text-rose-600 text-sm font-semibold cursor-pointer transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <span id="label-upload-texto">Escolher Logo da Loja</span>
+                        </label>
+                        <input type="file" id="input-logo-file" accept="image/*" class="hidden">
+
+                        <button type="button" id="btn-remover-logo" onclick="removerLogo()" class="hidden px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition cursor-pointer" title="Remover logo">
+                            Remover
+                        </button>
+                    </div>
+
+                    <!-- Ajustes finos da Logo (aparece quando há logo carregada) -->
+                    <div id="controles-ajuste-logo" class="hidden grid grid-cols-2 gap-2.5 pt-1">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Ajuste da Imagem</label>
+                            <select id="select-fit-logo" onchange="atualizarEstiloLogo()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-600">
+                                <option value="cover">Preencher quadrado (Cover)</option>
+                                <option value="contain">Mostrar inteira (Contain)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fundo do Quadrado</label>
+                            <select id="select-fundo-logo" onchange="atualizarEstiloLogo()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-600">
+                                <option value="escuro">Escuro (#1C1C1F)</option>
+                                <option value="branco">Branco (Para PNGs escuros)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Campo de Sigla (quando modo sigla está ativo) -->
+                <div id="painel-input-sigla">
+                    <label for="input-icone" class="block text-[11px] font-semibold text-slate-500 mb-1">
+                        Letra ou Sigla da Loja (máx. 3 caracteres)
+                    </label>
+                    <input 
+                        type="text" 
+                        id="input-icone" 
+                        value="k" 
+                        maxlength="3"
+                        placeholder="Ex: k ou BT"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-rose-600 focus:border-transparent transition"
+                    >
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Nome da Loja e Nota -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label for="input-nome" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Nome da Loja em Destaque
+                        </label>
+                        <input 
+                            type="text" 
+                            id="input-nome" 
+                            value="KORA" 
+                            maxlength="24"
+                            placeholder="Ex: Balsas Tech"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-rose-600 focus:border-transparent transition"
+                        >
+                    </div>
+                    <div>
+                        <label for="input-nota" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Nota (Ex: 4.9)
+                        </label>
+                        <input 
+                            type="text" 
+                            id="input-nota" 
+                            value="4.9" 
+                            maxlength="4"
+                            placeholder="4.9"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-rose-600 focus:border-transparent transition"
+                        >
+                    </div>
+                </div>
+
+                <!-- Cidade e Tamanho de Impressão -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="input-cidade" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Cidade e Estado
+                        </label>
+                        <input 
+                            type="text" 
+                            id="input-cidade" 
+                            value="Balsas - MA" 
+                            maxlength="32"
+                            placeholder="Ex: Balsas - MA"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-rose-600 focus:border-transparent transition"
+                        >
+                    </div>
+                    <div>
+                        <label for="select-tamanho" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Tamanho do Display
+                        </label>
+                        <select 
+                            id="select-tamanho" 
+                            onchange="alterarTamanhoPlaca()"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-rose-600 focus:border-transparent transition"
+                        >
+                            <option value="padrao">Padrão (10 x 15 cm)</option>
+                            <option value="grande">Grande (15 x 21 cm)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Link do QR Code -->
+                <div>
+                    <label for="input-link" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                        Link de Avaliação (Gera o QR Code)
+                    </label>
+                    <input 
+                        type="url" 
+                        id="input-link" 
+                        value="https://kora.app" 
+                        placeholder="https://kora.app/sua-loja"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-rose-600 focus:border-transparent transition"
+                    >
+                    <p class="text-xs text-slate-400 mt-1">Cole o link direto da página de avaliação da loja no app Kora.</p>
+                </div>
+
+                <!-- Texto de Chamada Superior -->
+                <div>
+                    <label for="input-chamada" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                        Frase Superior
+                    </label>
+                    <input 
+                        type="text" 
+                        id="input-chamada" 
+                        value="AVALIE NOSSO SERVIÇO NO" 
+                        maxlength="35"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-rose-600 focus:border-transparent transition"
+                    >
+                </div>
+            </div>
+
+            <!-- Botões de Ação -->
+            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row gap-3">
+                <button 
+                    type="button"
+                    onclick="imprimirPlaca()" 
+                    class="flex-1 bg-zinc-900 hover:bg-zinc-800 active:scale-[0.99] text-white font-semibold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    </svg>
+                    Imprimir / Salvar PDF
+                </button>
+
+                <button 
+                    type="button"
+                    id="btn-baixar"
+                    onclick="baixarImagemPNG()" 
+                    class="flex-1 bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white font-semibold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Baixar Imagem (PNG)
+                </button>
+            </div>
+        </section>
+
+        <!-- Área de Pré-visualização e Impressão (Direita) -->
+        <section class="lg:col-span-6 flex flex-col items-center justify-center area-impressao">
+            <div class="no-print mb-3 flex items-center gap-2 text-xs font-medium text-slate-500">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                Pré-visualização em tempo real
+            </div>
+
+            <!-- PLACA KORA -->
+            <div id="placa-captura" class="placa-kora">
+                <div class="borda-gradiente">
+                    
+                    <!-- Topo: Estrelas + Nota + Chamada -->
+                    <div class="w-full">
+                        <div class="avaliacao-header">
+                            <div class="estrelas-gold" aria-label="5 estrelas">★★★★★</div>
+                            <span id="preview-nota" class="nota-valor">4.9</span>
+                        </div>
+                        <div id="preview-chamada" class="titulo-chamada">AVALIE NOSSO SERVIÇO NO</div>
+                    </div>
+
+                    <!-- Centro Superior: Logo da Loja ou Ícone Sigla + Nome -->
+                    <div class="flex flex-col items-center w-full">
+                        <div id="preview-icone-box" class="icone-k-container">
+                            <span id="preview-icone" class="icone-k-letra">k</span>
+                            <img id="preview-logo-img" src="" alt="Logo da Loja" class="logo-cliente-img hidden">
+                        </div>
+                        <div id="preview-nome" class="nome-estabelecimento">KORA</div>
+                    </div>
+
+                    <!-- Centro Inferior: QR Code com Borda Colorida -->
+                    <div class="flex flex-col items-center">
+                        <div class="qr-instrucao">ESCANEIE O QR CODE</div>
+                        <div class="qr-moldura-colorida">
+                            <div class="qr-fundo-branco">
+                                <img id="qrcode-img" crossorigin="anonymous" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https://kora.app" alt="QR Code Avaliação Kora">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rodapé: Texto motivacional, Cidade e Logo kora. no canto -->
+                    <div class="rodape-placa">
+                        <p class="rodape-texto">
+                            Avalie-nos para nos ajudar a crescer!<br>
+                            Sua opinião é muito importante!
+                        </p>
+                        <p id="preview-cidade" class="rodape-cidade">Balsas - MA</p>
+                        
+                        <div class="marca-kora-pe" aria-label="kora.">
+                            <span class="ko">ko</span><span class="ra">ra</span><span class="ponto">.</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            <!-- FIM DA PLACA KORA -->
+
+        </section>
+    </main>
+
+    <script>
+        // Estado da aplicação
+        let modoIconeAtual = 'sigla'; // 'sigla' | 'logo'
+        let logoDataUrl = null;
+        let qrDebounceTimer = null;
+
+        // Referências dos elementos de entrada e visualização
+        const inputs = {
+            nome: document.getElementById('input-nome'),
+            icone: document.getElementById('input-icone'),
+            nota: document.getElementById('input-nota'),
+            cidade: document.getElementById('input-cidade'),
+            link: document.getElementById('input-link'),
+            chamada: document.getElementById('input-chamada'),
+            logoFile: document.getElementById('input-logo-file')
+        };
+
+        const previews = {
+            placa: document.getElementById('placa-captura'),
+            nome: document.getElementById('preview-nome'),
+            iconeBox: document.getElementById('preview-icone-box'),
+            icone: document.getElementById('preview-icone'),
+            logoImg: document.getElementById('preview-logo-img'),
+            nota: document.getElementById('preview-nota'),
+            cidade: document.getElementById('preview-cidade'),
+            chamada: document.getElementById('preview-chamada'),
+            qrImg: document.getElementById('qrcode-img')
+        };
+
+        // Exibe notificações amigáveis na tela (sem usar alert)
+        function mostrarMensagem(texto, tipo = 'sucesso') {
+            const box = document.getElementById('feedback-box');
+            box.textContent = texto;
+            box.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'border-emerald-200', 'bg-rose-50', 'text-rose-700', 'border-rose-200');
+            
+            if (tipo === 'sucesso') {
+                box.classList.add('bg-emerald-50', 'text-emerald-700', 'border', 'border-emerald-200');
+            } else {
+                box.classList.add('bg-rose-50', 'text-rose-700', 'border', 'border-rose-200');
+            }
+
+            setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3500);
+        }
+
+        // Alterna entre o modo Logo (imagem) e Sigla (texto)
+        function alternarModoIcone(modo) {
+            modoIconeAtual = modo;
+            const btnLogo = document.getElementById('btn-modo-logo');
+            const btnSigla = document.getElementById('btn-modo-sigla');
+            const painelSigla = document.getElementById('painel-input-sigla');
+
+            if (modo === 'logo') {
+                btnLogo.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+                btnLogo.classList.remove('text-slate-600');
+                btnSigla.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+                btnSigla.classList.add('text-slate-600');
+                painelSigla.classList.add('hidden');
+
+                if (logoDataUrl) {
+                    previews.icone.classList.add('hidden');
+                    previews.logoImg.classList.remove('hidden');
+                    atualizarEstiloLogo();
+                } else {
+                    // Abre seletor de arquivo automaticamente se ainda não tiver logo
+                    inputs.logoFile.click();
+                }
+            } else {
+                btnSigla.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+                btnSigla.classList.remove('text-slate-600');
+                btnLogo.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+                btnLogo.classList.add('text-slate-600');
+                painelSigla.classList.remove('hidden');
+
+                previews.logoImg.classList.add('hidden');
+                previews.icone.classList.remove('hidden');
+                previews.iconeBox.classList.remove('fundo-branco', 'com-padding');
+            }
+        }
+
+        // Upload da imagem da logo do cliente
+        inputs.logoFile.addEventListener('change', function(event) {
+            const arquivo = event.target.files[0];
+            if (!arquivo) {
+                if (!logoDataUrl) alternarModoIcone('sigla');
+                return;
+            }
+
+            if (!arquivo.type.startsWith('image/')) {
+                mostrarMensagem('Por favor, selecione um arquivo de imagem válido (PNG, JPG, SVG).', 'erro');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                logoDataUrl = e.target.result;
+                previews.logoImg.src = logoDataUrl;
+
+                // Atualiza UI de controle
+                document.getElementById('label-upload-texto').textContent = 'Trocar Logo da Loja';
+                document.getElementById('btn-remover-logo').classList.remove('hidden');
+                document.getElementById('controles-ajuste-logo').classList.remove('hidden');
+
+                alternarModoIcone('logo');
+                mostrarMensagem('Logo da loja adicionada com sucesso!', 'sucesso');
+            };
+            reader.readAsDataURL(arquivo);
+        });
+
+        // Remove a logo carregada e volta para a sigla
+        function removerLogo() {
+            logoDataUrl = null;
+            inputs.logoFile.value = '';
+            previews.logoImg.src = '';
+            document.getElementById('label-upload-texto').textContent = 'Escolher Logo da Loja';
+            document.getElementById('btn-remover-logo').classList.add('hidden');
+            document.getElementById('controles-ajuste-logo').classList.add('hidden');
+            alternarModoIcone('sigla');
+            mostrarMensagem('Logo removida.', 'sucesso');
+        }
+
+        // Atualiza preenchimento (cover/contain) e fundo (escuro/branco) da logo
+        function atualizarEstiloLogo() {
+            if (modoIconeAtual !== 'logo' || !logoDataUrl) return;
+
+            const fit = document.getElementById('select-fit-logo').value;
+            const fundo = document.getElementById('select-fundo-logo').value;
+
+            if (fit === 'contain') {
+                previews.logoImg.classList.add('fit-contain');
+                previews.iconeBox.classList.add('com-padding');
+            } else {
+                previews.logoImg.classList.remove('fit-contain');
+                previews.iconeBox.classList.remove('com-padding');
+            }
+
+            if (fundo === 'branco') {
+                previews.iconeBox.classList.add('fundo-branco');
+            } else {
+                previews.iconeBox.classList.remove('fundo-branco');
+            }
+        }
+
+        // Altera tamanho do display (10x15cm vs 15x21cm)
+        function alterarTamanhoPlaca() {
+            const tamanho = document.getElementById('select-tamanho').value;
+            const badge = document.getElementById('badge-tamanho');
+
+            if (tamanho === 'grande') {
+                previews.placa.classList.add('tamanho-grande');
+                badge.textContent = 'Grande 15x21 cm';
+            } else {
+                previews.placa.classList.remove('tamanho-grande');
+                badge.textContent = 'Padrão 10x15 cm';
+            }
+        }
+
+        // Atualiza o QR Code via API com debounce para evitar requisições excessivas enquanto digita
+        function atualizarQRCode(url) {
+            clearTimeout(qrDebounceTimer);
+            qrDebounceTimer = setTimeout(() => {
+                const linkValido = encodeURIComponent(url.trim() || 'https://kora.app');
+                previews.qrImg.crossOrigin = 'anonymous';
+                previews.qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=${linkValido}`;
+            }, 350);
+        }
+
+        // Sincroniza os textos da placa em tempo real
+        function sincronizarPlaca() {
+            previews.nome.textContent = inputs.nome.value.trim() || 'KORA';
+            previews.icone.textContent = inputs.icone.value.trim() || 'k';
+            previews.nota.textContent = inputs.nota.value.trim() || '4.9';
+            previews.cidade.textContent = inputs.cidade.value.trim() || 'Balsas - MA';
+            previews.chamada.textContent = inputs.chamada.value.trim() || 'AVALIE NOSSO SERVIÇO NO';
+
+            // Ajusta tamanho da fonte da sigla caso tenha 1, 2 ou 3 caracteres
+            const lenIcone = previews.icone.textContent.length;
+            if (lenIcone === 1) {
+                previews.icone.style.fontSize = '44px';
+            } else if (lenIcone === 2) {
+                previews.icone.style.fontSize = '30px';
+            } else {
+                previews.icone.style.fontSize = '22px';
+            }
+
+            // Ajusta tamanho do nome se for muito longo
+            const lenNome = previews.nome.textContent.length;
+            if (lenNome > 15) {
+                previews.nome.style.fontSize = '21px';
+            } else if (lenNome > 11) {
+                previews.nome.style.fontSize = '25px';
+            } else {
+                previews.nome.style.fontSize = '28px';
+            }
+        }
+
+        // Eventos de digitação em tempo real
+        ['nome', 'icone', 'nota', 'cidade', 'chamada', 'link'].forEach(campo => {
+            inputs[campo].addEventListener('input', () => {
+                sincronizarPlaca();
+                if (campo === 'link') {
+                    atualizarQRCode(inputs.link.value);
+                }
+            });
+        });
+
+        // Função de Impressão nativa
+        function imprimirPlaca() {
+            window.print();
+        }
+
+        // Desenha um retângulo com bordas arredondadas no Canvas HTML5
+        function desenharRetanguloArredondado(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        // Renderiza a placa em alta resolução diretamente em Canvas HTML5 e baixa PNG
+        async function baixarImagemPNG() {
+            const btn = document.getElementById('btn-baixar');
+            const textoOriginal = btn.innerHTML;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = 'Gerando PNG...';
+
+                // Dimensões base em alta resolução (escala 3x)
+                const scale = 3;
+                const W = 350 * scale;
+                const H = 530 * scale;
+
+                const canvas = document.createElement('canvas');
+                canvas.width = W;
+                canvas.height = H;
+                const ctx = canvas.getContext('2d');
+
+                // 1. Fundo externo preto fosco arredondado
+                desenharRetanguloArredondado(ctx, 0, 0, W, H, 28 * scale);
+                ctx.fillStyle = '#0b0b0c';
+                ctx.fill();
+
+                // 2. Borda interna com gradiente colorido
+                const padExt = 11 * scale;
+                const innerW = W - padExt * 2;
+                const innerH = H - padExt * 2;
+                const gradBorda = ctx.createLinearGradient(0, 0, W, H);
+                gradBorda.addColorStop(0, '#e11d48');
+                gradBorda.addColorStop(0.5, '#f8fafc');
+                gradBorda.addColorStop(1, '#facc15');
+
+                desenharRetanguloArredondado(ctx, padExt, padExt, innerW, innerH, 20 * scale);
+                ctx.lineWidth = 3 * scale;
+                ctx.strokeStyle = gradBorda;
+                ctx.stroke();
+
+                // 3. Estrelas e Nota
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = `800 ${22 * scale}px Inter, sans-serif`;
+                const notaTexto = previews.nota.textContent;
+                ctx.fillText(`★★★★★ ${notaTexto}`, W / 2, 52 * scale);
+
+                // 4. Frase Superior
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `800 ${14.5 * scale}px Inter, sans-serif`;
+                ctx.fillText(previews.chamada.textContent.toUpperCase(), W / 2, 82 * scale);
+
+                // 5. Quadrado da Logo ou Sigla
+                const boxSize = 76 * scale;
+                const boxX = (W - boxSize) / 2;
+                const boxY = 112 * scale;
+                const usarFundoBranco = modoIconeAtual === 'logo' && logoDataUrl && document.getElementById('select-fundo-logo').value === 'branco';
+
+                desenharRetanguloArredondado(ctx, boxX, boxY, boxSize, boxSize, 18 * scale);
+                ctx.fillStyle = usarFundoBranco ? '#ffffff' : '#1c1c1f';
+                ctx.fill();
+                ctx.lineWidth = 1 * scale;
+                ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+                ctx.stroke();
+
+                if (modoIconeAtual === 'logo' && logoDataUrl && previews.logoImg.complete) {
+                    ctx.save();
+                    desenharRetanguloArredondado(ctx, boxX, boxY, boxSize, boxSize, 18 * scale);
+                    ctx.clip();
+
+                    const fit = document.getElementById('select-fit-logo').value;
+                    const padLogo = fit === 'contain' ? 8 * scale : 0;
+                    const targetW = boxSize - padLogo * 2;
+                    const targetH = boxSize - padLogo * 2;
+                    const img = previews.logoImg;
+                    const imgRatio = img.naturalWidth / img.naturalHeight;
+
+                    let drawW = targetW;
+                    let drawH = targetH;
+                    let drawX = boxX + padLogo;
+                    let drawY = boxY + padLogo;
+
+                    if (fit === 'contain') {
+                        if (imgRatio > 1) {
+                            drawH = targetW / imgRatio;
+                            drawY += (targetH - drawH) / 2;
+                        } else {
+                            drawW = targetH * imgRatio;
+                            drawX += (targetW - drawW) / 2;
+                        }
+                    } else {
+                        if (imgRatio > 1) {
+                            drawW = targetH * imgRatio;
+                            drawX -= (drawW - targetW) / 2;
+                        } else {
+                            drawH = targetW / imgRatio;
+                            drawY -= (drawH - targetH) / 2;
+                        }
+                    }
+
+                    ctx.drawImage(img, drawX, drawY, drawW, drawH);
+                    ctx.restore();
+                } else {
+                    ctx.fillStyle = '#e11d48';
+                    const sigla = previews.icone.textContent;
+                    const fontSizeSigla = sigla.length === 1 ? 44 : (sigla.length === 2 ? 30 : 22);
+                    ctx.font = `900 ${fontSizeSigla * scale}px Inter, sans-serif`;
+                    ctx.fillText(sigla, W / 2, boxY + boxSize / 2 + 2 * scale);
+                }
+
+                // 6. Nome da Loja em Destaque
+                ctx.fillStyle = '#ffffff';
+                const nomeLoja = previews.nome.textContent;
+                const fontSizeNome = nomeLoja.length > 15 ? 21 : (nomeLoja.length > 11 ? 25 : 28);
+                ctx.font = `800 ${fontSizeNome * scale}px Inter, sans-serif`;
+                ctx.fillText(nomeLoja, W / 2, 215 * scale);
+
+                // 7. Texto "ESCANEIE O QR CODE"
+                ctx.fillStyle = '#e4e4e7';
+                ctx.font = `700 ${11 * scale}px Inter, sans-serif`;
+                ctx.fillText('ESCANEIE O QR CODE', W / 2, 252 * scale);
+
+                // 8. Moldura Colorida do QR Code
+                const qrOuter = 177 * scale;
+                const qrX = (W - qrOuter) / 2;
+                const qrY = 266 * scale;
+                const gradQR = ctx.createLinearGradient(qrX, qrY, qrX + qrOuter, qrY + qrOuter);
+                gradQR.addColorStop(0, '#e11d48');
+                gradQR.addColorStop(0.35, '#22c55e');
+                gradQR.addColorStop(0.7, '#facc15');
+                gradQR.addColorStop(1, '#3b82f6');
+
+                desenharRetanguloArredondado(ctx, qrX, qrY, qrOuter, qrOuter, 20 * scale);
+                ctx.fillStyle = gradQR;
+                ctx.fill();
+
+                // Fundo branco interno do QR
+                const qrPad = 4.5 * scale;
+                const qrInner = qrOuter - qrPad * 2;
+                desenharRetanguloArredondado(ctx, qrX + qrPad, qrY + qrPad, qrInner, qrInner, 16 * scale);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+
+                // Imagem do QR Code
+                if (previews.qrImg.complete && previews.qrImg.naturalWidth > 0) {
+                    const qrCodeDrawSize = 144 * scale;
+                    const qrCodeOffset = (qrOuter - qrCodeDrawSize) / 2;
+                    ctx.drawImage(previews.qrImg, qrX + qrCodeOffset, qrY + qrCodeOffset, qrCodeDrawSize, qrCodeDrawSize);
+                }
+
+                // 9. Rodapé
+                ctx.fillStyle = '#d4d4d8';
+                ctx.font = `400 ${11 * scale}px Inter, sans-serif`;
+                ctx.fillText('Avalie-nos para nos ajudar a crescer!', W / 2, 468 * scale);
+                ctx.fillText('Sua opinião é muito importante!', W / 2, 483 * scale);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `700 ${11.5 * scale}px Inter, sans-serif`;
+                ctx.fillText(previews.cidade.textContent, W / 2, 500 * scale);
+
+                // 10. Assinatura kora. no canto inferior direito
+                ctx.textAlign = 'right';
+                ctx.font = `900 ${16 * scale}px Inter, sans-serif`;
+                const rightMargin = W - 26 * scale;
+                const bottomY = 500 * scale;
+
+                ctx.fillStyle = '#e11d48';
+                ctx.fillText('.', rightMargin, bottomY);
+                const wPonto = ctx.measureText('.').width;
+
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText('ra', rightMargin - wPonto, bottomY);
+                const wRa = ctx.measureText('ra').width;
+
+                ctx.fillStyle = '#e11d48';
+                ctx.fillText('ko', rightMargin - wPonto - wRa, bottomY);
+
+                // Dispara download do PNG
+                const linkDownload = document.createElement('a');
+                const nomeArquivo = (inputs.nome.value.trim() || 'kora').toLowerCase().replace(/\s+/g, '-');
+                linkDownload.download = `placa-avaliacao-${nomeArquivo}.png`;
+                linkDownload.href = canvas.toDataURL('image/png');
+                linkDownload.click();
+
+                mostrarMensagem('Imagem PNG de alta resolução baixada com sucesso!', 'sucesso');
+            } catch (erro) {
+                console.error('Erro ao exportar PNG:', erro);
+                mostrarMensagem('Erro ao gerar PNG. Utilize o botão "Imprimir / Salvar PDF".', 'erro');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = textoOriginal;
+            }
+        }
+
+        // Inicialização
+        window.addEventListener('DOMContentLoaded', () => {
+            sincronizarPlaca();
+        });
+    </script>
+</body>
+</html>

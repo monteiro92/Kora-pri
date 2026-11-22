@@ -60,3 +60,54 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* Placa de Avaliação KORA */
+.kora-plaque-border {
+  background-color: #0b0b0c;
+  border: 3px solid transparent;
+  background-image:
+    linear-gradient(#0b0b0c, #0b0b0c),
+    conic-gradient(
+      from 315deg,
+      #e11d48 0deg 95deg,
+      #f8fafc 95deg 185deg,
+      #facc15 185deg 265deg,
+      #e11d48 265deg 360deg
+    );
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+
+.kora-qr-frame {
+  background: conic-gradient(
+    from 315deg,
+    #e11d48 0deg 90deg,
+    #22c55e 90deg 180deg,
+    #facc15 180deg 270deg,
+    #3b82f6 270deg 360deg
+  );
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .kora-plaque-print,
+  .kora-plaque-print * {
+    visibility: visible !important;
+  }
+  .kora-plaque-print {
+    position: fixed !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    page-break-inside: avoid;
+  }
+}
+

@@ -6,6 +6,7 @@ import {
   List,
   LogOut,
   Plus,
+  QrCode,
   Receipt,
   Trash2,
 } from 'lucide-react';
@@ -20,8 +21,9 @@ import {
   ORDER_STEPS,
 } from '../../utils/format';
 import { EmptyState, MobileShell } from '../BrandUI';
+import { ReviewPlaqueGenerator } from './ReviewPlaqueGenerator';
 
-type StoreTab = 'resumo' | 'pedidos' | 'catalogo' | 'financeiro';
+type StoreTab = 'resumo' | 'pedidos' | 'catalogo' | 'financeiro' | 'placa';
 type CatalogFilter = 'Todos' | ServiceCategory;
 
 const SHORT_STEP_LABEL: Record<Exclude<OrderStatus, 'cancelado'>, string> = {
@@ -957,17 +959,23 @@ export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
         </div>
       )}
 
+      {/* ===================== ABA PLACA QR ===================== */}
+      {tab === 'placa' && (
+        <ReviewPlaqueGenerator store={currentStore} onFeedback={showToast} />
+      )}
+
       {/* ===================== MENU INFERIOR LOJISTA ===================== */}
       <nav
         aria-label="Navegação do painel da loja"
-        className="shrink-0 w-full h-[76px] pb-[env(safe-area-inset-bottom)] bg-white border-t border-[#ECEDF0] flex px-2 pt-1.5 z-30 shadow-[0_-2px_10px_rgba(22,24,29,0.04)]"
+        className="shrink-0 w-full h-[76px] pb-[env(safe-area-inset-bottom)] bg-white border-t border-[#ECEDF0] flex px-1.5 pt-1.5 z-30 shadow-[0_-2px_10px_rgba(22,24,29,0.04)]"
       >
         {(
           [
-            { id: 'resumo', label: 'Resumo', icon: <LayoutGrid size={23} /> },
-            { id: 'pedidos', label: 'Pedidos', icon: <Receipt size={23} /> },
-            { id: 'catalogo', label: 'Catálogo', icon: <List size={23} /> },
-            { id: 'financeiro', label: 'Financeiro', icon: <BarChart3 size={23} /> },
+            { id: 'resumo', label: 'Resumo', icon: <LayoutGrid size={21} /> },
+            { id: 'pedidos', label: 'Pedidos', icon: <Receipt size={21} /> },
+            { id: 'catalogo', label: 'Catálogo', icon: <List size={21} /> },
+            { id: 'financeiro', label: 'Financeiro', icon: <BarChart3 size={21} /> },
+            { id: 'placa', label: 'Placa QR', icon: <QrCode size={21} /> },
           ] as const
         ).map((item) => {
           const active = tab === item.id;
@@ -976,7 +984,7 @@ export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`flex-1 h-[54px] flex flex-col items-center justify-center gap-1 text-[12px] ${
+              className={`flex-1 h-[54px] flex flex-col items-center justify-center gap-1 text-[11px] whitespace-nowrap ${
                 active
                   ? 'font-bold text-[var(--brand)]'
                   : 'font-semibold text-[#5F6368]'
