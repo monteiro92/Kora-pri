@@ -1,44 +1,89 @@
 import React from 'react';
 import { Store } from '../types';
 
-export function KoraLogo({
+export function ZunetLogo({
   size = 'md',
   dark = false,
-  allBrand = false,
+  showWordmark = true,
   suffix,
 }: {
   size?: 'sm' | 'md' | 'lg';
   dark?: boolean;
   allBrand?: boolean;
+  showWordmark?: boolean;
   suffix?: string;
 }) {
-  const sizeClass =
+  const iconDim = size === 'lg' ? 36 : size === 'sm' ? 28 : 32;
+  const wordClass =
     size === 'lg'
-      ? 'text-[30px] tracking-[-1.5px]'
+      ? 'text-[26px] tracking-[-0.9px]'
       : size === 'sm'
-      ? 'text-[24px] tracking-[-1.1px]'
-      : 'text-[26px] tracking-[-1.2px]';
+      ? 'text-[19px] tracking-[-0.6px]'
+      : 'text-[21px] tracking-[-0.7px]';
 
-  const brandColor = dark ? 'text-[#FF6B81]' : 'text-[var(--brand)]';
-  const baseColor = allBrand
-    ? brandColor
-    : dark
-    ? 'text-white'
-    : 'text-[#16181D]';
+  const bagColor = dark ? '#FFFFFF' : '#A62632';
+  const zStrokeColor = dark ? '#A62632' : '#FFFFFF';
+  const wordColor = dark ? 'text-[#FFFFFF]' : 'text-[#09090B]';
 
   return (
-    <span className={`inline-flex items-baseline font-extrabold leading-none select-none ${sizeClass} ${baseColor}`}>
-      <span className={brandColor}>k</span>
-      <span>ora</span>
-      <span className={brandColor}>.</span>
-      {suffix && (
-        <span className="ml-1.5 text-[12px] font-semibold tracking-normal text-[#B8BCC6]">
-          {suffix}
+    <span className="inline-flex items-center gap-2 select-none leading-none">
+      {/* Logótipo minimalista em formato de sacola formando a letra "Z" */}
+      <svg
+        width={iconDim}
+        height={iconDim}
+        viewBox="0 0 36 36"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+        className="shrink-0"
+      >
+        {/* Alça da sacola */}
+        <path
+          d="M12.5 11.5V9C12.5 6.1 14.9 3.75 18 3.75C21.1 3.75 23.5 6.1 23.5 9V11.5"
+          stroke={bagColor}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        {/* Corpo da sacola */}
+        <rect
+          x="5"
+          y="10.5"
+          width="26"
+          height="22"
+          rx="6"
+          fill={bagColor}
+        />
+        {/* Letra Z geométrica recortada no centro da sacola */}
+        <path
+          d="M12.75 16.75H23.25L12.75 26.25H23.25"
+          stroke={zStrokeColor}
+          strokeWidth="2.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+
+      {showWordmark && (
+        <span className={`inline-flex items-baseline font-extrabold ${wordClass} ${wordColor}`}>
+          <span>ZUNET</span>
+          <span className={dark ? 'text-[#FDF2F3]' : 'text-[#A62632]'}>.</span>
+          {suffix && (
+            <span
+              className={`ml-1.5 text-[11px] font-bold uppercase tracking-[0.06em] ${
+                dark ? 'text-[#FFFFFF]/70' : 'text-[#52525B]'
+              }`}
+            >
+              {suffix}
+            </span>
+          )}
         </span>
       )}
     </span>
   );
 }
+
+// Alias para compatibilidade com portais internos
+export const KoraLogo = ZunetLogo;
 
 export function StoreAvatar({
   store,
@@ -49,49 +94,32 @@ export function StoreAvatar({
 }) {
   const dim =
     size === 'sm'
-      ? 'w-11 h-11 rounded-[12px] text-[15px]'
+      ? 'w-11 h-11 rounded-xl text-[14px]'
       : size === 'md'
-      ? 'w-12 h-12 rounded-[14px] text-[16px]'
-      : 'w-[56px] h-[56px] rounded-[16px] text-[19px]';
-
-  const colors = store.darkLogo
-    ? 'bg-[#16181D] text-white'
-    : 'bg-[#EEF1F6] text-[#2A3A55]';
+      ? 'w-12 h-12 rounded-xl text-[15px]'
+      : 'w-[52px] h-[52px] rounded-2xl text-[17px]';
 
   return (
     <div
       aria-label={`Logo ${store.name}`}
-      className={`${dim} ${colors} flex items-center justify-center font-extrabold tracking-[-0.5px] shrink-0 select-none`}
+      className={`${dim} bg-[#09090B] text-[#FFFFFF] flex items-center justify-center font-extrabold tracking-[-0.4px] shrink-0 select-none`}
     >
-      {store.accentInitial && store.initials.length >= 2 ? (
-        <>
-          <span className="text-[var(--brand)]">{store.initials[0]}</span>
-          <span>{store.initials.slice(1)}</span>
-        </>
-      ) : (
-        store.initials
-      )}
+      {store.initials.toUpperCase()}
     </div>
   );
 }
 
 export function VerifiedBadge() {
   return (
-    <span className="inline-flex items-center gap-[3px] h-[20px] px-2 rounded-full bg-[#E8F2FF] text-[#0B57D0] text-[11px] font-semibold shrink-0 whitespace-nowrap">
-      <svg
-        width="10"
-        height="10"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="#0B57D0"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M5 12l5 5 9-10" />
-      </svg>
-      Verificada
+    <span
+      title="Verificada"
+      className="inline-flex items-center justify-center shrink-0"
+    >
+      <img
+        src="/assets/aistudio/qualidade_441eb07f.png"
+        alt="Verificada"
+        className="w-[18px] h-[18px] object-contain select-none"
+      />
     </span>
   );
 }
@@ -108,15 +136,15 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="bg-white border border-[#E3E4E8] rounded-[16px] px-5 py-8 text-center flex flex-col items-center">
+    <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl px-5 py-8 text-center flex flex-col items-center">
       {icon && (
-        <div className="w-12 h-12 rounded-[14px] bg-[#F4F5F7] text-[#5F6368] flex items-center justify-center mb-3">
+        <div className="w-12 h-12 rounded-2xl bg-[#FDF2F3] text-[#A62632] flex items-center justify-center mb-3">
           {icon}
         </div>
       )}
-      <p className="text-[15px] font-bold text-[#16181D]">{title}</p>
+      <p className="text-[15px] font-bold text-[#09090B]">{title}</p>
       {description && (
-        <p className="text-[13px] text-[#5F6368] mt-1 max-w-[260px] leading-relaxed">
+        <p className="text-[13px] text-[#52525B] mt-1 max-w-[260px] leading-relaxed">
           {description}
         </p>
       )}
@@ -127,15 +155,15 @@ export function EmptyState({
 
 export function MobileShell({
   children,
-  bgClassName = 'bg-[#FAFAFB]',
+  bgClassName = 'bg-[#F8F8F9]',
 }: {
   children: React.ReactNode;
   bgClassName?: string;
 }) {
   return (
-    <div className="h-dvh w-full bg-[#F0F1F4] sm:py-6 flex items-center justify-center overflow-hidden">
+    <div className="h-dvh w-full bg-[#F8F8F9] sm:py-5 flex items-center justify-center overflow-hidden">
       <div
-        className={`w-full sm:w-[390px] h-full sm:h-[min(844px,calc(100dvh-3rem))] sm:rounded-[28px] sm:border sm:border-[#E3E4E8] ${bgClassName} relative flex flex-col overflow-hidden sm:shadow-[0_12px_40px_rgba(22,24,29,0.08)]`}
+        className={`w-full max-w-[430px] h-full sm:h-[min(880px,calc(100dvh-2.5rem))] sm:rounded-[28px] sm:border sm:border-[#E4E4E7] ${bgClassName} relative flex flex-col overflow-hidden sm:shadow-[0_16px_48px_rgba(9,9,11,0.08)]`}
       >
         {children}
       </div>

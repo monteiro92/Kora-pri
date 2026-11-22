@@ -35,18 +35,19 @@ class KoraErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="h-dvh w-full bg-[#FAFAFB] flex items-center justify-center p-6">
-          <div className="w-full max-w-[360px] bg-white border border-[#E3E4E8] rounded-[16px] p-5 text-center space-y-3">
-            <h1 className="text-[18px] font-extrabold text-[#16181D]">
+        <div className="h-dvh w-full bg-[#F8F8F9] flex items-center justify-center p-6">
+          <div className="w-full max-w-[360px] bg-white border border-[#E4E4E7] rounded-2xl p-5 text-center space-y-3">
+            <h1 className="text-[18px] font-extrabold text-[#09090B]">
               Algo saiu do esperado
             </h1>
-            <p className="text-[13px] text-[#5F6368]">
-              Recarregue os dados locais do Kora para continuar normalmente.
+            <p className="text-[13px] text-[#52525B]">
+              Recarregue os dados locais da ZUNET para continuar normalmente.
             </p>
             <button
               type="button"
               onClick={() => {
                 try {
+                  localStorage.removeItem('zunet_app_state_v1');
                   localStorage.removeItem('kora_balsas_state_v3');
                   localStorage.removeItem('kora_balsas_state_v2');
                 } catch {
@@ -54,7 +55,7 @@ class KoraErrorBoundary extends React.Component<
                 }
                 window.location.href = '/';
               }}
-              className="w-full h-[48px] rounded-[12px] bg-[#C42A44] text-white text-[14px] font-bold"
+              className="w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-white text-[14px] font-bold transition-colors"
             >
               Recarregar aplicativo
             </button>
@@ -67,13 +68,7 @@ class KoraErrorBoundary extends React.Component<
 }
 
 function shouldShowInitialSplash(path: string): boolean {
-  return (
-    path === '/' ||
-    path === '/home' ||
-    path === '/inicio' ||
-    path === '/cliente' ||
-    path === '/splash'
-  );
+  return path === '/splash';
 }
 
 function KoraRouter() {

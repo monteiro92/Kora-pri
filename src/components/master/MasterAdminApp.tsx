@@ -858,7 +858,7 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
                 </div>
                 <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
                   <div className="text-[12px] text-[#5F6368] font-semibold">
-                    Receita Kora (comissões + assinaturas)
+                    Receita ZUNET (comissões + assinaturas)
                   </div>
                   <div className="text-[26px] font-extrabold mt-1 text-[#17692F] tabular-nums">
                     {formatBRL(totalCommissionAndSubs)}
@@ -885,7 +885,7 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
                     <div>Plano</div>
                     <div>Pedidos</div>
                     <div>Faturamento</div>
-                    <div>Comissão Kora</div>
+                    <div>Comissão ZUNET</div>
                   </div>
                   {state.stores.map((st) => {
                     const orders = state.orders.filter(

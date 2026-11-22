@@ -161,7 +161,7 @@ export function StoreRegistration({
     step === 1
       ? 'Você terá um painel para gerenciar pedidos e serviços.'
       : step === 2
-      ? 'Depois do envio, a equipe Kora analisa seu cadastro.'
+      ? 'Depois do envio, a equipe ZUNET analisa seu cadastro.'
       : step === 4
       ? 'Você pode mudar de plano depois, no painel.'
       : null;
@@ -378,25 +378,25 @@ export function StoreRegistration({
               ].map((docItem) => (
                 <div
                   key={docItem.label}
-                  className={`flex items-center justify-between gap-3 bg-white rounded-[14px] px-3.5 py-3 border ${
+                  className={`flex items-center justify-between gap-3 bg-[#FFFFFF] rounded-2xl px-3.5 py-3 border ${
                     docItem.value
-                      ? 'border-[#BFE3CB] bg-[#F7FCF9]'
-                      : 'border-dashed border-[#BFC3CC]'
+                      ? 'border-[#A62632] bg-[#FDF2F3]'
+                      : 'border-dashed border-[#E4E4E7]'
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="text-[14px] font-bold text-[#16181D]">
+                    <div className="text-[14px] font-bold text-[#09090B]">
                       {docItem.label}
                     </div>
-                    <div className="text-[12px] text-[#5F6368] mt-0.5 truncate">
+                    <div className="text-[12px] text-[#52525B] mt-0.5 truncate">
                       {docItem.value ? docItem.value : docItem.sub}
                     </div>
                   </div>
-                  <label className="h-[44px] px-3.5 rounded-[12px] border border-[#D5D8DF] bg-white text-[13px] font-semibold text-[#16181D] flex items-center gap-1.5 cursor-pointer shrink-0">
+                  <label className="h-[44px] px-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[13px] font-semibold text-[#09090B] flex items-center gap-1.5 cursor-pointer shrink-0">
                     {docItem.value ? (
                       <>
-                        <Check size={16} className="text-[#17692F]" />
-                        <span className="text-[#17692F]">Enviado</span>
+                        <Check size={16} className="text-[#A62632]" />
+                        <span className="text-[#A62632]">Enviado</span>
                       </>
                     ) : (
                       <>

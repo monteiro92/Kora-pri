@@ -37,8 +37,7 @@ import {
 } from '../types';
 import { formatNowTime, getInitials, NEXT_ORDER_STATUS } from '../utils/format';
 
-const STORAGE_KEY = 'kora_balsas_state_v3';
-const LEGACY_STORAGE_KEY = 'kora_balsas_state_v2';
+const STORAGE_KEY = 'zunet_app_state_v1';
 
 interface KoraState {
   cities: City[];
@@ -61,7 +60,7 @@ interface KoraState {
 
 const DEFAULT_STATE: KoraState = {
   cities: INITIAL_CITIES,
-  selectedCityId: null,
+  selectedCityId: 'city-balsas-ma',
   guestMode: false,
   users: INITIAL_USERS,
   stores: INITIAL_STORES,
@@ -73,7 +72,7 @@ const DEFAULT_STATE: KoraState = {
   plans: INITIAL_PLANS,
   banner: INITIAL_BANNER,
   tickets: INITIAL_TICKETS,
-  currentUserId: null,
+  currentUserId: 'user-cliente-1',
   cart: [],
   selectedNeighborhood: 'Centro',
 };
@@ -82,36 +81,6 @@ function loadState(): KoraState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      // Carry over user's saved city and session from v2 while loading updated v3 store catalog
-      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
-      if (legacyRaw) {
-        const legacy = JSON.parse(legacyRaw) as Partial<KoraState> | null;
-        if (legacy && typeof legacy === 'object') {
-          const validCityId =
-            typeof legacy.selectedCityId === 'string' &&
-            DEFAULT_STATE.cities.some(
-              (c) => c.id === legacy.selectedCityId && c.available
-            )
-              ? legacy.selectedCityId
-              : null;
-          const validUserId =
-            typeof legacy.currentUserId === 'string' &&
-            DEFAULT_STATE.users.some((u) => u.id === legacy.currentUserId)
-              ? legacy.currentUserId
-              : null;
-          return {
-            ...DEFAULT_STATE,
-            selectedCityId: validCityId,
-            currentUserId: validUserId,
-            guestMode: Boolean(legacy.guestMode),
-            selectedNeighborhood:
-              typeof legacy.selectedNeighborhood === 'string' &&
-              legacy.selectedNeighborhood.trim()
-                ? legacy.selectedNeighborhood
-                : DEFAULT_STATE.selectedNeighborhood,
-          };
-        }
-      }
       return DEFAULT_STATE;
     }
     const parsed = JSON.parse(raw) as Partial<KoraState> | null;
@@ -131,7 +100,7 @@ function loadState(): KoraState {
       typeof parsed.selectedCityId === 'string' &&
       cities.some((c) => c.id === parsed.selectedCityId && c.available)
         ? parsed.selectedCityId
-        : null;
+        : 'city-balsas-ma';
 
     return {
       ...DEFAULT_STATE,
@@ -222,6 +191,14 @@ interface KoraContextValue {
   addClientAddress: (address: Omit<UserAddress, 'id'>) => void;
   removeClientAddress: (addressId: string) => void;
   addToCart: (service: ServiceItem, deviceModelOverride?: string) => void;
+  addQuoteToCart: (input: {
+    storeId: string;
+    serviceName: string;
+    deviceModel: string;
+    price?: number;
+    estimatedTime?: string;
+    warrantyDays?: number;
+  }) => void;
   removeFromCart: (cartItemId: string) => void;
   checkoutCart: (input: {
     deliveryMode: DeliveryMode;
@@ -563,6 +540,31 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({ ...prev, cart: [...prev.cart, item] }));
   };
 
+  const addQuoteToCart = (input: {
+    storeId: string;
+    serviceName: string;
+    deviceModel: string;
+    price?: number;
+    estimatedTime?: string;
+    warrantyDays?: number;
+  }) => {
+    const store = state.stores.find((s) => s.id === input.storeId);
+    const item: CartItem = {
+      id: `cart-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      storeId: input.storeId,
+      serviceId: 'orcamento',
+      serviceName: input.serviceName.trim() || 'Solicitação de orçamento',
+      deviceModel: input.deviceModel.trim() || 'Smartphone',
+      price:
+        typeof input.price === 'number' && !Number.isNaN(input.price) && input.price > 0
+          ? input.price
+          : 0,
+      estimatedTime: input.estimatedTime || store?.etaText || '30–45 min',
+      warrantyDays: input.warrantyDays ?? store?.defaultWarrantyDays ?? 90,
+    };
+    setState((prev) => ({ ...prev, cart: [...prev.cart, item] }));
+  };
+
   const removeFromCart = (cartItemId: string) => {
     setState((prev) => ({
       ...prev,
@@ -589,7 +591,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         clientName: currentUser.name,
         clientPhone: currentUser.phone,
         storeId: item.storeId,
-        storeName: store?.name ?? 'Loja Kora',
+        storeName: store?.name ?? 'Loja ZUNET',
         serviceId: item.serviceId,
         serviceName: item.serviceName,
         deviceModel: item.deviceModel,
@@ -1166,6 +1168,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         addClientAddress,
         removeClientAddress,
         addToCart,
+        addQuoteToCart,
         removeFromCart,
         checkoutCart,
         requestStoreQuote,

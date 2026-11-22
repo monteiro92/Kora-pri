@@ -44,30 +44,30 @@ export const NEXT_ORDER_STATUS: Partial<Record<OrderStatus, { next: OrderStatus;
 export function getOrderStatusStyle(status: OrderStatus): { bg: string; text: string } {
   switch (status) {
     case 'recebido':
-      return { bg: 'bg-[#FFF1D6]', text: 'text-[#8A5300]' };
+      return { bg: 'bg-[#FDF2F3]', text: 'text-[#A62632]' };
     case 'diagnostico':
-      return { bg: 'bg-[#FFF1D6]', text: 'text-[#8A5300]' };
+      return { bg: 'bg-[#F4F4F5]', text: 'text-[#09090B]' };
     case 'em_reparo':
-      return { bg: 'bg-[#E6F0FF]', text: 'text-[#0B4CB3]' };
+      return { bg: 'bg-[#09090B]', text: 'text-[#FFFFFF]' };
     case 'pronto':
-      return { bg: 'bg-[#EAF6EE]', text: 'text-[#17692F]' };
+      return { bg: 'bg-[#A62632]', text: 'text-[#FFFFFF]' };
     case 'entregue':
-      return { bg: 'bg-[#EEF0F3]', text: 'text-[#3C4043]' };
+      return { bg: 'bg-[#F4F4F5]', text: 'text-[#52525B]' };
     case 'cancelado':
-      return { bg: 'bg-[#FDECEF]', text: 'text-[#A8203A]' };
+      return { bg: 'bg-[#FDF2F3]', text: 'text-[#851D27]' };
   }
 }
 
 export function getStoreStatusLabel(status: StoreStatus): { label: string; colorClass: string } {
   switch (status) {
     case 'ativa':
-      return { label: 'Ativa', colorClass: 'text-[#17692F]' };
+      return { label: 'Ativa', colorClass: 'text-[#09090B]' };
     case 'em_analise':
-      return { label: 'Em análise', colorClass: 'text-[#8A5300]' };
+      return { label: 'Em análise', colorClass: 'text-[#A62632]' };
     case 'pausada':
-      return { label: 'Pausada', colorClass: 'text-[#A8203A]' };
+      return { label: 'Pausada', colorClass: 'text-[#851D27]' };
     case 'recusada':
-      return { label: 'Recusada', colorClass: 'text-[#5F6368]' };
+      return { label: 'Recusada', colorClass: 'text-[#52525B]' };
   }
 }
 
@@ -93,7 +93,7 @@ export function formatNowTime(): string {
 
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'KR';
+  if (parts.length === 0) return 'ZN';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }

@@ -148,9 +148,9 @@ export function CitySelectScreen({
 
   return (
     <MobileShell>
-      <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FAFAFB]">
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F8F9]">
         {/* Cabeçalho */}
-        <div className="bg-white px-4 pt-5 pb-4 border-b border-[#ECEDF0] shrink-0">
+        <div className="bg-[#FFFFFF] px-4 pt-5 pb-4 border-b border-[#E4E4E7] shrink-0">
           <div className="flex items-center justify-between h-[44px]">
             <div className="flex items-center gap-1">
               {onBack && (
@@ -158,22 +158,22 @@ export function CitySelectScreen({
                   type="button"
                   onClick={onBack}
                   aria-label="Voltar"
-                  className="w-[44px] h-[44px] -ml-2.5 flex items-center justify-center text-[#16181D]"
+                  className="w-[44px] h-[44px] -ml-2.5 flex items-center justify-center text-[#09090B]"
                 >
                   <ChevronLeft size={22} strokeWidth={2} />
                 </button>
               )}
               <KoraLogo size="sm" />
             </div>
-            <span className="text-[11px] font-semibold text-[#5F6368] bg-[#F4F5F7] px-2.5 py-1 rounded-[8px]">
-              Dados de exemplo
+            <span className="text-[11px] font-semibold text-[#52525B] bg-[#F4F4F5] px-2.5 py-1 rounded-full">
+              zunet.com.br
             </span>
           </div>
 
-          <h1 className="text-[24px] font-extrabold tracking-[-0.6px] text-[#16181D] mt-3 leading-tight">
+          <h1 className="text-[22px] font-extrabold tracking-[-0.5px] text-[#09090B] mt-3 leading-tight">
             Qual é a sua cidade?
           </h1>
-          <p className="text-[14px] text-[#5F6368] mt-1 leading-relaxed">
+          <p className="text-[14px] text-[#52525B] mt-1 leading-relaxed">
             Mostramos as lojas e assistências perto de você.
           </p>
 
@@ -181,19 +181,19 @@ export function CitySelectScreen({
             type="button"
             onClick={handleUseLocation}
             disabled={locating}
-            className="mt-4 w-full h-[48px] px-4 rounded-[14px] border border-[#E3E4E8] bg-white hover:bg-[#FAFAFB] text-[14px] font-bold text-[#16181D] flex items-center justify-center gap-2 transition-colors disabled:opacity-65"
+            className="mt-4 w-full h-[46px] px-4 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F8F8F9] text-[14px] font-bold text-[#09090B] flex items-center justify-center gap-2 transition-colors disabled:opacity-65"
           >
             {locating ? (
               <Loader2
                 size={18}
                 strokeWidth={2}
-                className="text-[var(--brand)] animate-spin"
+                className="text-[#A62632] animate-spin"
               />
             ) : (
               <Crosshair
                 size={18}
                 strokeWidth={2}
-                className="text-[var(--brand)]"
+                className="text-[#A62632]"
               />
             )}
             <span>
@@ -203,10 +203,10 @@ export function CitySelectScreen({
 
           {locationFeedback && (
             <div
-              className={`mt-2.5 rounded-[12px] px-3.5 py-2.5 text-[13px] font-medium border ${
+              className={`mt-2.5 rounded-xl px-3.5 py-2.5 text-[13px] font-medium border ${
                 locationFeedback.type === 'success'
-                  ? 'bg-[#EAF6EE] border-[#BFE3CB] text-[#17692F]'
-                  : 'bg-[#F4F5F7] border-[#E3E4E8] text-[#5F6368]'
+                  ? 'bg-[#FDF2F3] border-[#A62632]/25 text-[#A62632]'
+                  : 'bg-[#F4F4F5] border-[#E4E4E7] text-[#52525B]'
               }`}
             >
               {locationFeedback.text}
@@ -214,22 +214,22 @@ export function CitySelectScreen({
           )}
 
           {/* Campo Buscar cidade */}
-          <div className="flex items-center gap-2.5 h-[48px] mt-3 pl-3.5 pr-1.5 rounded-[14px] bg-[#F4F5F7] border border-[#E3E4E8] focus-within:border-[var(--brand)] focus-within:bg-white transition-colors">
-            <Search size={19} className="text-[#5F6368] shrink-0" />
+          <div className="flex items-center gap-2.5 h-[46px] mt-3 pl-4 pr-1.5 rounded-full bg-[#F4F4F5] border border-transparent focus-within:border-[#A62632] focus-within:bg-[#FFFFFF] transition-colors">
+            <Search size={18} className="text-[#52525B] shrink-0" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar cidade"
               aria-label="Buscar cidade"
-              className="flex-1 min-w-0 bg-transparent border-0 text-[15px] text-[#16181D] placeholder:text-[#5F6368] outline-none"
+              className="flex-1 min-w-0 bg-transparent border-0 text-[14.5px] text-[#09090B] placeholder:text-[#52525B] outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Limpar busca"
-                className="w-[44px] h-[44px] flex items-center justify-center text-[#5F6368] shrink-0"
+                className="w-[44px] h-[44px] flex items-center justify-center text-[#52525B] shrink-0"
               >
                 <X size={18} />
               </button>
@@ -248,7 +248,7 @@ export function CitySelectScreen({
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="w-full h-[44px] rounded-[12px] bg-[#16181D] text-white text-[13px] font-bold"
+                  className="w-full h-[44px] rounded-xl bg-[#09090B] text-[#FFFFFF] text-[13px] font-bold"
                 >
                   Mostrar todas
                 </button>
@@ -267,37 +267,37 @@ export function CitySelectScreen({
                     setPickedCityId(city.id);
                     setLocationFeedback(null);
                   }}
-                  className={`w-full min-h-[64px] px-4 py-3 rounded-[14px] border flex items-center justify-between gap-3 text-left transition-colors ${
+                  className={`w-full min-h-[62px] px-4 py-3 rounded-2xl border flex items-center justify-between gap-3 text-left transition-colors ${
                     !city.available
-                      ? 'bg-white/75 border-[#ECEDF0] opacity-70 cursor-not-allowed'
+                      ? 'bg-[#FFFFFF]/75 border-[#E4E4E7] opacity-65 cursor-not-allowed'
                       : selected
-                      ? 'bg-[var(--brand-soft)] border-[var(--brand)]'
-                      : 'bg-white border-[#E3E4E8] hover:border-[#CFD2D9]'
+                      ? 'bg-[#FDF2F3] border-[#A62632]'
+                      : 'bg-[#FFFFFF] border-[#E4E4E7] hover:border-[#09090B]/30'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0 ${
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                         selected
-                          ? 'bg-[var(--brand)] text-white'
+                          ? 'bg-[#A62632] text-[#FFFFFF]'
                           : city.available
-                          ? 'bg-[#F4F5F7] text-[#16181D]'
-                          : 'bg-[#F4F5F7] text-[#5F6368]'
+                          ? 'bg-[#F4F4F5] text-[#09090B]'
+                          : 'bg-[#F4F4F5] text-[#52525B]'
                       }`}
                     >
                       <MapPin size={18} strokeWidth={2} />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[15px] font-bold text-[#16181D] truncate">
+                      <div className="text-[15px] font-bold text-[#09090B] truncate">
                         {city.name} - {city.uf}
                       </div>
                       <div className="mt-0.5">
                         {city.available ? (
-                          <span className="inline-block text-[12px] font-semibold text-[#17692F]">
+                          <span className="inline-block text-[12px] font-semibold text-[#A62632]">
                             Disponível
                           </span>
                         ) : (
-                          <span className="inline-block text-[12px] font-semibold text-[#5F6368]">
+                          <span className="inline-block text-[12px] font-semibold text-[#52525B]">
                             Em breve
                           </span>
                         )}
@@ -306,11 +306,11 @@ export function CitySelectScreen({
                   </div>
 
                   {city.available && selected ? (
-                    <span className="w-7 h-7 rounded-full bg-[var(--brand)] text-white flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-full bg-[#A62632] text-[#FFFFFF] flex items-center justify-center shrink-0">
                       <Check size={16} strokeWidth={2.5} />
                     </span>
                   ) : !city.available ? (
-                    <span className="px-2.5 py-1 rounded-[8px] bg-[#F4F5F7] text-[#5F6368] text-[11px] font-semibold shrink-0">
+                    <span className="px-2.5 py-1 rounded-full bg-[#F4F4F5] text-[#52525B] text-[11px] font-semibold shrink-0">
                       Em breve
                     </span>
                   ) : null}
@@ -321,12 +321,12 @@ export function CitySelectScreen({
         </div>
 
         {/* Rodapé fixo */}
-        <div className="shrink-0 w-full px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-white border-t border-[#ECEDF0]">
+        <div className="shrink-0 w-full px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-[#FFFFFF] border-t border-[#E4E4E7]">
           <button
             type="button"
             disabled={!pickedCity}
             onClick={handleConfirm}
-            className="w-full h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[16px] font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full h-[50px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Continuar
           </button>

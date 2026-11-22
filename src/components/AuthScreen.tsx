@@ -51,9 +51,9 @@ export function AuthScreen({
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState(
     portalHint === 'mestre'
-      ? 'admin@kora.app'
+      ? 'admin@zunet.com.br'
       : portalHint === 'loja'
-      ? 'lojista@koracentro.com'
+      ? 'lojista@zunet.com.br'
       : ''
   );
   const [password, setPassword] = useState(
@@ -354,7 +354,7 @@ export function AuthScreen({
                 </div>
 
                 {resetSuccess && (
-                  <div className="rounded-[12px] bg-[#EAF6EE] border border-[#BFE3CB] px-3.5 py-3 text-[13px] font-medium text-[#17692F] leading-relaxed">
+                  <div className="rounded-xl bg-[#FDF2F3] border border-[#A62632]/25 px-3.5 py-3 text-[13px] font-medium text-[#A62632] leading-relaxed">
                     {resetSuccess}
                   </div>
                 )}
@@ -719,14 +719,14 @@ export function AuthScreen({
                 </button>
 
                 {showDemoAccounts && (
-                  <div className="px-3 pb-3 space-y-2 border-t border-[#F0F1F4] pt-2.5">
+                  <div className="px-3 pb-3 space-y-2 border-t border-[#E4E4E7] pt-2.5">
                     <button
                       type="button"
-                      onClick={() => quickLogin('cliente@kora.app', '/')}
-                      className={`w-full min-h-[46px] px-3 py-2 rounded-[12px] border flex items-center justify-between gap-2 text-left transition-colors ${
+                      onClick={() => quickLogin('cliente@zunet.com.br', '/')}
+                      className={`w-full min-h-[46px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-colors ${
                         isClientEntry
-                          ? 'border-[#16181D] bg-[#16181D] text-white'
-                          : 'border-[#E3E4E8] bg-[#FAFAFB] text-[#16181D]'
+                          ? 'border-[#09090B] bg-[#09090B] text-[#FFFFFF]'
+                          : 'border-[#E4E4E7] bg-[#F8F8F9] text-[#09090B]'
                       }`}
                     >
                       <div className="min-w-0">
@@ -735,10 +735,10 @@ export function AuthScreen({
                         </div>
                         <div
                           className={`text-[12px] truncate ${
-                            isClientEntry ? 'text-[#C9CCD4]' : 'text-[#5F6368]'
+                            isClientEntry ? 'text-[#FFFFFF]/75' : 'text-[#52525B]'
                           }`}
                         >
-                          cliente@kora.app
+                          cliente@zunet.com.br
                         </div>
                       </div>
                       <ArrowRight size={16} className="shrink-0" />
@@ -746,23 +746,23 @@ export function AuthScreen({
 
                     <button
                       type="button"
-                      onClick={() => quickLogin('lojista@koracentro.com', '/loja')}
-                      className={`w-full min-h-[46px] px-3 py-2 rounded-[12px] border flex items-center justify-between gap-2 text-left transition-colors ${
+                      onClick={() => quickLogin('lojista@zunet.com.br', '/loja')}
+                      className={`w-full min-h-[46px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-colors ${
                         isLojaPortal
-                          ? 'border-[#16181D] bg-[#16181D] text-white'
-                          : 'border-[#E3E4E8] bg-[#FAFAFB] text-[#16181D]'
+                          ? 'border-[#09090B] bg-[#09090B] text-[#FFFFFF]'
+                          : 'border-[#E4E4E7] bg-[#F8F8F9] text-[#09090B]'
                       }`}
                     >
                       <div className="min-w-0">
                         <div className="text-[13px] font-bold truncate">
-                          Lojista · KORA Centro (/loja)
+                          Lojista · ZUNET Centro (/loja)
                         </div>
                         <div
                           className={`text-[12px] truncate ${
-                            isLojaPortal ? 'text-[#C9CCD4]' : 'text-[#5F6368]'
+                            isLojaPortal ? 'text-[#FFFFFF]/75' : 'text-[#52525B]'
                           }`}
                         >
-                          lojista@koracentro.com
+                          lojista@zunet.com.br
                         </div>
                       </div>
                       <ArrowRight size={16} className="shrink-0" />
@@ -770,18 +770,18 @@ export function AuthScreen({
 
                     <button
                       type="button"
-                      onClick={() => quickLogin('admin@kora.app', '/mestre')}
-                      className={`w-full min-h-[46px] px-3 py-2 rounded-[12px] border flex items-center justify-between gap-2 text-left transition-colors ${
+                      onClick={() => quickLogin('admin@zunet.com.br', '/mestre')}
+                      className={`w-full min-h-[46px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-colors ${
                         isMestrePortal
-                          ? 'border-[#16181D] bg-[#16181D] text-white'
-                          : 'border-[#E3E4E8] bg-[#FAFAFB] text-[#16181D]'
+                          ? 'border-[#09090B] bg-[#09090B] text-[#FFFFFF]'
+                          : 'border-[#E4E4E7] bg-[#F8F8F9] text-[#09090B]'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <Shield
                           size={16}
                           className={
-                            isMestrePortal ? 'text-[#FF6B81]' : 'text-[var(--brand)]'
+                            isMestrePortal ? 'text-[#FDF2F3]' : 'text-[#A62632]'
                           }
                         />
                         <div className="min-w-0">
@@ -790,10 +790,10 @@ export function AuthScreen({
                           </div>
                           <div
                             className={`text-[12px] truncate ${
-                              isMestrePortal ? 'text-[#C9CCD4]' : 'text-[#5F6368]'
+                              isMestrePortal ? 'text-[#FFFFFF]/75' : 'text-[#52525B]'
                             }`}
                           >
-                            admin@kora.app
+                            admin@zunet.com.br
                           </div>
                         </div>
                       </div>
@@ -806,18 +806,18 @@ export function AuthScreen({
           )}
         </div>
 
-        {/* Rodapé fixo: Tem uma loja? Quero vender no Kora */}
-        <div className="shrink-0 w-full px-4 py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-white border-t border-[#ECEDF0] flex items-center justify-center">
+        {/* Rodapé fixo: Tem uma loja? Quero vender na ZUNET */}
+        <div className="shrink-0 w-full px-4 py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#FFFFFF] border-t border-[#E4E4E7] flex items-center justify-center">
           <button
             type="button"
             onClick={onStartStoreRegistration}
-            className="min-h-[44px] px-3 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#5F6368] hover:text-[#16181D]"
+            className="min-h-[44px] px-3 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#52525B] hover:text-[#09090B]"
           >
-            <StoreIcon size={16} className="text-[var(--brand)] shrink-0" />
+            <StoreIcon size={16} className="text-[#A62632] shrink-0" />
             <span>
               Tem uma loja?{' '}
-              <strong className="text-[var(--brand)] font-bold">
-                Quero vender no Kora
+              <strong className="text-[#A62632] font-bold">
+                Quero vender na ZUNET
               </strong>
             </span>
           </button>

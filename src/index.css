@@ -1,20 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --brand: #E63946;
-  --brand-hover: #CF2B38;
-  --brand-soft: #FFF2F3;
-  --bg-app: #F7F8FA;
-  --bg-admin: #F4F5F7;
-  --text-primary: #16181D;
-  --text-secondary: #5F6368;
-  --border-card: #E6E8EE;
-  --border-subtle: #ECEDF0;
-  --success: #15803D;
-  --success-bg: #E8F8EE;
-  --success-border: #BFE6CE;
-  --amber: #8A5300;
-  --amber-bg: #FFF1D6;
+  --brand: #A62632;
+  --brand-hover: #851D27;
+  --brand-soft: #FDF2F3;
+  --bg-surface: #FFFFFF;
+  --bg-app: #F8F8F9;
+  --bg-input: #F4F4F5;
+  --text-primary: #09090B;
+  --text-secondary: #52525B;
+  --border-card: #E4E4E7;
+  --border-subtle: #E4E4E7;
 }
 
 @layer base {
@@ -27,10 +23,11 @@
   }
 
   body {
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: var(--bg-app);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   button,
@@ -61,18 +58,17 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Placa de Avaliação KORA */
+/* Placa de Avaliação Zunet */
 .kora-plaque-border {
-  background-color: #0b0b0c;
+  background-color: #09090B;
   border: 3px solid transparent;
   background-image:
-    linear-gradient(#0b0b0c, #0b0b0c),
+    linear-gradient(#09090B, #09090B),
     conic-gradient(
       from 315deg,
-      #e11d48 0deg 95deg,
-      #f8fafc 95deg 185deg,
-      #facc15 185deg 265deg,
-      #e11d48 265deg 360deg
+      #A62632 0deg 120deg,
+      #FFFFFF 120deg 210deg,
+      #A62632 210deg 360deg
     );
   background-origin: border-box;
   background-clip: padding-box, border-box;
@@ -81,16 +77,14 @@
 .kora-qr-frame {
   background: conic-gradient(
     from 315deg,
-    #e11d48 0deg 90deg,
-    #22c55e 90deg 180deg,
-    #facc15 180deg 270deg,
-    #3b82f6 270deg 360deg
+    #A62632 0deg 180deg,
+    #09090B 180deg 360deg
   );
 }
 
 @media print {
   body {
-    background: #ffffff !important;
+    background: #FFFFFF !important;
   }
   body * {
     visibility: hidden;
@@ -110,4 +104,3 @@
     page-break-inside: avoid;
   }
 }
-

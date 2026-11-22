@@ -47,8 +47,8 @@ export function ReviewPlaqueGenerator({
   const [logoFit, setLogoFit] = useState<LogoFit>('cover');
   const [logoBg, setLogoBg] = useState<LogoBg>('escuro');
 
-  const [sigla, setSigla] = useState(store.initials.slice(0, 3) || 'k');
-  const [storeName, setStoreName] = useState(store.name.slice(0, 24) || 'KORA');
+  const [sigla, setSigla] = useState(store.initials.slice(0, 3) || 'Z');
+  const [storeName, setStoreName] = useState(store.name.slice(0, 24) || 'ZUNET');
   const [rating, setRating] = useState(
     store.rating ? store.rating.toFixed(1) : '4.9'
   );
@@ -129,8 +129,8 @@ export function ReviewPlaqueGenerator({
     debouncedUrl
   )}`;
 
-  const displayName = storeName.trim() || 'KORA';
-  const displaySigla = sigla.trim() || 'k';
+  const displayName = storeName.trim() || 'ZUNET';
+  const displaySigla = sigla.trim() || 'Z';
   const displayRating = rating.trim() || '4.9';
   const displayCity = city.trim() || 'Balsas - MA';
   const displayHeadline = headline.trim() || 'AVALIE NOSSO SERVIÇO NO';
@@ -317,9 +317,9 @@ export function ReviewPlaqueGenerator({
       ctx.font = `700 ${11.5 * scale}px Inter, sans-serif`;
       ctx.fillText(displayCity, W / 2, 500 * ratioY * scale);
 
-      // 10. Assinatura kora. no canto inferior direito
+      // 10. Assinatura ZUNET. no canto inferior direito
       ctx.textAlign = 'right';
-      ctx.font = `900 ${16 * scale}px Inter, sans-serif`;
+      ctx.font = `900 ${15 * scale}px Inter, sans-serif`;
       const rightMargin = W - 26 * scale;
       const bottomY = 500 * ratioY * scale;
 
@@ -328,11 +328,11 @@ export function ReviewPlaqueGenerator({
       const wPonto = ctx.measureText('.').width;
 
       ctx.fillStyle = '#ffffff';
-      ctx.fillText('ra', rightMargin - wPonto, bottomY);
-      const wRa = ctx.measureText('ra').width;
+      ctx.fillText('NET', rightMargin - wPonto, bottomY);
+      const wNet = ctx.measureText('NET').width;
 
       ctx.fillStyle = '#e11d48';
-      ctx.fillText('ko', rightMargin - wPonto - wRa, bottomY);
+      ctx.fillText('ZU', rightMargin - wPonto - wNet, bottomY);
 
       const linkDownload = document.createElement('a');
       const fileSlug = displayName.toLowerCase().replace(/\s+/g, '-');
@@ -382,7 +382,7 @@ export function ReviewPlaqueGenerator({
           </div>
         )}
 
-        {/* Pré-visualização em tempo real da Placa KORA */}
+        {/* Pré-visualização em tempo real da Placa ZUNET */}
         <div className="flex flex-col items-center">
           <div className="text-[12px] font-semibold text-[#5F6368] mb-2">
             Pré-visualização em tempo real
@@ -461,7 +461,7 @@ export function ReviewPlaqueGenerator({
                       ref={qrImgRef}
                       crossOrigin="anonymous"
                       src={qrSrc}
-                      alt="QR Code Avaliação Kora"
+                      alt="QR Code Avaliação ZUNET"
                       className="w-[136px] h-[136px] object-contain block"
                     />
                   </div>
@@ -479,11 +479,11 @@ export function ReviewPlaqueGenerator({
                   {displayCity}
                 </p>
                 <div
-                  className="absolute right-0.5 bottom-0 text-[15px] font-black tracking-[-0.6px] leading-none select-none"
-                  aria-label="kora."
+                  className="absolute right-0.5 bottom-0 text-[14px] font-black tracking-[-0.5px] leading-none select-none"
+                  aria-label="ZUNET."
                 >
-                  <span className="text-[#e11d48]">ko</span>
-                  <span className="text-white">ra</span>
+                  <span className="text-[#e11d48]">ZU</span>
+                  <span className="text-white">NET</span>
                   <span className="text-[#e11d48]">.</span>
                 </div>
               </div>
