@@ -24,6 +24,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { getProductsForStore } from '../../data/seedData';
 import { useKora } from '../../context/KoraContext';
 import { DeliveryMode, ServiceCategory, Store } from '../../types';
 import {
@@ -52,8 +53,10 @@ import {
 
 type ClientTab = 'inicio' | 'busca' | 'sacola' | 'perfil';
 type HomeFilter = 'todos' | 'proximos' | 'avaliados' | 'menor_preco' | 'entrega_gratis';
+type HomeCategory = ServiceCategory | 'Loja';
 
-const CATEGORIES: { id: ServiceCategory; label: string; icon: React.ReactNode }[] = [
+const CATEGORIES: { id: HomeCategory; label: string; icon: React.ReactNode }[] = [
+  { id: 'Loja', label: 'Loja', icon: <StoreIcon size={21} strokeWidth={1.75} /> },
   { id: 'Tela', label: 'Tela', icon: <MonitorSmartphone size={21} strokeWidth={1.75} /> },
   { id: 'Bateria', label: 'Bateria', icon: <BatteryCharging size={21} strokeWidth={1.75} /> },
   { id: 'Reparos', label: 'Reparos', icon: <Wrench size={21} strokeWidth={1.75} /> },
@@ -97,7 +100,7 @@ export function ClientApp({
 
   // Filtros Início / Busca
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<ServiceCategory | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<HomeCategory | null>(null);
   const [homeFilter, setHomeFilter] = useState<HomeFilter>('todos');
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [riachaoPopupOpen, setRiachaoPopupOpen] = useState(false);
@@ -186,8 +189,11 @@ export function ClientApp({
       const storeServices = state.services.filter(
         (s) => s.storeId === store.id && s.active
       );
+      const storeProducts = getProductsForStore(store.id);
 
-      if (selectedCategory) {
+      if (selectedCategory === 'Loja') {
+        if (storeProducts.length === 0) return false;
+      } else if (selectedCategory) {
         const hasCat = storeServices.some((s) => s.category === selectedCategory);
         if (!hasCat) return false;
       }
@@ -207,7 +213,13 @@ export function ClientApp({
             s.deviceModel.toLowerCase().includes(q) ||
             s.category.toLowerCase().includes(q)
         );
-        if (!matchStore && !matchSrv) return false;
+        const matchProd = storeProducts.some(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q) ||
+            p.specs.toLowerCase().includes(q)
+        );
+        if (!matchStore && !matchSrv && !matchProd) return false;
       }
 
       return true;
@@ -233,7 +245,9 @@ export function ClientApp({
     const activeStoreIds = new Set(activeStores.map((s) => s.id));
     return state.services.filter((srv) => {
       if (!srv.active || !activeStoreIds.has(srv.storeId)) return false;
-      if (selectedCategory && srv.category !== selectedCategory) return false;
+      if (selectedCategory && selectedCategory !== 'Loja' && srv.category !== selectedCategory) {
+        return false;
+      }
       if (!q) return true;
       return (
         srv.name.toLowerCase().includes(q) ||
@@ -435,6 +449,7 @@ export function ClientApp({
       <MobileShell>
         <StoreDetailScreen
           store={openStore}
+          initialTab={selectedCategory === 'Loja' ? 'loja' : 'servicos'}
           onBack={() => setOpenStoreId(null)}
           onGoToBag={() => {
             setOpenStoreId(null);

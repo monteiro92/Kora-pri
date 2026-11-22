@@ -47,17 +47,19 @@ import { EmptyState, StoreAvatar, VerifiedBadge } from '../BrandUI';
 
 export function StoreDetailScreen({
   store,
+  initialTab = 'servicos',
   onBack,
   onGoToBag,
   onRequireAuth,
 }: {
   store: Store;
+  initialTab?: 'servicos' | 'loja';
   onBack: () => void;
   onGoToBag: () => void;
   onRequireAuth?: (reason: string) => void;
 }) {
   const { state, currentUser, toggleFavoriteStore, addToCart, addProductToCart } = useKora();
-  const [activeTab, setActiveTab] = useState<'servicos' | 'loja'>('servicos');
+  const [activeTab, setActiveTab] = useState<'servicos' | 'loja'>(initialTab);
   const [productCategory, setProductCategory] = useState<StoreProductCategory | 'Todos'>('Todos');
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
   const [deviceInput, setDeviceInput] = useState('');
