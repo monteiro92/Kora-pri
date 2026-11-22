@@ -33,7 +33,6 @@ import {
 } from '../../utils/format';
 import {
   EmptyState,
-  KoraLogo,
   MobileShell,
   StoreAvatar,
   VerifiedBadge,
@@ -514,7 +513,11 @@ export function ClientApp({
                 aria-label="Início Kora"
                 className="min-h-[44px] flex items-center shrink-0"
               >
-                <KoraLogo size="lg" allBrand />
+                <img
+                  src="/assets/aistudio/logo-red_503d6ebf.svg"
+                  alt="Kora"
+                  className="h-[34px] w-auto object-contain select-none"
+                />
               </button>
               <div className="flex items-center gap-2 shrink-0">
                 <button
