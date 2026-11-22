@@ -21,7 +21,6 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { BALSAS_NEIGHBORHOODS } from '../../data/seedData';
 import { useKora } from '../../context/KoraContext';
 import { DeliveryMode, ServiceCategory, Store } from '../../types';
 import {
@@ -77,7 +76,6 @@ export function ClientApp({
     selectCity,
     logout,
     exitGuestMode,
-    setSelectedNeighborhood,
     toggleFavoriteStore,
     addQuoteToCart,
     removeFromCart,
@@ -261,120 +259,115 @@ export function ClientApp({
             setOpenStoreId(store.id);
           }
         }}
-        className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-4 transition-all hover:border-[#09090B]/25 active:scale-[0.995] cursor-pointer"
+        className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-3 shadow-sm flex flex-col justify-between transition-all hover:border-[#09090B]/25 active:scale-[0.99] cursor-pointer"
       >
-        <div className="flex gap-3">
-          <div className="shrink-0 pt-0.5">
-            <StoreAvatar store={store} size="lg" />
+        <div>
+          <div className="flex items-start justify-between gap-2">
+            <StoreAvatar store={store} size="md" />
+            <button
+              type="button"
+              aria-label="Favoritar"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!currentUser) {
+                  requestAuth('favoritar lojas');
+                  return;
+                }
+                toggleFavoriteStore(store.id);
+              }}
+              className="w-8 h-8 -mt-1 -mr-1 flex items-center justify-center shrink-0 rounded-full hover:bg-[#FDF2F3] transition-colors"
+            >
+              <Heart
+                size={17}
+                strokeWidth={1.85}
+                className={isFav ? 'text-[#A62632]' : 'text-[#52525B]'}
+                fill={isFav ? '#A62632' : 'none'}
+              />
+            </button>
           </div>
 
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-1">
-              <div className="flex items-center gap-1.5 flex-wrap text-left min-w-0">
-                <span className="text-[16px] font-bold text-[#09090B] tracking-[-0.25px] truncate">
-                  {store.name}
-                </span>
-                {store.verified && <VerifiedBadge />}
-                {isNewStore && (
-                  <span className="inline-flex items-center h-[22px] px-2 rounded-full bg-[#09090B] text-[#FFFFFF] text-[11px] font-bold shrink-0 whitespace-nowrap">
-                    Novo
-                  </span>
-                )}
-              </div>
-              <button
-                type="button"
-                aria-label="Favoritar"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!currentUser) {
-                    requestAuth('favoritar lojas');
-                    return;
-                  }
-                  toggleFavoriteStore(store.id);
-                }}
-                className="w-[44px] h-[44px] -mt-2.5 -mr-2.5 -mb-2.5 flex items-center justify-center shrink-0 rounded-full hover:bg-[#FDF2F3] transition-colors"
-              >
-                <Heart
-                  size={19}
-                  strokeWidth={1.85}
-                  className={isFav ? 'text-[#A62632]' : 'text-[#52525B]'}
-                  fill={isFav ? '#A62632' : 'none'}
+          <div className="mt-2.5 flex items-center gap-1 min-w-0">
+            <span className="text-[14px] font-bold text-[#09090B] tracking-[-0.2px] leading-tight truncate">
+              {store.name}
+            </span>
+            {store.verified && <VerifiedBadge />}
+            {isNewStore && (
+              <span className="inline-flex items-center h-[18px] px-1.5 rounded-full bg-[#09090B] text-[#FFFFFF] text-[10px] font-bold shrink-0 whitespace-nowrap">
+                Novo
+              </span>
+            )}
+          </div>
+
+          <p className="text-[11.5px] text-[#52525B] mt-0.5 truncate">
+            {store.categoryLabel}
+          </p>
+
+          <div className="text-[11.5px] text-[#52525B] mt-1.5 flex items-center gap-1 tabular-nums truncate">
+            {store.rating !== null ? (
+              <>
+                <Star
+                  size={12}
+                  strokeWidth={2}
+                  className="text-[#A62632] shrink-0"
+                  fill="#A62632"
                 />
-              </button>
-            </div>
-
-            <div className="w-full text-left">
-              <div className="text-[12.5px] text-[#52525B] mt-0.5 flex items-center gap-1 truncate">
-                {store.rating !== null ? (
-                  <>
-                    <Star
-                      size={13}
-                      strokeWidth={2}
-                      className="text-[#A62632] shrink-0"
-                      fill="#A62632"
-                    />
-                    <span className="text-[#09090B] font-bold tabular-nums">
-                      {store.rating.toFixed(1).replace('.', ',')}
-                    </span>
-                    <span className="tabular-nums">
-                      ({store.reviewCount})
-                    </span>
-                    <span>·</span>
-                    <span className="truncate">{store.categoryLabel}</span>
-                  </>
-                ) : (
-                  <span className="truncate">{store.categoryLabel}</span>
-                )}
-              </div>
-
-              <div className="text-[12.5px] text-[#52525B] mt-1 tabular-nums truncate">
-                {store.distanceKm.toFixed(1).replace('.', ',')} km · {store.etaText}
-                {store.freeDelivery ? (
-                  <>
-                    {' '}
-                    ·{' '}
-                    <span className="text-[#A62632] font-semibold">
-                      Entrega grátis
-                    </span>
-                  </>
-                ) : (
-                  <> · Retirada na loja</>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 mt-2.5 text-[12px] font-semibold flex-wrap">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#FDF2F3] text-[#A62632] whitespace-nowrap">
-                  {warrantyDays} dias de garantia
+                <span className="text-[#09090B] font-bold">
+                  {store.rating.toFixed(1).replace('.', ',')}
                 </span>
-                {summary.minPrice !== null ? (
-                  <span className="text-[#09090B] font-bold tabular-nums whitespace-nowrap">
-                    a partir de {formatBRL(summary.minPrice)}
-                  </span>
-                ) : (
-                  <span className="text-[#52525B] font-semibold whitespace-nowrap">
-                    Sob orçamento
-                  </span>
-                )}
-              </div>
-            </div>
+                <span>({store.reviewCount})</span>
+                <span>·</span>
+                <span>{store.distanceKm.toFixed(1).replace('.', ',')} km</span>
+              </>
+            ) : (
+              <span>
+                {store.distanceKm.toFixed(1).replace('.', ',')} km · {store.etaText}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-1 mt-2">
+            {store.freeDelivery ? (
+              <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-[#FDF2F3] text-[#A62632] whitespace-nowrap">
+                Entrega grátis
+              </span>
+            ) : (
+              <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F5] text-[#52525B] whitespace-nowrap">
+                Retirada
+              </span>
+            )}
+            <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4F4F5] text-[#09090B] whitespace-nowrap">
+              {warrantyDays}d garantia
+            </span>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setQuoteStore(store);
-            setQuoteServiceId(null);
-            setQuoteDevice('');
-            setQuoteIssue('');
-            setQuoteBudget('');
-            setQuoteDeliveryMode(store.freeDelivery ? 'entrega' : 'retirada');
-          }}
-          className="w-full h-[44px] mt-3.5 rounded-xl bg-[#A62632] hover:bg-[#851D27] active:scale-[0.985] text-[#FFFFFF] text-[14px] font-bold tracking-[-0.1px] transition-all flex items-center justify-center"
-        >
-          Pedir orçamento
-        </button>
+        <div className="mt-3 pt-2.5 border-t border-[#F4F4F5] flex flex-col gap-2">
+          {summary.minPrice !== null ? (
+            <span className="text-[12.5px] font-extrabold text-[#09090B] tabular-nums truncate">
+              a partir de {formatBRL(summary.minPrice)}
+            </span>
+          ) : (
+            <span className="text-[12.5px] font-semibold text-[#52525B] truncate">
+              Sob orçamento
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setQuoteStore(store);
+              setQuoteServiceId(null);
+              setQuoteDevice('');
+              setQuoteIssue('');
+              setQuoteBudget('');
+              setQuoteDeliveryMode(store.freeDelivery ? 'entrega' : 'retirada');
+            }}
+            className="w-full py-2 rounded-xl bg-[#A62632] hover:bg-[#851D27] active:scale-[0.985] text-[#FFFFFF] text-xs font-semibold transition-all flex items-center justify-center"
+          >
+            Pedir orçamento
+          </button>
+        </div>
       </article>
     );
   };
@@ -683,7 +676,7 @@ export function ClientApp({
               )}
             </div>
 
-            <div className="px-4 space-y-3">
+            <div className="px-4">
               {filteredStores.length === 0 ? (
                 <EmptyState
                   icon={<StoreIcon size={22} />}
@@ -704,7 +697,9 @@ export function ClientApp({
                   }
                 />
               ) : (
-                filteredStores.map(renderStoreCard)
+                <div className="grid grid-cols-2 gap-3">
+                  {filteredStores.map(renderStoreCard)}
+                </div>
               )}
             </div>
           </main>
@@ -820,7 +815,9 @@ export function ClientApp({
                 <div className="text-[14px] font-bold text-[#09090B] mb-2.5">
                   Lojas ({filteredStores.length})
                 </div>
-                <div className="space-y-3">{filteredStores.map(renderStoreCard)}</div>
+                <div className="grid grid-cols-2 gap-3">
+                  {filteredStores.map(renderStoreCard)}
+                </div>
               </div>
             )}
           </div>
@@ -1437,35 +1434,6 @@ export function ClientApp({
                     </button>
                   );
                 })}
-              </div>
-
-              {/* Bairros de Balsas */}
-              <div className="space-y-1.5">
-                <div className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#52525B]">
-                  Bairro em {selectedCity?.name ?? 'Balsas'}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {BALSAS_NEIGHBORHOODS.map((b) => {
-                    const active = state.selectedNeighborhood === b;
-                    return (
-                      <button
-                        key={b}
-                        type="button"
-                        onClick={() => {
-                          setSelectedNeighborhood(b);
-                          setCityPickerOpen(false);
-                        }}
-                        className={`h-[38px] px-3.5 rounded-full text-[13px] font-semibold transition-colors ${
-                          active
-                            ? 'bg-[#A62632] text-[#FFFFFF]'
-                            : 'bg-[#F4F4F5] text-[#09090B] hover:bg-[#E4E4E7]'
-                        }`}
-                      >
-                        {b}
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
 
               {onOpenCitySelect && (

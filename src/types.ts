@@ -74,6 +74,7 @@ export interface Store {
   ownerName: string;
   name: string;
   initials: string;
+  logoUrl?: string;
   accentInitial?: boolean;
   darkLogo?: boolean;
   document: string; // CNPJ ou CPF
@@ -108,6 +109,20 @@ export interface ServiceItem {
   estimatedTime: string;
   warrantyDays: number;
   active: boolean;
+}
+
+export type StoreProductCategory = 'Celular' | 'Fone' | 'Carregador' | 'Acessório';
+
+export interface StoreProduct {
+  id: string;
+  storeId: string;
+  name: string;
+  category: StoreProductCategory;
+  specs: string;
+  condition: 'Novo' | 'Lacrado' | 'Seminovo';
+  price: number;
+  warrantyLabel: string;
+  inStock: boolean;
 }
 
 export interface OrderStatusEvent {

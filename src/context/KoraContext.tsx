@@ -225,6 +225,7 @@ interface KoraContextValue {
   markNotificationRead: (notificationId: string) => void;
   markAllNotificationsRead: () => void;
   toggleStoreOpen: (storeId: string) => void;
+  updateStoreLogo: (storeId: string, logoUrl?: string) => void;
   upgradeStorePlan: (storeId: string, plan: PlanId) => void;
   addService: (storeId: string, input: CreateServiceInput) => void;
   updateService: (serviceId: string, patch: Partial<ServiceItem>) => void;
@@ -232,6 +233,7 @@ interface KoraContextValue {
   toggleServiceActive: (serviceId: string) => void;
   masterUpdateStoreStatus: (storeId: string, status: StoreStatus) => void;
   masterToggleStoreVerified: (storeId: string) => void;
+  masterUpdateStoreCity: (storeId: string, city: string) => void;
   masterCreateStore: (input: {
     storeName: string;
     ownerName: string;
@@ -240,9 +242,18 @@ interface KoraContextValue {
     whatsapp: string;
     address: string;
     neighborhood: string;
+    city?: string;
     plan: PlanId;
     categoryLabel: string;
+    logoUrl?: string;
   }) => { ok: boolean; error?: string };
+  masterAddCity: (input: {
+    name: string;
+    uf: string;
+    available?: boolean;
+  }) => { ok: boolean; error?: string };
+  masterToggleCityAvailable: (cityId: string) => { ok: boolean; error?: string };
+  masterDeleteCity: (cityId: string) => { ok: boolean; error?: string };
   masterUpdatePlan: (planId: PlanId, patch: Partial<PlanConfig>) => void;
   masterUpdateInvoiceStatus: (invoiceId: string, status: Invoice['status']) => void;
   masterCreateInvoice: (storeId: string, dueDate: string) => void;
@@ -998,6 +1009,15 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const updateStoreLogo = (storeId: string, logoUrl?: string) => {
+    setState((prev) => ({
+      ...prev,
+      stores: prev.stores.map((s) =>
+        s.id === storeId ? { ...s, logoUrl: logoUrl || undefined } : s
+      ),
+    }));
+  };
+
   const masterToggleStoreVerified = (storeId: string) => {
     setState((prev) => ({
       ...prev,
@@ -1005,6 +1025,97 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         s.id === storeId ? { ...s, verified: !s.verified } : s
       ),
     }));
+  };
+
+  const masterUpdateStoreCity = (storeId: string, city: string) => {
+    setState((prev) => ({
+      ...prev,
+      stores: prev.stores.map((s) =>
+        s.id === storeId ? { ...s, city } : s
+      ),
+    }));
+  };
+
+  const masterAddCity = (input: {
+    name: string;
+    uf: string;
+    available?: boolean;
+  }) => {
+    const cleanName = input.name.trim();
+    const cleanUf = input.uf.trim().toUpperCase().slice(0, 2);
+    if (!cleanName || cleanUf.length !== 2) {
+      return { ok: false, error: 'Informe o nome da cidade e a UF (2 letras).' };
+    }
+    const normalize = (v: string) =>
+      v
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    const exists = state.cities.some(
+      (c) => normalize(c.name) === normalize(cleanName) && c.uf.toUpperCase() === cleanUf
+    );
+    if (exists) {
+      return { ok: false, error: `${cleanName} - ${cleanUf} já está cadastrada.` };
+    }
+    const slug = normalize(cleanName).replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const newCity: City = {
+      id: `city-${slug || Date.now()}-${cleanUf.toLowerCase()}-${Date.now().toString().slice(-4)}`,
+      name: cleanName,
+      uf: cleanUf,
+      available: input.available ?? true,
+      lat: -7.5325,
+      lng: -46.0356,
+    };
+    setState((prev) => ({
+      ...prev,
+      cities: [newCity, ...prev.cities],
+    }));
+    return { ok: true };
+  };
+
+  const masterToggleCityAvailable = (cityId: string) => {
+    const target = state.cities.find((c) => c.id === cityId);
+    if (!target) return { ok: false, error: 'Cidade não encontrada.' };
+    if (target.available) {
+      const remainingActive = state.cities.filter((c) => c.available && c.id !== cityId);
+      if (remainingActive.length === 0) {
+        return { ok: false, error: 'Mantenha pelo menos uma cidade ativa no aplicativo.' };
+      }
+      setState((prev) => ({
+        ...prev,
+        cities: prev.cities.map((c) =>
+          c.id === cityId ? { ...c, available: false } : c
+        ),
+        selectedCityId:
+          prev.selectedCityId === cityId ? remainingActive[0].id : prev.selectedCityId,
+      }));
+      return { ok: true };
+    }
+    setState((prev) => ({
+      ...prev,
+      cities: prev.cities.map((c) =>
+        c.id === cityId ? { ...c, available: true } : c
+      ),
+    }));
+    return { ok: true };
+  };
+
+  const masterDeleteCity = (cityId: string) => {
+    const target = state.cities.find((c) => c.id === cityId);
+    if (!target) return { ok: false, error: 'Cidade não encontrada.' };
+    const remainingActive = state.cities.filter((c) => c.available && c.id !== cityId);
+    if (target.available && remainingActive.length === 0) {
+      return { ok: false, error: 'Não é possível remover a única cidade ativa.' };
+    }
+    setState((prev) => ({
+      ...prev,
+      cities: prev.cities.filter((c) => c.id !== cityId),
+      selectedCityId:
+        prev.selectedCityId === cityId
+          ? remainingActive[0]?.id ?? null
+          : prev.selectedCityId,
+    }));
+    return { ok: true };
   };
 
   const masterCreateStore = (input: {
@@ -1015,8 +1126,10 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     whatsapp: string;
     address: string;
     neighborhood: string;
+    city?: string;
     plan: PlanId;
     categoryLabel: string;
+    logoUrl?: string;
   }) => {
     const normalized = input.email.trim().toLowerCase();
     if (state.users.some((u) => u.email.toLowerCase() === normalized)) {
@@ -1043,12 +1156,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       ownerName: input.ownerName.trim(),
       name: input.storeName.trim(),
       initials: getInitials(input.storeName),
+      logoUrl: input.logoUrl || undefined,
       darkLogo: false,
       document: input.document.trim(),
       whatsapp: input.whatsapp.replace(/\D/g, ''),
       address: `${input.address.trim()} — ${input.neighborhood}`,
       neighborhood: input.neighborhood,
-      city: 'Balsas - MA',
+      city: input.city?.trim() || 'Balsas - MA',
       categoryLabel: input.categoryLabel.trim() || 'Smartphones e Assistência',
       offerings: ['Reparos', 'Smartphones'],
       status: 'ativa',
@@ -1179,6 +1293,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         markNotificationRead,
         markAllNotificationsRead,
         toggleStoreOpen,
+        updateStoreLogo,
         upgradeStorePlan,
         addService,
         updateService,
@@ -1186,7 +1301,11 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         toggleServiceActive,
         masterUpdateStoreStatus,
         masterToggleStoreVerified,
+        masterUpdateStoreCity,
         masterCreateStore,
+        masterAddCity,
+        masterToggleCityAvailable,
+        masterDeleteCity,
         masterUpdatePlan,
         masterUpdateInvoiceStatus,
         masterCreateInvoice,

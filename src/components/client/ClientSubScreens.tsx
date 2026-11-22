@@ -5,18 +5,30 @@ import {
   ChevronLeft,
   Clock,
   CreditCard,
+  Headphones,
   Heart,
   HelpCircle,
   MapPin,
+  MessageCircle,
+  Package,
   Plus,
   ShieldCheck,
   ShoppingBag,
+  Smartphone,
   Star,
   Trash2,
+  Zap,
 } from 'lucide-react';
-import { BALSAS_NEIGHBORHOODS } from '../../data/seedData';
+import { BALSAS_NEIGHBORHOODS, getProductsForStore } from '../../data/seedData';
 import { useKora } from '../../context/KoraContext';
-import { Order, OrderStatus, ReviewAspect, ServiceItem, Store } from '../../types';
+import {
+  Order,
+  OrderStatus,
+  ReviewAspect,
+  ServiceItem,
+  Store,
+  StoreProductCategory,
+} from '../../types';
 import {
   buildWhatsAppUrl,
   formatBRL,
@@ -42,6 +54,8 @@ export function StoreDetailScreen({
   onRequireAuth?: (reason: string) => void;
 }) {
   const { state, currentUser, toggleFavoriteStore, addToCart } = useKora();
+  const [activeTab, setActiveTab] = useState<'servicos' | 'loja'>('servicos');
+  const [productCategory, setProductCategory] = useState<StoreProductCategory | 'Todos'>('Todos');
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
   const [deviceInput, setDeviceInput] = useState('');
   const [addedToast, setAddedToast] = useState<string | null>(null);
@@ -49,8 +63,29 @@ export function StoreDetailScreen({
   const activeServices = state.services.filter(
     (s) => s.storeId === store.id && s.active
   );
+  const storeProducts = getProductsForStore(store.id);
+  const productCategories = Array.from(
+    new Set(storeProducts.map((p) => p.category))
+  ) as StoreProductCategory[];
+  const filteredProducts =
+    productCategory === 'Todos'
+      ? storeProducts
+      : storeProducts.filter((p) => p.category === productCategory);
   const storeReviews = state.reviews.filter((r) => r.storeId === store.id);
   const isFavorite = (currentUser?.favoriteStoreIds ?? []).includes(store.id);
+
+  const getProductCategoryIcon = (cat: StoreProductCategory) => {
+    switch (cat) {
+      case 'Celular':
+        return <Smartphone size={16} strokeWidth={1.9} />;
+      case 'Fone':
+        return <Headphones size={16} strokeWidth={1.9} />;
+      case 'Carregador':
+        return <Zap size={16} strokeWidth={1.9} />;
+      default:
+        return <Package size={16} strokeWidth={1.9} />;
+    }
+  };
 
   const handleConfirmAdd = () => {
     if (!selectedService) return;
@@ -144,64 +179,201 @@ export function StoreDetailScreen({
           </div>
         </div>
 
-        <div className="mt-5 mb-2.5 flex items-center justify-between">
-          <h2 className="text-[16px] font-bold tracking-[-0.2px] text-[#09090B]">
-            Serviços e catálogo
-          </h2>
-          <span className="text-[12px] font-semibold text-[#52525B] tabular-nums">
-            {activeServices.length}{' '}
-            {activeServices.length === 1 ? 'serviço' : 'serviços'}
-          </span>
+        {/* Abas: Serviços e catálogo | Loja */}
+        <div className="mt-5 mb-3 space-y-2.5">
+          <div className="flex items-center bg-[#F4F4F5] p-1 rounded-xl border border-[#E4E4E7]">
+            <button
+              type="button"
+              onClick={() => setActiveTab('servicos')}
+              className={`flex-1 h-[38px] px-2 rounded-lg text-[12.5px] whitespace-nowrap transition-all flex items-center justify-center gap-1.5 ${
+                activeTab === 'servicos'
+                  ? 'bg-[#FFFFFF] text-[#09090B] font-bold border border-[#E4E4E7] shadow-xs'
+                  : 'text-[#52525B] font-semibold hover:text-[#09090B]'
+              }`}
+            >
+              <span>Serviços e catálogo</span>
+              <span
+                className={`text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${
+                  activeTab === 'servicos'
+                    ? 'bg-[#FDF2F3] text-[#A62632] font-bold'
+                    : 'bg-[#E4E4E7]/80 text-[#52525B]'
+                }`}
+              >
+                {activeServices.length}
+              </span>
+            </button>
+            <div className="w-px h-4 bg-[#E4E4E7] mx-0.5 shrink-0" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => setActiveTab('loja')}
+              className={`flex-1 h-[38px] px-2 rounded-lg text-[12.5px] whitespace-nowrap transition-all flex items-center justify-center gap-1.5 ${
+                activeTab === 'loja'
+                  ? 'bg-[#FFFFFF] text-[#09090B] font-bold border border-[#E4E4E7] shadow-xs'
+                  : 'text-[#52525B] font-semibold hover:text-[#09090B]'
+              }`}
+            >
+              <span>Loja</span>
+              <span
+                className={`text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${
+                  activeTab === 'loja'
+                    ? 'bg-[#FDF2F3] text-[#A62632] font-bold'
+                    : 'bg-[#E4E4E7]/80 text-[#52525B]'
+                }`}
+              >
+                {storeProducts.length}
+              </span>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[15px] font-bold tracking-[-0.2px] text-[#09090B]">
+              {activeTab === 'servicos' ? 'Serviços e catálogo' : 'Produtos da loja'}
+            </h2>
+            <span className="text-[12px] font-semibold text-[#52525B] tabular-nums">
+              {activeTab === 'servicos'
+                ? `${activeServices.length} ${activeServices.length === 1 ? 'serviço' : 'serviços'}`
+                : `${filteredProducts.length} ${filteredProducts.length === 1 ? 'item' : 'itens'} · WhatsApp`}
+            </span>
+          </div>
         </div>
 
-        {activeServices.length === 0 ? (
-          <EmptyState
-            icon={<ShoppingBag size={22} />}
-            title="Nenhum serviço disponível"
-            description="Esta loja ainda não publicou serviços ativos no catálogo."
-          />
-        ) : (
-          <div className="grid grid-cols-2 gap-3">
-            {activeServices.map((srv) => (
-              <div
-                key={srv.id}
-                className="bg-[#FFFFFF] rounded-2xl p-3 border border-[#E4E4E7] shadow-sm flex flex-col justify-between"
-              >
-                <div>
-                  <h3 className="font-bold text-[#09090B] text-sm leading-tight">
-                    {srv.name}
-                  </h3>
-                  <p className="text-xs text-[#52525B] mt-1">
-                    {srv.deviceModel}
-                  </p>
+        {activeTab === 'servicos' ? (
+          activeServices.length === 0 ? (
+            <EmptyState
+              icon={<ShoppingBag size={22} />}
+              title="Nenhum serviço disponível"
+              description="Esta loja ainda não publicou serviços ativos no catálogo."
+            />
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              {activeServices.map((srv) => (
+                <div
+                  key={srv.id}
+                  className="bg-[#FFFFFF] rounded-2xl p-3 border border-[#E4E4E7] shadow-sm flex flex-col justify-between"
+                >
+                  <div>
+                    <h3 className="font-bold text-[#09090B] text-sm leading-tight">
+                      {srv.name}
+                    </h3>
+                    <p className="text-xs text-[#52525B] mt-1">
+                      {srv.deviceModel}
+                    </p>
 
-                  <div className="flex flex-wrap gap-1.5 mt-2.5">
-                    <span className="text-[11px] bg-[#F4F4F5] text-[#09090B] px-2 py-0.5 rounded-full font-medium">
-                      {srv.estimatedTime}
+                    <div className="flex flex-wrap gap-1.5 mt-2.5">
+                      <span className="text-[11px] bg-[#F4F4F5] text-[#09090B] px-2 py-0.5 rounded-full font-medium">
+                        {srv.estimatedTime}
+                      </span>
+                      <span className="text-[11px] bg-[#FDF2F3] text-[#A62632] px-2 py-0.5 rounded-full font-medium">
+                        {srv.warrantyDays} dias de garantia
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 pt-2.5 border-t border-[#F4F4F5] flex flex-col gap-2">
+                    <span className="font-extrabold text-[#09090B] text-base tabular-nums">
+                      {formatBRL(srv.price)}
                     </span>
-                    <span className="text-[11px] bg-[#FDF2F3] text-[#A62632] px-2 py-0.5 rounded-full font-medium">
-                      {srv.warrantyDays} dias de garantia
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedService(srv);
+                        setDeviceInput(srv.deviceModel);
+                      }}
+                      className="w-full bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-xs font-semibold py-2 rounded-xl transition-colors"
+                    >
+                      Adicionar
+                    </button>
                   </div>
                 </div>
-
-                <div className="mt-3 pt-2.5 border-t border-[#F4F4F5] flex flex-col gap-2">
-                  <span className="font-extrabold text-[#09090B] text-base tabular-nums">
-                    {formatBRL(srv.price)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedService(srv);
-                      setDeviceInput(srv.deviceModel);
-                    }}
-                    className="w-full bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-xs font-semibold py-2 rounded-xl transition-colors"
-                  >
-                    Adicionar
-                  </button>
-                </div>
+              ))}
+            </div>
+          )
+        ) : (
+          <div>
+            {productCategories.length > 1 && (
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar mb-3">
+                {(['Todos', ...productCategories] as const).map((cat) => {
+                  const active = productCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setProductCategory(cat)}
+                      className={`h-[34px] px-3 rounded-full text-[12px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                        active
+                          ? 'bg-[#09090B] text-[#FFFFFF] border border-[#09090B]'
+                          : 'bg-[#FFFFFF] text-[#09090B] border border-[#E4E4E7]'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
               </div>
-            ))}
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              {filteredProducts.map((prod) => {
+                const whatsappBuyUrl = buildWhatsAppUrl(
+                  store.whatsapp,
+                  `Olá ${store.name}! Vi o produto ${prod.name} (${prod.specs}) por ${formatBRL(prod.price)} na ZUNET e gostaria de comprar.`
+                );
+                return (
+                  <div
+                    key={prod.id}
+                    className="bg-[#FFFFFF] rounded-2xl p-3 border border-[#E4E4E7] shadow-sm flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-1.5 mb-2">
+                        <span className="w-8 h-8 rounded-xl bg-[#FDF2F3] text-[#A62632] flex items-center justify-center shrink-0">
+                          {getProductCategoryIcon(prod.category)}
+                        </span>
+                        <span
+                          className={`text-[10.5px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap ${
+                            prod.condition === 'Seminovo'
+                              ? 'bg-[#F4F4F5] text-[#09090B]'
+                              : 'bg-[#09090B] text-[#FFFFFF]'
+                          }`}
+                        >
+                          {prod.condition}
+                        </span>
+                      </div>
+
+                      <h3 className="font-bold text-[#09090B] text-sm leading-tight">
+                        {prod.name}
+                      </h3>
+                      <p className="text-xs text-[#52525B] mt-1">
+                        {prod.specs}
+                      </p>
+
+                      <div className="flex flex-wrap gap-1.5 mt-2.5">
+                        <span className="text-[11px] bg-[#F4F4F5] text-[#09090B] px-2 py-0.5 rounded-full font-medium">
+                          Pronta entrega
+                        </span>
+                        <span className="text-[11px] bg-[#FDF2F3] text-[#A62632] px-2 py-0.5 rounded-full font-medium">
+                          {prod.warrantyLabel}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 pt-2.5 border-t border-[#F4F4F5] flex flex-col gap-2">
+                      <span className="font-extrabold text-[#09090B] text-base tabular-nums">
+                        {formatBRL(prod.price)}
+                      </span>
+                      <a
+                        href={whatsappBuyUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[11.5px] font-semibold py-2 px-2 rounded-xl transition-colors flex items-center justify-center gap-1.5 text-center"
+                      >
+                        <MessageCircle size={14} strokeWidth={2.2} className="shrink-0" />
+                        <span>Comprar WhatsApp</span>
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 

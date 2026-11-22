@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   BarChart3,
+  Camera,
   ChevronLeft,
   LayoutGrid,
   List,
@@ -9,6 +10,7 @@ import {
   QrCode,
   Receipt,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { useKora } from '../../context/KoraContext';
 import { Order, OrderStatus, ServiceCategory, ServiceItem } from '../../types';
@@ -19,8 +21,9 @@ import {
   NEXT_ORDER_STATUS,
   ORDER_STATUS_LABEL,
   ORDER_STEPS,
+  readImageAsLogoDataUrl,
 } from '../../utils/format';
-import { EmptyState, MobileShell } from '../BrandUI';
+import { EmptyState, MobileShell, StoreAvatar } from '../BrandUI';
 import { ReviewPlaqueGenerator } from './ReviewPlaqueGenerator';
 
 type StoreTab = 'resumo' | 'pedidos' | 'catalogo' | 'financeiro' | 'placa';
@@ -40,6 +43,7 @@ export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
     currentStore,
     logout,
     toggleStoreOpen,
+    updateStoreLogo,
     advanceOrderStatus,
     sendOrderQuote,
     updateOrderInternalNotes,
@@ -78,6 +82,22 @@ export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
   const showToast = (msg: string) => {
     setFeedbackToast(msg);
     setTimeout(() => setFeedbackToast(null), 2600);
+  };
+
+  const handleStoreLogoUpload = async (
+    storeId: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await readImageAsLogoDataUrl(file);
+      updateStoreLogo(storeId, dataUrl);
+      showToast('Foto da logo da loja atualizada.');
+    } catch {
+      showToast('Não foi possível carregar a imagem.');
+    }
   };
 
   // Lojista só enxerga os dados da própria loja
@@ -410,13 +430,30 @@ export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
       {tab === 'resumo' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           <div className="bg-white px-4 pt-5 pb-3.5 border-b border-[#ECEDF0] shrink-0">
-            <div className="flex items-center justify-between gap-2 h-[44px]">
-              <div className="min-w-0">
-                <div className="text-[12px] text-[#5F6368] font-semibold">
-                  Painel da loja
-                </div>
-                <div className="text-[20px] font-extrabold tracking-[-0.5px] truncate">
-                  {currentStore.name}
+            <div className="flex items-center justify-between gap-2 min-h-[44px]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <label
+                  title="Alterar foto da logo da loja"
+                  className="relative cursor-pointer shrink-0 group"
+                >
+                  <StoreAvatar store={currentStore} size="sm" />
+                  <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#A62632] text-white flex items-center justify-center ring-2 ring-white">
+                    <Camera size={11} strokeWidth={2.2} />
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleStoreLogoUpload(currentStore.id, e)}
+                    className="hidden"
+                  />
+                </label>
+                <div className="min-w-0">
+                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                    Painel da loja
+                  </div>
+                  <div className="text-[19px] font-extrabold tracking-[-0.5px] truncate">
+                    {currentStore.name}
+                  </div>
                 </div>
               </div>
               <button
@@ -872,6 +909,47 @@ export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
                     - {formatBRL(commissionAmount)}
                   </div>
                 </div>
+              </div>
+            </div>
+
+            <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <StoreAvatar store={currentStore} size="md" />
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-bold text-[#16181D]">
+                      Foto / Logo da loja
+                    </div>
+                    <div className="text-[12px] text-[#5F6368]">
+                      Exibida para os clientes no app ZUNET
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <label className="flex-1 h-[42px] px-3.5 rounded-[12px] bg-[var(--brand)] text-white text-[13px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                  <Upload size={15} />
+                  <span>{currentStore.logoUrl ? 'Trocar foto da logo' : 'Adicionar foto da logo'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleStoreLogoUpload(currentStore.id, e)}
+                    className="hidden"
+                  />
+                </label>
+                {currentStore.logoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateStoreLogo(currentStore.id, undefined);
+                      showToast('Foto da logo removida.');
+                    }}
+                    className="h-[42px] px-3 rounded-[12px] border border-[#E3E4E8] bg-white text-[#5F6368] text-[13px] font-semibold flex items-center justify-center gap-1 shrink-0"
+                  >
+                    <Trash2 size={14} />
+                    <span>Remover</span>
+                  </button>
+                )}
               </div>
             </div>
 

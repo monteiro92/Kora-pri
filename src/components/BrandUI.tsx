@@ -13,7 +13,8 @@ export function ZunetLogo({
   showWordmark?: boolean;
   suffix?: string;
 }) {
-  const iconDim = size === 'lg' ? 36 : size === 'sm' ? 28 : 32;
+  const iconHeightClass =
+    size === 'lg' ? 'h-[36px]' : size === 'sm' ? 'h-[28px]' : 'h-[32px]';
   const wordClass =
     size === 'lg'
       ? 'text-[26px] tracking-[-0.9px]'
@@ -21,47 +22,17 @@ export function ZunetLogo({
       ? 'text-[19px] tracking-[-0.6px]'
       : 'text-[21px] tracking-[-0.7px]';
 
-  const bagColor = dark ? '#FFFFFF' : '#A62632';
-  const zStrokeColor = dark ? '#A62632' : '#FFFFFF';
   const wordColor = dark ? 'text-[#FFFFFF]' : 'text-[#09090B]';
 
   return (
     <span className="inline-flex items-center gap-2 select-none leading-none">
-      {/* Logótipo minimalista em formato de sacola formando a letra "Z" */}
-      <svg
-        width={iconDim}
-        height={iconDim}
-        viewBox="0 0 36 36"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        {/* Alça da sacola */}
-        <path
-          d="M12.5 11.5V9C12.5 6.1 14.9 3.75 18 3.75C21.1 3.75 23.5 6.1 23.5 9V11.5"
-          stroke={bagColor}
-          strokeWidth="2.5"
-          strokeLinecap="round"
-        />
-        {/* Corpo da sacola */}
-        <rect
-          x="5"
-          y="10.5"
-          width="26"
-          height="22"
-          rx="6"
-          fill={bagColor}
-        />
-        {/* Letra Z geométrica recortada no centro da sacola */}
-        <path
-          d="M12.75 16.75H23.25L12.75 26.25H23.25"
-          stroke={zStrokeColor}
-          strokeWidth="2.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <img
+        src="/assets/aistudio/logo-red_503d6ebf.svg"
+        alt="ZUNET"
+        className={`${iconHeightClass} w-auto object-contain shrink-0 ${
+          dark ? 'brightness-0 invert' : ''
+        }`}
+      />
 
       {showWordmark && (
         <span className={`inline-flex items-baseline font-extrabold ${wordClass} ${wordColor}`}>
@@ -89,7 +60,7 @@ export function StoreAvatar({
   store,
   size = 'lg',
 }: {
-  store: Pick<Store, 'initials' | 'accentInitial' | 'darkLogo' | 'name'>;
+  store: Pick<Store, 'initials' | 'accentInitial' | 'darkLogo' | 'name' | 'logoUrl'>;
   size?: 'sm' | 'md' | 'lg';
 }) {
   const dim =
@@ -98,6 +69,21 @@ export function StoreAvatar({
       : size === 'md'
       ? 'w-12 h-12 rounded-xl text-[15px]'
       : 'w-[52px] h-[52px] rounded-2xl text-[17px]';
+
+  if (store.logoUrl) {
+    return (
+      <div
+        aria-label={`Logo ${store.name}`}
+        className={`${dim} bg-[#FFFFFF] border border-[#E4E4E7] overflow-hidden flex items-center justify-center shrink-0 select-none`}
+      >
+        <img
+          src={store.logoUrl}
+          alt={`Logo ${store.name}`}
+          className="w-full h-full object-cover"
+        />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -116,9 +102,9 @@ export function VerifiedBadge() {
       className="inline-flex items-center justify-center shrink-0"
     >
       <img
-        src="/assets/aistudio/qualidade_441eb07f.png"
+        src="/assets/aistudio/verificado_33616cc4.png"
         alt="Verificada"
-        className="w-[18px] h-[18px] object-contain select-none"
+        className="w-[14px] h-[14px] object-contain select-none"
       />
     </span>
   );

@@ -2,9 +2,12 @@ import React, { useMemo, useState } from 'react';
 import {
   Check,
   LogOut,
+  MapPin,
   Plus,
   Search,
   ShieldCheck,
+  Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { BALSAS_NEIGHBORHOODS } from '../../data/seedData';
@@ -14,12 +17,14 @@ import {
   formatBRL,
   formatShortDate,
   getStoreStatusLabel,
+  readImageAsLogoDataUrl,
 } from '../../utils/format';
 import { EmptyState, KoraLogo, StoreAvatar, VerifiedBadge } from '../BrandUI';
 
 type MasterSection =
   | 'visao_geral'
   | 'lojas'
+  | 'cidades'
   | 'aprovacoes'
   | 'planos'
   | 'financeiro'
@@ -29,12 +34,19 @@ type MasterSection =
 const NAV_ITEMS: { id: MasterSection; label: string }[] = [
   { id: 'visao_geral', label: 'Visão geral' },
   { id: 'lojas', label: 'Lojas' },
+  { id: 'cidades', label: 'Cidades' },
   { id: 'aprovacoes', label: 'Aprovações' },
   { id: 'planos', label: 'Planos e cobrança' },
   { id: 'financeiro', label: 'Financeiro' },
   { id: 'banners', label: 'Banners e promoções' },
   { id: 'suporte', label: 'Suporte' },
 ];
+
+const BR_UFS = [
+  'MA', 'PI', 'TO', 'PA', 'BA', 'CE', 'PE', 'RN', 'PB', 'AL', 'SE',
+  'SP', 'RJ', 'MG', 'ES', 'PR', 'SC', 'RS', 'DF', 'GO', 'MT', 'MS',
+  'AM', 'AC', 'AP', 'RO', 'RR',
+] as const;
 
 export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
   const {
@@ -43,7 +55,12 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
     logout,
     masterUpdateStoreStatus,
     masterToggleStoreVerified,
+    masterUpdateStoreCity,
     masterCreateStore,
+    masterAddCity,
+    masterToggleCityAvailable,
+    masterDeleteCity,
+    updateStoreLogo,
     masterUpdatePlan,
     masterUpdateInvoiceStatus,
     masterCreateInvoice,
@@ -59,8 +76,16 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
   const [statusFilter, setStatusFilter] = useState<'todos' | StoreStatus>('todos');
 
   const [inspectStoreId, setInspectStoreId] = useState<string | null>(null);
+  const [logoFeedback, setLogoFeedback] = useState<string | null>(null);
   const [createStoreOpen, setCreateStoreOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<PlanConfig | null>(null);
+
+  // Form cidades
+  const [cityNameInput, setCityNameInput] = useState('');
+  const [cityUfInput, setCityUfInput] = useState('MA');
+  const [cityAvailableInput, setCityAvailableInput] = useState(true);
+  const [cityFeedback, setCityFeedback] = useState<string | null>(null);
+  const [cityError, setCityError] = useState<string | null>(null);
 
   // Form cadastrar loja
   const [newStoreName, setNewStoreName] = useState('');
@@ -70,8 +95,10 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
   const [newWhatsapp, setNewWhatsapp] = useState('');
   const [newAddress, setNewAddress] = useState('');
   const [newNeighborhood, setNewNeighborhood] = useState('Centro');
+  const [newCity, setNewCity] = useState('Balsas - MA');
   const [newPlan, setNewPlan] = useState<PlanId>('gratis');
   const [newCategory, setNewCategory] = useState('Smartphones e Assistência');
+  const [newStoreLogoUrl, setNewStoreLogoUrl] = useState<string>('');
   const [createError, setCreateError] = useState<string | null>(null);
 
   // Form editar plano
@@ -174,10 +201,12 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
       email: newEmail,
       document: newDoc || '00.000.000/0001-00',
       whatsapp: newWhatsapp || '(99) 99999-0000',
-      address: newAddress || 'Centro, Balsas',
+      address: newAddress || 'Centro',
       neighborhood: newNeighborhood,
+      city: newCity || 'Balsas - MA',
       plan: newPlan,
       categoryLabel: newCategory,
+      logoUrl: newStoreLogoUrl || undefined,
     });
     if (!res.ok) {
       setCreateError(res.error ?? 'Erro ao cadastrar loja.');
@@ -190,6 +219,59 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
     setNewDoc('');
     setNewWhatsapp('');
     setNewAddress('');
+    setNewStoreLogoUrl('');
+  };
+
+  const handleAddCity = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCityError(null);
+    setCityFeedback(null);
+    const res = masterAddCity({
+      name: cityNameInput,
+      uf: cityUfInput,
+      available: cityAvailableInput,
+    });
+    if (!res.ok) {
+      setCityError(res.error ?? 'Não foi possível adicionar a cidade.');
+      return;
+    }
+    setCityFeedback(
+      `${cityNameInput.trim()} - ${cityUfInput.toUpperCase()} adicionada com sucesso.`
+    );
+    setCityNameInput('');
+    setTimeout(() => setCityFeedback(null), 3000);
+  };
+
+  const handleInspectLogoUpload = async (
+    storeId: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await readImageAsLogoDataUrl(file);
+      updateStoreLogo(storeId, dataUrl);
+      setLogoFeedback('Foto da logo atualizada.');
+      setTimeout(() => setLogoFeedback(null), 2600);
+    } catch {
+      setLogoFeedback('Não foi possível carregar esta imagem.');
+      setTimeout(() => setLogoFeedback(null), 2600);
+    }
+  };
+
+  const handleNewStoreLogoUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await readImageAsLogoDataUrl(file);
+      setNewStoreLogoUrl(dataUrl);
+    } catch {
+      setCreateError('Não foi possível ler a imagem selecionada.');
+    }
   };
 
   return (
@@ -206,6 +288,8 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
             const badge =
               item.id === 'aprovacoes' && pendingApprovalStores.length > 0
                 ? pendingApprovalStores.length
+                : item.id === 'cidades'
+                ? state.cities.filter((c) => c.available).length
                 : item.id === 'suporte' &&
                   state.tickets.filter((t) => t.status === 'aberto').length > 0
                 ? state.tickets.filter((t) => t.status === 'aberto').length
@@ -238,7 +322,7 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
               {currentUser?.name}
             </div>
             <div className="text-[11px] text-[#B8BCC6] truncate">
-              Balsas - MA
+              {state.cities.filter((c) => c.available).length} cidades ativas
             </div>
           </div>
           <button
@@ -479,16 +563,19 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
                               : ''
                           }`}
                         >
-                          <div className="min-w-0 pr-2">
-                            <button
-                              type="button"
-                              onClick={() => setInspectStoreId(st.id)}
-                              className="font-bold text-left hover:underline truncate block"
-                            >
-                              {st.name}
-                            </button>
-                            <div className="text-[12px] text-[#5F6368] font-medium">
-                              {st.verified ? 'Verificada' : st.neighborhood}
+                          <div className="min-w-0 pr-2 flex items-center gap-2.5">
+                            <StoreAvatar store={st} size="sm" />
+                            <div className="min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => setInspectStoreId(st.id)}
+                                className="font-bold text-left hover:underline truncate block max-w-full"
+                              >
+                                {st.name}
+                              </button>
+                              <div className="text-[12px] text-[#5F6368] font-medium truncate">
+                                {st.verified ? 'Verificada' : st.neighborhood}
+                              </div>
                             </div>
                           </div>
 
@@ -591,6 +678,221 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
                 </div>
               </div>
             </>
+          )}
+
+          {/* ===================== SEÇÃO CIDADES ===================== */}
+          {section === 'cidades' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+                    Cidades atendidas
+                  </h1>
+                  <p className="text-[13px] text-[#5F6368] mt-0.5">
+                    Adicione e gerencie as cidades exibidas no seletor do aplicativo ZUNET (ex.: Balsas, Riachão, Imperatriz).
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
+                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                    Total de cidades
+                  </div>
+                  <div className="text-[26px] font-extrabold mt-1 tabular-nums">
+                    {state.cities.length}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
+                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                    Ativas no app
+                  </div>
+                  <div className="text-[26px] font-extrabold mt-1 text-[#17692F] tabular-nums">
+                    {state.cities.filter((c) => c.available).length}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
+                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                    Em breve
+                  </div>
+                  <div className="text-[26px] font-extrabold mt-1 text-[#8A5300] tabular-nums">
+                    {state.cities.filter((c) => !c.available).length}
+                  </div>
+                </div>
+              </div>
+
+              {/* Formulário: Adicionar nova cidade */}
+              <form
+                onSubmit={handleAddCity}
+                className="bg-white border border-[#E3E4E8] rounded-[14px] p-4 space-y-3"
+              >
+                <div className="text-[15px] font-bold text-[#16181D]">
+                  Adicionar nova cidade
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px_180px_auto] gap-2.5 items-end">
+                  <label className="block">
+                    <span className="text-[12px] font-semibold text-[#5F6368]">
+                      Nome da cidade
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={cityNameInput}
+                      onChange={(e) => {
+                        setCityNameInput(e.target.value);
+                        setCityError(null);
+                      }}
+                      placeholder="Ex.: Riachão, Balsas, Estreito"
+                      className="w-full h-[44px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px] outline-none focus:border-[var(--brand)]"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="text-[12px] font-semibold text-[#5F6368]">
+                      Estado (UF)
+                    </span>
+                    <select
+                      value={cityUfInput}
+                      onChange={(e) => setCityUfInput(e.target.value)}
+                      className="w-full h-[44px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] bg-white text-[14px] font-semibold"
+                    >
+                      {BR_UFS.map((uf) => (
+                        <option key={uf} value={uf}>
+                          {uf}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block">
+                    <span className="text-[12px] font-semibold text-[#5F6368]">
+                      Disponibilidade
+                    </span>
+                    <select
+                      value={cityAvailableInput ? 'ativa' : 'breve'}
+                      onChange={(e) =>
+                        setCityAvailableInput(e.target.value === 'ativa')
+                      }
+                      className="w-full h-[44px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] bg-white text-[14px] font-semibold"
+                    >
+                      <option value="ativa">Ativa no app</option>
+                      <option value="breve">Em breve</option>
+                    </select>
+                  </label>
+
+                  <button
+                    type="submit"
+                    className="h-[44px] px-4 rounded-[10px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[14px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  >
+                    <Plus size={16} />
+                    <span>Adicionar cidade</span>
+                  </button>
+                </div>
+
+                {cityError && (
+                  <div className="rounded-[10px] bg-[#FDECEF] border border-[#F5C2CB] px-3 py-2 text-[13px] font-semibold text-[#A8203A]">
+                    {cityError}
+                  </div>
+                )}
+
+                {cityFeedback && (
+                  <div className="rounded-[10px] bg-[#EAF6EE] border border-[#BFE3CB] px-3 py-2 text-[13px] font-semibold text-[#17692F]">
+                    {cityFeedback}
+                  </div>
+                )}
+              </form>
+
+              {/* Lista de cidades */}
+              <div className="bg-white border border-[#E3E4E8] rounded-[14px] overflow-x-auto">
+                <div className="min-w-[600px]">
+                  <div className="grid grid-cols-[2fr_1fr_1fr_1.5fr] px-4 py-3 text-[12px] font-bold text-[#5F6368] bg-[#FAFAFB] border-b border-[#E3E4E8]">
+                    <div>Cidade</div>
+                    <div>Lojas vinculadas</div>
+                    <div>Status</div>
+                    <div>Ações</div>
+                  </div>
+                  {state.cities.map((city, idx) => {
+                    const label = `${city.name} - ${city.uf}`;
+                    const storesInCity = state.stores.filter(
+                      (s) => s.city.toLowerCase() === label.toLowerCase()
+                    ).length;
+                    return (
+                      <div
+                        key={city.id}
+                        className={`grid grid-cols-[2fr_1fr_1fr_1.5fr] px-4 py-3 items-center text-[14px] ${
+                          idx < state.cities.length - 1
+                            ? 'border-b border-[#F0F1F4]'
+                            : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 ${
+                              city.available
+                                ? 'bg-[#FDF2F3] text-[#A62632]'
+                                : 'bg-[#F4F5F7] text-[#5F6368]'
+                            }`}
+                          >
+                            <MapPin size={17} />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="font-bold truncate">{label}</div>
+                            <div className="text-[12px] text-[#5F6368]">
+                              {city.available
+                                ? 'Visível para escolha no app'
+                                : 'Exibida como Em breve'}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="tabular-nums font-semibold">
+                          {storesInCity} {storesInCity === 1 ? 'loja' : 'lojas'}
+                        </div>
+
+                        <div>
+                          <span
+                            className={`px-2.5 py-1 rounded-[8px] text-[12px] font-bold ${
+                              city.available
+                                ? 'bg-[#EAF6EE] text-[#17692F]'
+                                : 'bg-[#FFF1D6] text-[#8A5300]'
+                            }`}
+                          >
+                            {city.available ? 'Ativa' : 'Em breve'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCityError(null);
+                              const res = masterToggleCityAvailable(city.id);
+                              if (!res.ok && res.error) setCityError(res.error);
+                            }}
+                            className="h-[40px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-semibold hover:bg-[#FAFAFB]"
+                          >
+                            {city.available ? 'Em breve' : 'Ativar'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCityError(null);
+                              const res = masterDeleteCity(city.id);
+                              if (!res.ok && res.error) setCityError(res.error);
+                            }}
+                            aria-label={`Remover ${label}`}
+                            className="h-[40px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[#5F6368] hover:text-[#A8203A] text-[13px] font-semibold inline-flex items-center gap-1"
+                          >
+                            <Trash2 size={14} />
+                            <span>Remover</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           )}
 
           {/* ===================== SEÇÃO APROVAÇÕES ===================== */}
@@ -1098,11 +1400,62 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
               <button
                 type="button"
                 aria-label="Fechar"
-                onClick={() => setInspectStoreId(null)}
+                onClick={() => {
+                  setInspectStoreId(null);
+                  setLogoFeedback(null);
+                }}
                 className="w-[44px] h-[44px] -mr-2 -mt-2 flex items-center justify-center text-[#5F6368]"
               >
                 <X size={20} />
               </button>
+            </div>
+
+            {/* Foto / Logo da loja */}
+            <div className="rounded-[12px] border border-[#E3E4E8] bg-[#FAFAFB] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="flex items-center gap-3 min-w-0">
+                  <StoreAvatar store={inspectStore} size="lg" />
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-bold text-[#16181D]">
+                      Foto / Logo da loja
+                    </div>
+                    <div className="text-[12px] text-[#5F6368]">
+                      PNG, JPG ou SVG exibida no app do cliente
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <label className="h-[40px] px-3.5 rounded-[10px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                    <Upload size={15} />
+                    <span>{inspectStore.logoUrl ? 'Trocar foto' : 'Adicionar foto'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleInspectLogoUpload(inspectStore.id, e)}
+                      className="hidden"
+                    />
+                  </label>
+                  {inspectStore.logoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateStoreLogo(inspectStore.id, undefined);
+                        setLogoFeedback('Logo removida. Iniciais restauradas.');
+                        setTimeout(() => setLogoFeedback(null), 2600);
+                      }}
+                      className="h-[40px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[#5F6368] hover:text-[#A8203A] text-[13px] font-semibold inline-flex items-center gap-1"
+                    >
+                      <Trash2 size={14} />
+                      <span>Remover</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+              {logoFeedback && (
+                <div className="rounded-[8px] bg-[#EAF6EE] border border-[#BFE3CB] px-3 py-1.5 text-[12px] font-semibold text-[#17692F]">
+                  {logoFeedback}
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-[13px] bg-[#FAFAFB] border border-[#E3E4E8] rounded-[12px] p-3.5">
@@ -1117,6 +1470,34 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
               <div className="col-span-2">
                 <span className="text-[#5F6368] block">Endereço</span>
                 <strong>{inspectStore.address}</strong>
+              </div>
+              <div className="col-span-2">
+                <label className="block">
+                  <span className="text-[#5F6368] block mb-1">Cidade da loja</span>
+                  <select
+                    value={inspectStore.city}
+                    onChange={(e) =>
+                      masterUpdateStoreCity(inspectStore.id, e.target.value)
+                    }
+                    className="w-full h-[42px] px-3 rounded-[10px] border border-[#D5D8DF] bg-white text-[13px] font-semibold text-[#16181D]"
+                  >
+                    {!state.cities.some(
+                      (c) => `${c.name} - ${c.uf}` === inspectStore.city
+                    ) && (
+                      <option value={inspectStore.city}>
+                        {inspectStore.city}
+                      </option>
+                    )}
+                    {state.cities.map((c) => {
+                      const label = `${c.name} - ${c.uf}`;
+                      return (
+                        <option key={c.id} value={label}>
+                          {label}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
               </div>
               <div>
                 <span className="text-[#5F6368] block">Plano</span>
@@ -1182,11 +1563,56 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
               <button
                 type="button"
                 aria-label="Fechar"
-                onClick={() => setCreateStoreOpen(false)}
+                onClick={() => {
+                  setCreateStoreOpen(false);
+                  setNewStoreLogoUrl('');
+                }}
                 className="w-[44px] h-[44px] -mr-2 flex items-center justify-center"
               >
                 <X size={20} />
               </button>
+            </div>
+
+            <div className="rounded-[12px] border border-[#E3E4E8] bg-[#FAFAFB] p-3 flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-3 min-w-0">
+                <StoreAvatar
+                  store={{
+                    name: newStoreName || 'Nova loja',
+                    initials: (newStoreName.trim().slice(0, 2) || 'NL').toUpperCase(),
+                    logoUrl: newStoreLogoUrl || undefined,
+                  }}
+                  size="md"
+                />
+                <div className="min-w-0">
+                  <div className="text-[13px] font-bold text-[#16181D]">
+                    Foto da logo (opcional)
+                  </div>
+                  <div className="text-[12px] text-[#5F6368]">
+                    PNG, JPG ou SVG
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <label className="h-[38px] px-3 rounded-[10px] bg-[#16181D] text-white text-[12.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                  <Upload size={14} />
+                  <span>{newStoreLogoUrl ? 'Trocar foto' : 'Enviar foto'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleNewStoreLogoUpload}
+                    className="hidden"
+                  />
+                </label>
+                {newStoreLogoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setNewStoreLogoUrl('')}
+                    className="h-[38px] px-2.5 rounded-[10px] border border-[#D5D8DF] bg-white text-[12px] font-semibold text-[#5F6368]"
+                  >
+                    Remover
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1255,6 +1681,24 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
                   placeholder="Rua e número"
                   className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
                 />
+              </label>
+
+              <label className="block">
+                <span className="text-[13px] font-semibold">Cidade</span>
+                <select
+                  value={newCity}
+                  onChange={(e) => setNewCity(e.target.value)}
+                  className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] bg-white text-[14px]"
+                >
+                  {state.cities.map((c) => {
+                    const label = `${c.name} - ${c.uf}`;
+                    return (
+                      <option key={c.id} value={label}>
+                        {label}
+                      </option>
+                    );
+                  })}
+                </select>
               </label>
 
               <label className="block">

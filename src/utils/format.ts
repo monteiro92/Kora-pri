@@ -117,3 +117,44 @@ export function getStoreCatalogSummary(services: ServiceItem[], storeId: string)
   const maxWarrantyDays = Math.max(...active.map((s) => s.warrantyDays));
   return { minPrice, maxWarrantyDays, activeCount: active.length };
 }
+
+export function readImageAsLogoDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Não foi possível ler a imagem selecionada.'));
+    reader.onload = () => {
+      const rawUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!rawUrl) {
+        reject(new Error('Arquivo de imagem inválido.'));
+        return;
+      }
+      if (file.type === 'image/svg+xml') {
+        resolve(rawUrl);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 320;
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const width = Math.max(1, Math.round((img.width || maxDim) * scale));
+        const height = Math.max(1, Math.round((img.height || maxDim) * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const outputType = file.type === 'image/png' || file.type === 'image/webp'
+          ? 'image/png'
+          : 'image/jpeg';
+        resolve(canvas.toDataURL(outputType, 0.86));
+      };
+      img.onerror = () => resolve(rawUrl);
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
