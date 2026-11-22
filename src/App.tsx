@@ -47,6 +47,7 @@ class KoraErrorBoundary extends React.Component<
               type="button"
               onClick={() => {
                 try {
+                  localStorage.removeItem('kora_balsas_state_v3');
                   localStorage.removeItem('kora_balsas_state_v2');
                 } catch {
                   // ignore

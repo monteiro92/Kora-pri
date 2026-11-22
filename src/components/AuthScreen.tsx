@@ -258,7 +258,7 @@ export function AuthScreen({
   return (
     <MobileShell>
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FAFAFB]">
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-5 pb-6 flex flex-col">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-5 pb-8">
           {/* Topo com logo pequeno e cidade escolhida */}
           <div className="flex items-center justify-between min-h-[44px]">
             <KoraLogo
@@ -287,7 +287,7 @@ export function AuthScreen({
             <button
               type="button"
               onClick={onBackToActiveRole}
-              className="mt-3 h-[44px] px-3 rounded-[12px] border border-[#E3E4E8] bg-white text-[13px] font-semibold text-[#16181D] flex items-center gap-2 self-start"
+              className="mt-3 h-[44px] px-3 rounded-[12px] border border-[#E3E4E8] bg-white text-[13px] font-semibold text-[#16181D] inline-flex items-center gap-2"
             >
               <ArrowLeft size={16} />
               <span>Voltar para {activeOtherRoleLabel}</span>
@@ -701,7 +701,7 @@ export function AuthScreen({
               )}
 
               {/* Contas de exemplo claramente marcadas */}
-              <div className="mt-4 bg-white border border-[#E3E4E8] rounded-[14px] overflow-hidden">
+              <div className="mt-4 shrink-0 bg-white border border-[#E3E4E8] rounded-[14px] overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setShowDemoAccounts((v) => !v)}
@@ -723,7 +723,7 @@ export function AuthScreen({
                     <button
                       type="button"
                       onClick={() => quickLogin('cliente@kora.app', '/')}
-                      className={`w-full min-h-[46px] px-3 py-2 rounded-[12px] border flex items-center justify-between text-left transition-colors ${
+                      className={`w-full min-h-[46px] px-3 py-2 rounded-[12px] border flex items-center justify-between gap-2 text-left transition-colors ${
                         isClientEntry
                           ? 'border-[#16181D] bg-[#16181D] text-white'
                           : 'border-[#E3E4E8] bg-[#FAFAFB] text-[#16181D]'
@@ -747,7 +747,7 @@ export function AuthScreen({
                     <button
                       type="button"
                       onClick={() => quickLogin('lojista@koracentro.com', '/loja')}
-                      className={`w-full min-h-[46px] px-3 py-2 rounded-[12px] border flex items-center justify-between text-left transition-colors ${
+                      className={`w-full min-h-[46px] px-3 py-2 rounded-[12px] border flex items-center justify-between gap-2 text-left transition-colors ${
                         isLojaPortal
                           ? 'border-[#16181D] bg-[#16181D] text-white'
                           : 'border-[#E3E4E8] bg-[#FAFAFB] text-[#16181D]'
@@ -771,7 +771,7 @@ export function AuthScreen({
                     <button
                       type="button"
                       onClick={() => quickLogin('admin@kora.app', '/mestre')}
-                      className={`w-full min-h-[46px] px-3 py-2 rounded-[12px] border flex items-center justify-between text-left transition-colors ${
+                      className={`w-full min-h-[46px] px-3 py-2 rounded-[12px] border flex items-center justify-between gap-2 text-left transition-colors ${
                         isMestrePortal
                           ? 'border-[#16181D] bg-[#16181D] text-white'
                           : 'border-[#E3E4E8] bg-[#FAFAFB] text-[#16181D]'

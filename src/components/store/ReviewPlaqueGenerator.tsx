@@ -87,10 +87,11 @@ export function ReviewPlaqueGenerator({
   };
 
   const handleToggleIconMode = (mode: IconMode) => {
-    setIconMode(mode);
     if (mode === 'logo' && !logoDataUrl) {
       fileInputRef.current?.click();
+      return;
     }
+    setIconMode(mode);
   };
 
   const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -388,11 +389,11 @@ export function ReviewPlaqueGenerator({
           </div>
 
           <div
-            className={`kora-plaque-print w-full max-w-[332px] bg-[#0b0b0c] rounded-[28px] p-[11px] shadow-[0_18px_36px_-10px_rgba(0,0,0,0.42)] transition-all ${
+            className={`kora-plaque-print w-full max-w-[332px] bg-[#0b0b0c] rounded-[28px] p-[11px] flex flex-col shadow-[0_18px_36px_-10px_rgba(0,0,0,0.42)] transition-all ${
               plaqueSize === 'grande' ? 'min-h-[545px]' : 'min-h-[505px]'
             }`}
           >
-            <div className="kora-plaque-border w-full h-full min-h-[483px] rounded-[20px] px-5 pt-6 pb-4 flex flex-col items-center justify-between text-center text-white">
+            <div className="kora-plaque-border w-full flex-1 rounded-[20px] px-5 pt-6 pb-4 flex flex-col items-center justify-between text-center text-white">
               {/* Topo: Estrelas + Nota + Chamada */}
               <div className="w-full">
                 <div className="flex items-center justify-center gap-2 mb-2">
@@ -524,15 +525,15 @@ export function ReviewPlaqueGenerator({
 
           {/* Identidade Visual */}
           <div className="bg-[#F7F8FA] border border-[#E6E8EE] rounded-[14px] p-3.5 space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[12px] font-bold text-[#16181D]">
-                Identidade visual da loja
+                Identidade visual
               </span>
-              <div className="inline-flex rounded-[10px] bg-[#E8EAEF] p-0.5 text-[12px] font-semibold">
+              <div className="inline-flex rounded-[10px] bg-[#E8EAEF] p-0.5 text-[12px] font-semibold shrink-0">
                 <button
                   type="button"
                   onClick={() => handleToggleIconMode('logo')}
-                  className={`h-[34px] px-2.5 rounded-[8px] transition-colors ${
+                  className={`h-[34px] px-2.5 rounded-[8px] whitespace-nowrap transition-colors ${
                     iconMode === 'logo'
                       ? 'bg-white text-[#16181D] shadow-xs'
                       : 'text-[#5F6368]'
@@ -543,7 +544,7 @@ export function ReviewPlaqueGenerator({
                 <button
                   type="button"
                   onClick={() => handleToggleIconMode('sigla')}
-                  className={`h-[34px] px-2.5 rounded-[8px] transition-colors ${
+                  className={`h-[34px] px-2.5 rounded-[8px] whitespace-nowrap transition-colors ${
                     iconMode === 'sigla'
                       ? 'bg-white text-[#16181D] shadow-xs'
                       : 'text-[#5F6368]'
