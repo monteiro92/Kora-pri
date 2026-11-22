@@ -115,6 +115,16 @@ function loadState(): KoraState {
         ? parsed.selectedCityId
         : 'city-balsas-ma';
 
+    const rawStores = Array.isArray(parsed.stores)
+      ? parsed.stores
+      : DEFAULT_STATE.stores;
+
+    const stores = rawStores.map((store) =>
+      store.id === 'store-kora-centro' && !store.logoUrl
+        ? { ...store, logoUrl: '/assets/aistudio/logo-red_503d6ebf.svg' }
+        : store
+    );
+
     return {
       ...DEFAULT_STATE,
       ...parsed,
@@ -122,7 +132,7 @@ function loadState(): KoraState {
       selectedCityId: validCityId,
       guestMode: Boolean(parsed.guestMode),
       users,
-      stores: Array.isArray(parsed.stores) ? parsed.stores : DEFAULT_STATE.stores,
+      stores,
       services: Array.isArray(parsed.services)
         ? parsed.services
         : DEFAULT_STATE.services,

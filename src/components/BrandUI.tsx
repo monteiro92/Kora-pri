@@ -98,15 +98,20 @@ export function StoreAvatar({
       : 'w-[52px] h-[52px] rounded-2xl text-[17px]';
 
   if (store.logoUrl) {
+    const isSvgBrand = store.logoUrl.endsWith('.svg');
     return (
       <div
         aria-label={`Logo ${store.name}`}
-        className={`${dim} bg-[#FFFFFF] border border-[#E4E4E7] overflow-hidden flex items-center justify-center shrink-0 select-none`}
+        className={`${dim} ${
+          isSvgBrand
+            ? 'bg-[#FDF2F3] border border-[#A61C28]/15 p-2'
+            : 'bg-[#FFFFFF] border border-[#E4E4E7]'
+        } overflow-hidden flex items-center justify-center shrink-0 select-none`}
       >
         <img
           src={store.logoUrl}
           alt={`Logo ${store.name}`}
-          className="w-full h-full object-cover"
+          className={`w-full h-full ${isSvgBrand ? 'object-contain' : 'object-cover'}`}
         />
       </div>
     );

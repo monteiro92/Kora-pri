@@ -182,6 +182,7 @@ export const INITIAL_STORES: Store[] = [
     ownerName: 'Rafael Mendes',
     name: 'ZUNET Centro',
     initials: 'ZC',
+    logoUrl: '/assets/aistudio/logo-red_503d6ebf.svg',
     accentInitial: false,
     darkLogo: true,
     document: '38.412.901/0001-44',

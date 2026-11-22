@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BatteryCharging,
   Bell,
@@ -11,7 +11,6 @@ import {
   Home,
   LayoutGrid,
   MapPin,
-  MonitorSmartphone,
   Navigation,
   Search,
   ShieldCheck,
@@ -31,6 +30,7 @@ import { getProductsForStore } from '../../data/seedData';
 import { useKora } from '../../context/KoraContext';
 import { DeliveryMode, ServiceCategory, Store } from '../../types';
 import {
+  buildWhatsAppUrl,
   formatBRL,
   formatShortDate,
   getInitials,
@@ -59,12 +59,11 @@ type HomeFilter = 'todos' | 'proximos' | 'avaliados' | 'menor_preco' | 'entrega_
 type HomeCategory = ServiceCategory | 'Loja';
 
 const CATEGORIES: { id: HomeCategory; label: string; icon: React.ReactNode }[] = [
-  { id: 'Loja', label: 'Loja', icon: <StoreIcon size={21} strokeWidth={1.75} /> },
-  { id: 'Tela', label: 'Tela', icon: <MonitorSmartphone size={21} strokeWidth={1.75} /> },
-  { id: 'Bateria', label: 'Bateria', icon: <BatteryCharging size={21} strokeWidth={1.75} /> },
-  { id: 'Reparos', label: 'Reparos', icon: <Wrench size={21} strokeWidth={1.75} /> },
-  { id: 'Acessórios', label: 'Acessórios', icon: <Headphones size={21} strokeWidth={1.75} /> },
-  { id: 'iPhone', label: 'iPhone', icon: <Smartphone size={21} strokeWidth={1.75} /> },
+  { id: 'Loja', label: 'Loja', icon: <StoreIcon size={21} strokeWidth={1.85} /> },
+  { id: 'Tela', label: 'Tela', icon: <Smartphone size={21} strokeWidth={1.85} /> },
+  { id: 'Bateria', label: 'Bateria', icon: <BatteryCharging size={21} strokeWidth={1.85} /> },
+  { id: 'Reparos', label: 'Reparos', icon: <Wrench size={21} strokeWidth={1.85} /> },
+  { id: 'Acessórios', label: 'Acessórios', icon: <Headphones size={21} strokeWidth={1.85} /> },
 ];
 
 export function ClientApp({
@@ -108,7 +107,59 @@ export function ClientApp({
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [comingSoonCityLabel, setComingSoonCityLabel] = useState<string | null>(null);
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
-  const bannerScrollRef = useRef<HTMLDivElement | null>(null);
+  const [bannerPaused, setBannerPaused] = useState(false);
+  const bannerTouchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const bannerDraggedRef = useRef(false);
+
+  const BANNER_COUNT = 3;
+
+  useEffect(() => {
+    if (tab !== 'inicio' || bannerPaused) return;
+    const timer = window.setInterval(() => {
+      setActiveBannerIndex((prev) => (prev + 1) % BANNER_COUNT);
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [tab, bannerPaused, activeBannerIndex]);
+
+  const handleBannerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    setBannerPaused(true);
+    bannerDraggedRef.current = false;
+    bannerTouchStartRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handleBannerPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = bannerTouchStartRef.current;
+    bannerTouchStartRef.current = null;
+    setBannerPaused(false);
+    if (!start) return;
+
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+
+    if (Math.abs(dx) > 32 && Math.abs(dx) > Math.abs(dy)) {
+      bannerDraggedRef.current = true;
+      if (dx < 0) {
+        setActiveBannerIndex((prev) => (prev + 1) % BANNER_COUNT);
+      } else {
+        setActiveBannerIndex((prev) => (prev - 1 + BANNER_COUNT) % BANNER_COUNT);
+      }
+      window.setTimeout(() => {
+        bannerDraggedRef.current = false;
+      }, 150);
+    }
+  };
+
+  const handleBannerPointerCancel = () => {
+    bannerTouchStartRef.current = null;
+    setBannerPaused(false);
+  };
+
+  const bannerTrackTranslateClass =
+    activeBannerIndex === 0
+      ? 'translate-x-0'
+      : activeBannerIndex === 1
+      ? '-translate-x-full'
+      : '-translate-x-[200%]';
 
   // Modal de orçamento ("Pedir orçamento") -> adiciona à Sacola
   const [quoteStore, setQuoteStore] = useState<Store | null>(null);
@@ -599,9 +650,9 @@ export function ClientApp({
           </header>
 
           <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain pt-4 pb-6">
-            {/* Carrossel de Categorias */}
+            {/* Barra de Categorias Rápidas (5 cartões quadrados brancos) */}
             <div>
-              <div className="flex gap-2.5 px-4 overflow-x-auto no-scrollbar pb-0.5">
+              <div className="flex gap-2.5 px-4 overflow-x-auto no-scrollbar py-0.5">
                 {CATEGORIES.map((cat) => {
                   const active = selectedCategory === cat.id;
                   return (
@@ -611,17 +662,17 @@ export function ClientApp({
                       onClick={() =>
                         setSelectedCategory(active ? null : cat.id)
                       }
-                      className={`shrink-0 min-w-[82px] px-2 h-[82px] rounded-2xl border flex flex-col items-center justify-center gap-1.5 text-[11.5px] font-semibold whitespace-nowrap transition-all active:scale-[0.96] ${
+                      className={`shrink-0 min-w-[78px] px-2 h-[78px] rounded-2xl border flex flex-col items-center justify-center gap-1.5 text-[11.5px] font-semibold whitespace-nowrap transition-all active:scale-[0.96] ${
                         active
-                          ? 'bg-[#09090B] border-[#09090B] text-[#FFFFFF]'
-                          : 'bg-[#FFFFFF] border-[#E4E4E7] text-[#09090B] hover:border-[#A62632]/40'
+                          ? 'bg-[#09090B] border-[#09090B] text-[#FFFFFF] shadow-sm'
+                          : 'bg-[#FFFFFF] border-gray-100 text-[#09090B] shadow-[0_2px_8px_rgba(9,9,11,0.04)] hover:border-[#A61C28]/30'
                       }`}
                     >
                       <span
                         className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
                           active
-                            ? 'bg-[#A62632] text-[#FFFFFF]'
-                            : 'bg-[#FDF2F3] text-[#A62632]'
+                            ? 'bg-[#A61C28] text-[#FFFFFF]'
+                            : 'bg-[#FDF2F3] text-[#A61C28]'
                         }`}
                       >
                         {cat.icon}
@@ -633,143 +684,196 @@ export function ClientApp({
               </div>
             </div>
 
-            {/* Carrossel de Destaques (Banners Top) */}
+            {/* Carrossel de Banners Enfeitados (Destaques) */}
             <div className="mt-4">
               <div
-                ref={bannerScrollRef}
-                onScroll={(e) => {
-                  const el = e.currentTarget;
-                  const firstChild = el.firstElementChild as HTMLElement | null;
-                  if (!firstChild) return;
-                  const slideStride = firstChild.offsetWidth + 12;
-                  if (slideStride <= 0) return;
-                  const idx = Math.round(el.scrollLeft / slideStride);
-                  setActiveBannerIndex(Math.max(0, Math.min(2, idx)));
+                onMouseEnter={() => setBannerPaused(true)}
+                onMouseLeave={() => {
+                  bannerTouchStartRef.current = null;
+                  setBannerPaused(false);
                 }}
-                className="flex gap-3 px-4 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-pl-4"
+                onPointerDown={handleBannerPointerDown}
+                onPointerUp={handleBannerPointerUp}
+                onPointerCancel={handleBannerPointerCancel}
+                className="mx-4 overflow-hidden rounded-2xl touch-pan-y select-none shadow-[0_10px_24px_rgba(9,9,11,0.12)]"
               >
-                {/* Banner 1: Diagnóstico Grátis */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const featuredStore = filteredStores[0] ?? activeStores[0];
-                    if (featuredStore) {
-                      setQuoteStore(featuredStore);
-                      setQuoteServiceId(null);
-                      setQuoteDevice('');
-                      setQuoteIssue('');
-                      setQuoteBudget('');
-                      setQuoteDeliveryMode(featuredStore.freeDelivery ? 'entrega' : 'retirada');
-                    } else {
-                      showToast('Orçamento rápido disponível nas lojas parceiras.');
-                    }
-                  }}
-                  className="snap-start shrink-0 w-[88%] rounded-2xl bg-gradient-to-br from-[#A61C28] to-[#7F1520] px-4 py-4 text-left text-[#FFFFFF] shadow-sm active:scale-[0.985] transition-transform flex items-center justify-between gap-3"
+                <div
+                  className={`flex transition-transform duration-500 ease-out will-change-transform ${bannerTrackTranslateClass}`}
                 >
-                  <div className="min-w-0">
-                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#FFFFFF]/85">
-                      <Sparkles size={12} strokeWidth={2.2} />
-                      Sem compromisso
-                    </span>
-                    <div className="text-[16px] font-extrabold tracking-[-0.3px] leading-snug mt-0.5">
-                      Diagnóstico Grátis
-                    </div>
-                    <div className="text-[12px] mt-1 text-[#FFFFFF]/85 leading-snug">
-                      Orçamento rápido sem compromisso nas lojas parceiras
-                    </div>
-                  </div>
-                  <div className="w-11 h-11 rounded-2xl bg-[#FFFFFF]/15 border border-[#FFFFFF]/20 flex items-center justify-center shrink-0">
-                    <Wrench size={20} strokeWidth={2} className="text-[#FFFFFF]" />
-                  </div>
-                </button>
+                  {/* Banner 1: Diagnóstico Grátis */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (bannerDraggedRef.current) return;
+                      const featuredStore = filteredStores[0] ?? activeStores[0];
+                      if (featuredStore) {
+                        setQuoteStore(featuredStore);
+                        setQuoteServiceId(null);
+                        setQuoteDevice('');
+                        setQuoteIssue('');
+                        setQuoteBudget('');
+                        setQuoteDeliveryMode(featuredStore.freeDelivery ? 'entrega' : 'retirada');
+                      } else {
+                        showToast('Orçamento rápido disponível nas lojas parceiras.');
+                      }
+                    }}
+                    className="relative overflow-hidden shrink-0 w-full bg-gradient-to-br from-[#A61C28] to-[#7A111B] px-4 py-4 text-left text-[#FFFFFF] active:opacity-95 transition-opacity flex items-center justify-between gap-3"
+                  >
+                    {/* Camadas decorativas: micro-pontos, brilho radial e círculos concêntricos */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 banner-dot-pattern opacity-70"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-8 -top-10 w-36 h-36 rounded-full bg-[#FFFFFF]/20 blur-2xl"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-7 -bottom-10 w-32 h-32 rounded-full border border-[#FFFFFF]/15 bg-[#FFFFFF]/[0.06]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-12 -bottom-14 w-44 h-44 rounded-full border border-[#FFFFFF]/10"
+                    />
 
-                {/* Banner 2: Entrega Express */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = homeFilter === 'entrega_gratis' ? 'todos' : 'entrega_gratis';
-                    setHomeFilter(next);
-                    showToast(
-                      next === 'entrega_gratis'
-                        ? `Exibindo lojas com Entrega Express em ${selectedCity?.name ?? 'Balsas'}.`
-                        : 'Exibindo todas as lojas disponíveis.'
-                    );
-                  }}
-                  className="snap-start shrink-0 w-[88%] rounded-2xl bg-gradient-to-br from-[#111827] to-[#030712] px-4 py-4 text-left text-[#FFFFFF] shadow-sm active:scale-[0.985] transition-transform flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#FDF2F3]/85">
-                      <Zap size={12} strokeWidth={2.2} className="text-[#A61C28]" />
-                      Até 50 min
-                    </span>
-                    <div className="text-[16px] font-extrabold tracking-[-0.3px] leading-snug mt-0.5">
-                      Entrega Express
+                    <div className="relative z-10 min-w-0">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFFFF]/15 border border-[#FFFFFF]/20 text-[10px] font-bold uppercase tracking-[0.06em] text-[#FFFFFF]">
+                        <Sparkles size={11} strokeWidth={2.2} className="shrink-0" />
+                        Sem compromisso
+                      </span>
+                      <div className="text-[16.5px] font-extrabold tracking-[-0.3px] leading-snug mt-1.5">
+                        Diagnóstico Grátis
+                      </div>
+                      <div className="text-[12px] mt-1 text-[#FFFFFF]/90 leading-snug">
+                        Orçamento rápido sem compromisso nas lojas parceiras
+                      </div>
                     </div>
-                    <div className="text-[12px] mt-1 text-[#FFFFFF]/80 leading-snug">
-                      Receba peças e acessórios em até 50 min em {selectedCity?.name ?? 'Balsas'}
+                    <div className="relative z-10 w-12 h-12 rounded-2xl bg-[#FFFFFF]/15 backdrop-blur-md border border-[#FFFFFF]/25 shadow-[0_8px_20px_rgba(0,0,0,0.18)] flex items-center justify-center shrink-0">
+                      <Wrench size={21} strokeWidth={2} className="text-[#FFFFFF]" />
                     </div>
-                  </div>
-                  <div className="w-11 h-11 rounded-2xl bg-[#A61C28] flex items-center justify-center shrink-0">
-                    <Zap size={20} strokeWidth={2} className="text-[#FFFFFF]" />
-                  </div>
-                </button>
+                  </button>
 
-                {/* Banner 3: Garantia de 90 Dias */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nextCat = selectedCategory === 'Tela' ? null : 'Tela';
-                    setSelectedCategory(nextCat);
-                    showToast(
-                      nextCat
-                        ? 'Filtrando assistências com 90 dias de garantia em tela e bateria.'
-                        : 'Mostrando todas as categorias.'
-                    );
-                  }}
-                  className="snap-start shrink-0 w-[88%] rounded-2xl bg-gradient-to-br from-[#0F4C5C] to-[#164E63] px-4 py-4 text-left text-[#FFFFFF] shadow-sm active:scale-[0.985] transition-transform flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#FFFFFF]/85">
-                      <ShieldCheck size={12} strokeWidth={2.2} />
-                      Proteção ZUNET
-                    </span>
-                    <div className="text-[16px] font-extrabold tracking-[-0.3px] leading-snug mt-0.5">
-                      Garantia de 90 Dias
+                  {/* Banner 2: Entrega Express */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (bannerDraggedRef.current) return;
+                      const next = homeFilter === 'entrega_gratis' ? 'todos' : 'entrega_gratis';
+                      setHomeFilter(next);
+                      showToast(
+                        next === 'entrega_gratis'
+                          ? `Exibindo lojas com Entrega Express em ${selectedCity?.name ?? 'Balsas'}.`
+                          : 'Exibindo todas as lojas disponíveis.'
+                      );
+                    }}
+                    className="relative overflow-hidden shrink-0 w-full bg-gradient-to-br from-[#0F172A] to-[#1E293B] px-4 py-4 text-left text-[#FFFFFF] active:opacity-95 transition-opacity flex items-center justify-between gap-3"
+                  >
+                    {/* Camadas decorativas */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 banner-dot-pattern opacity-60"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-6 -top-8 w-36 h-36 rounded-full bg-[#A61C28]/35 blur-2xl"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-7 -bottom-10 w-32 h-32 rounded-full border border-[#FFFFFF]/12 bg-[#FFFFFF]/[0.04]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-12 -bottom-14 w-44 h-44 rounded-full border border-[#A61C28]/25"
+                    />
+
+                    <div className="relative z-10 min-w-0">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#A61C28]/25 border border-[#A61C28]/45 text-[10px] font-bold uppercase tracking-[0.06em] text-[#FFFFFF]">
+                        <Zap size={11} strokeWidth={2.2} className="text-[#FDA4AF] shrink-0" />
+                        Até 50 min
+                      </span>
+                      <div className="text-[16.5px] font-extrabold tracking-[-0.3px] leading-snug mt-1.5">
+                        Entrega Express
+                      </div>
+                      <div className="text-[12px] mt-1 text-[#FFFFFF]/85 leading-snug">
+                        Receba peças e acessórios em até 50 min em {selectedCity?.name ?? 'Balsas'}
+                      </div>
                     </div>
-                    <div className="text-[12px] mt-1 text-[#FFFFFF]/85 leading-snug">
-                      Segurança total em trocas de tela e bateria
+                    <div className="relative z-10 w-12 h-12 rounded-2xl bg-[#A61C28] border border-[#FFFFFF]/20 shadow-[0_8px_22px_rgba(166,28,40,0.45)] flex items-center justify-center shrink-0">
+                      <Zap size={21} strokeWidth={2.1} className="text-[#FFFFFF]" />
                     </div>
-                  </div>
-                  <div className="w-11 h-11 rounded-2xl bg-[#FFFFFF]/15 border border-[#FFFFFF]/20 flex items-center justify-center shrink-0">
-                    <ShieldCheck size={20} strokeWidth={2} className="text-[#FFFFFF]" />
-                  </div>
-                </button>
+                  </button>
+
+                  {/* Banner 3: Garantia de 90 Dias */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (bannerDraggedRef.current) return;
+                      const nextCat = selectedCategory === 'Tela' ? null : 'Tela';
+                      setSelectedCategory(nextCat);
+                      showToast(
+                        nextCat
+                          ? 'Filtrando assistências com 90 dias de garantia em tela e bateria.'
+                          : 'Mostrando todas as categorias.'
+                      );
+                    }}
+                    className="relative overflow-hidden shrink-0 w-full bg-gradient-to-br from-[#164E63] to-[#1E3A5F] px-4 py-4 text-left text-[#FFFFFF] active:opacity-95 transition-opacity flex items-center justify-between gap-3"
+                  >
+                    {/* Camadas decorativas */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 banner-dot-pattern opacity-65"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-8 -top-10 w-36 h-36 rounded-full bg-[#38BDF8]/25 blur-2xl"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-7 -bottom-10 w-32 h-32 rounded-full border border-[#FFFFFF]/15 bg-[#FFFFFF]/[0.05]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-12 -bottom-14 w-44 h-44 rounded-full border border-[#FFFFFF]/10"
+                    />
+
+                    <div className="relative z-10 min-w-0">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFFFF]/15 border border-[#FFFFFF]/20 text-[10px] font-bold uppercase tracking-[0.06em] text-[#FFFFFF]">
+                        <ShieldCheck size={11} strokeWidth={2.2} className="shrink-0" />
+                        Proteção ZUNET
+                      </span>
+                      <div className="text-[16.5px] font-extrabold tracking-[-0.3px] leading-snug mt-1.5">
+                        Garantia de 90 Dias
+                      </div>
+                      <div className="text-[12px] mt-1 text-[#FFFFFF]/90 leading-snug">
+                        Segurança total em trocas de tela e bateria
+                      </div>
+                    </div>
+                    <div className="relative z-10 w-12 h-12 rounded-2xl bg-[#FFFFFF]/15 backdrop-blur-md border border-[#FFFFFF]/25 shadow-[0_8px_20px_rgba(0,0,0,0.18)] flex items-center justify-center shrink-0">
+                      <ShieldCheck size={21} strokeWidth={2} className="text-[#FFFFFF]" />
+                    </div>
+                  </button>
+                </div>
               </div>
 
-              {/* Indicadores de paginação (dots) sincronizados ao scroll */}
-              <div className="flex items-center justify-center gap-1.5 mt-2.5" aria-label="Indicadores de destaque">
+              {/* Indicadores de paginação (dots) sincronizados */}
+              <div className="flex items-center justify-center gap-1 mt-2" aria-label="Indicadores de destaque">
                 {[0, 1, 2].map((idx) => (
                   <button
                     key={idx}
                     type="button"
                     aria-label={`Ver destaque ${idx + 1}`}
-                    onClick={() => {
-                      const container = bannerScrollRef.current;
-                      const firstChild = container?.firstElementChild as HTMLElement | null;
-                      if (!container || !firstChild) return;
-                      const slideStride = firstChild.offsetWidth + 12;
-                      container.scrollTo({
-                        left: idx * slideStride,
-                        behavior: 'smooth',
-                      });
-                      setActiveBannerIndex(idx);
-                    }}
-                    className={`h-1.5 rounded-full transition-all duration-200 ${
-                      activeBannerIndex === idx
-                        ? 'w-5 bg-[#A61C28]'
-                        : 'w-1.5 bg-[#D4D4D8] hover:bg-[#A1A1AA]'
-                    }`}
-                  />
+                    onClick={() => setActiveBannerIndex(idx)}
+                    className="p-1.5 flex items-center justify-center"
+                  >
+                    <span
+                      className={`block h-1.5 rounded-full transition-all duration-300 ${
+                        activeBannerIndex === idx
+                          ? 'w-5 bg-[#A61C28]'
+                          : 'w-1.5 bg-[#D4D4D8] hover:bg-[#A1A1AA]'
+                      }`}
+                    />
+                  </button>
                 ))}
               </div>
             </div>
@@ -1150,27 +1254,74 @@ export function ClientApp({
                       </strong>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!currentUser) {
-                          requestAuth('finalizar seu pedido');
-                          return;
-                        }
-                        checkoutCart({
-                          deliveryMode,
-                          deliveryAddress: defaultAddress
-                            ? `${defaultAddress.street} — ${defaultAddress.neighborhood}`
-                            : `${state.selectedNeighborhood} — ${cityLabel}`,
-                          paymentMethod,
-                        });
-                        setBagSubTab('pedidos');
-                        showToast('Pedido enviado com sucesso para a loja.');
-                      }}
-                      className="w-full h-[50px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-bold transition-colors"
-                    >
-                      Finalizar pedido
-                    </button>
+                    {(() => {
+                      const primaryStore =
+                        state.stores.find((s) => s.id === state.cart[0]?.storeId) ??
+                        activeStores[0];
+                      const deliveryAddressText = defaultAddress
+                        ? `${defaultAddress.street} — ${defaultAddress.neighborhood}, ${defaultAddress.city}`
+                        : `Bairro ${state.selectedNeighborhood}, ${cityLabel}`;
+                      const itemsLines = state.cart.map((item) => {
+                        const priceText =
+                          item.price > 0 ? formatBRL(item.price) : 'Sob orçamento';
+                        return `• ${item.serviceName} (${item.deviceModel}) — ${priceText}`;
+                      });
+                      const whatsappMessage = [
+                        `Olá ${primaryStore?.name ?? 'ZUNET'}! Gostaria de comprar pela ZUNET:`,
+                        ...itemsLines,
+                        `Total: ${cartTotal > 0 ? formatBRL(cartTotal) : 'Sob orçamento'}`,
+                        `Recebimento: ${
+                          deliveryMode === 'entrega'
+                            ? `Entrega (${deliveryAddressText})`
+                            : 'Retirar na loja'
+                        }`,
+                        `Pagamento: ${paymentMethod}`,
+                      ].join('\n');
+                      const bagWhatsAppUrl = buildWhatsAppUrl(
+                        primaryStore?.whatsapp ?? '5599991245501',
+                        whatsappMessage
+                      );
+
+                      return (
+                        <a
+                          href={bagWhatsAppUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            if (currentUser) {
+                              checkoutCart({
+                                deliveryMode,
+                                deliveryAddress: defaultAddress
+                                  ? `${defaultAddress.street} — ${defaultAddress.neighborhood}`
+                                  : `${state.selectedNeighborhood} — ${cityLabel}`,
+                                paymentMethod,
+                              });
+                              setBagSubTab('pedidos');
+                              showToast('Pedido enviado! Abrindo WhatsApp da loja...');
+                            } else {
+                              showToast('Abrindo WhatsApp da loja com os itens da sacola...');
+                            }
+                          }}
+                          className="w-full h-[50px] rounded-xl bg-[#A62632] hover:bg-[#851D27] active:scale-[0.99] text-[#FFFFFF] text-[15px] font-bold transition-all flex items-center justify-center gap-2"
+                        >
+                          <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="shrink-0"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.33.16 11.9c0 2.1.55 4.15 1.59 5.96L0 24l6.32-1.66a11.88 11.88 0 0 0 5.74 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42ZM12.07 21.79h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.75.98 1-3.66-.24-.38a9.87 9.87 0 0 1-1.51-5.24c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 7c0 5.45-4.44 9.88-9.89 9.88Zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"
+                              fill="currentColor"
+                            />
+                          </svg>
+                          <span>Comprar pelo WhatsApp</span>
+                        </a>
+                      );
+                    })()}
                   </div>
                 </div>
               )
