@@ -4,10 +4,12 @@ import { Store } from '../types';
 export function KoraLogo({
   size = 'md',
   dark = false,
+  allBrand = false,
   suffix,
 }: {
   size?: 'sm' | 'md' | 'lg';
   dark?: boolean;
+  allBrand?: boolean;
   suffix?: string;
 }) {
   const sizeClass =
@@ -18,7 +20,11 @@ export function KoraLogo({
       : 'text-[26px] tracking-[-1.2px]';
 
   const brandColor = dark ? 'text-[#FF6B81]' : 'text-[var(--brand)]';
-  const baseColor = dark ? 'text-white' : 'text-[#16181D]';
+  const baseColor = allBrand
+    ? brandColor
+    : dark
+    ? 'text-white'
+    : 'text-[#16181D]';
 
   return (
     <span className={`inline-flex items-baseline font-extrabold leading-none select-none ${sizeClass} ${baseColor}`}>
@@ -45,8 +51,8 @@ export function StoreAvatar({
     size === 'sm'
       ? 'w-11 h-11 rounded-[12px] text-[15px]'
       : size === 'md'
-      ? 'w-12 h-12 rounded-[12px] text-[16px]'
-      : 'w-[72px] h-[72px] rounded-[14px] text-[21px]';
+      ? 'w-12 h-12 rounded-[14px] text-[16px]'
+      : 'w-[56px] h-[56px] rounded-[16px] text-[19px]';
 
   const colors = store.darkLogo
     ? 'bg-[#16181D] text-white'
@@ -59,7 +65,7 @@ export function StoreAvatar({
     >
       {store.accentInitial && store.initials.length >= 2 ? (
         <>
-          <span className="text-[#FF6B81]">{store.initials[0]}</span>
+          <span className="text-[var(--brand)]">{store.initials[0]}</span>
           <span>{store.initials.slice(1)}</span>
         </>
       ) : (
@@ -71,14 +77,16 @@ export function StoreAvatar({
 
 export function VerifiedBadge() {
   return (
-    <span className="inline-flex items-center gap-[3px] h-5 px-1.5 rounded-[10px] bg-[#E6F0FF] text-[#0B4CB3] text-[11px] font-semibold shrink-0">
+    <span className="inline-flex items-center gap-[3px] h-[20px] px-2 rounded-full bg-[#E8F2FF] text-[#0B57D0] text-[11px] font-semibold shrink-0 whitespace-nowrap">
       <svg
-        width="11"
-        height="11"
+        width="10"
+        height="10"
         viewBox="0 0 24 24"
         fill="none"
-        stroke="#0B4CB3"
-        strokeWidth="3"
+        stroke="#0B57D0"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
         aria-hidden="true"
       >
         <path d="M5 12l5 5 9-10" />

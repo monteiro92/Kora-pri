@@ -728,7 +728,7 @@ export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
           <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3.5 pb-6">
             <div className="flex gap-2 overflow-x-auto no-scrollbar">
               {(
-                ['Todos', 'Tela', 'Bateria', 'Reparos', 'Acessórios', 'iPhone'] as const
+                ['Todos', 'Tela', 'Bateria', 'Reparos', 'Acessórios', 'iPhone', 'Samsung'] as const
               ).map((cat) => {
                 const active = catalogFilter === cat;
                 return (
@@ -1097,7 +1097,7 @@ export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
                 onChange={(e) => setSrvCategory(e.target.value as ServiceCategory)}
                 className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] bg-white text-[15px]"
               >
-                {(['Tela', 'Bateria', 'Reparos', 'Acessórios', 'iPhone'] as const).map(
+                {(['Tela', 'Bateria', 'Reparos', 'Acessórios', 'iPhone', 'Samsung'] as const).map(
                   (cat) => (
                     <option key={cat} value={cat}>
                       {cat}

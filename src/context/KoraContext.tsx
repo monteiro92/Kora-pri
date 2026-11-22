@@ -37,7 +37,8 @@ import {
 } from '../types';
 import { formatNowTime, getInitials, NEXT_ORDER_STATUS } from '../utils/format';
 
-const STORAGE_KEY = 'kora_balsas_state_v2';
+const STORAGE_KEY = 'kora_balsas_state_v3';
+const LEGACY_STORAGE_KEY = 'kora_balsas_state_v2';
 
 interface KoraState {
   cities: City[];
@@ -80,7 +81,39 @@ const DEFAULT_STATE: KoraState = {
 function loadState(): KoraState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
+    if (!raw) {
+      // Carry over user's saved city and session from v2 while loading updated v3 store catalog
+      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        const legacy = JSON.parse(legacyRaw) as Partial<KoraState> | null;
+        if (legacy && typeof legacy === 'object') {
+          const validCityId =
+            typeof legacy.selectedCityId === 'string' &&
+            DEFAULT_STATE.cities.some(
+              (c) => c.id === legacy.selectedCityId && c.available
+            )
+              ? legacy.selectedCityId
+              : null;
+          const validUserId =
+            typeof legacy.currentUserId === 'string' &&
+            DEFAULT_STATE.users.some((u) => u.id === legacy.currentUserId)
+              ? legacy.currentUserId
+              : null;
+          return {
+            ...DEFAULT_STATE,
+            selectedCityId: validCityId,
+            currentUserId: validUserId,
+            guestMode: Boolean(legacy.guestMode),
+            selectedNeighborhood:
+              typeof legacy.selectedNeighborhood === 'string' &&
+              legacy.selectedNeighborhood.trim()
+                ? legacy.selectedNeighborhood
+                : DEFAULT_STATE.selectedNeighborhood,
+          };
+        }
+      }
+      return DEFAULT_STATE;
+    }
     const parsed = JSON.parse(raw) as Partial<KoraState> | null;
     if (!parsed || typeof parsed !== 'object') return DEFAULT_STATE;
 
@@ -195,6 +228,14 @@ interface KoraContextValue {
     deliveryAddress?: string;
     paymentMethod: string;
   }) => Order[];
+  requestStoreQuote: (input: {
+    storeId: string;
+    deviceModel: string;
+    description: string;
+    deliveryMode: DeliveryMode;
+    deliveryAddress?: string;
+    estimatedTotal?: number;
+  }) => Order | null;
   advanceOrderStatus: (orderId: string, nextStatus: OrderStatus) => { ok: boolean; error?: string };
   sendOrderQuote: (orderId: string, newTotal: number, estimatedDeliveryLabel: string, quoteNote: string) => void;
   updateOrderInternalNotes: (orderId: string, notes: string) => void;
@@ -588,6 +629,76 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     }));
 
     return createdOrders;
+  };
+
+  const requestStoreQuote = (input: {
+    storeId: string;
+    deviceModel: string;
+    description: string;
+    deliveryMode: DeliveryMode;
+    deliveryAddress?: string;
+    estimatedTotal?: number;
+  }): Order | null => {
+    if (!currentUser) return null;
+    const store = state.stores.find((s) => s.id === input.storeId);
+    if (!store) return null;
+
+    const nowTime = formatNowTime();
+    const nowIso = new Date().toISOString();
+    const code = String(4030 + state.orders.length);
+    const total =
+      typeof input.estimatedTotal === 'number' &&
+      !Number.isNaN(input.estimatedTotal) &&
+      input.estimatedTotal > 0
+        ? input.estimatedTotal
+        : 0;
+
+    const newOrder: Order = {
+      id: `ord-${Date.now()}`,
+      code,
+      clientId: currentUser.id,
+      clientName: currentUser.name,
+      clientPhone: currentUser.phone,
+      storeId: store.id,
+      storeName: store.name,
+      serviceId: 'orcamento',
+      serviceName: input.description.trim() || 'Solicitação de orçamento',
+      deviceModel: input.deviceModel.trim() || 'Smartphone',
+      deliveryMode: input.deliveryMode,
+      deliveryAddress:
+        input.deliveryMode === 'entrega' ? input.deliveryAddress : undefined,
+      paymentMethod: 'A combinar após orçamento',
+      status: 'recebido',
+      total,
+      estimatedTime: store.etaText,
+      estimatedDeliveryLabel: 'Aguardando orçamento da loja',
+      warrantyDays: store.defaultWarrantyDays ?? 90,
+      internalNotes: '',
+      quoteNote: input.description.trim(),
+      reviewed: false,
+      statusHistory: [{ status: 'recebido', timestamp: nowTime }],
+      createdAt: nowIso,
+    };
+
+    const newNotification: NotificationItem = {
+      id: `not-${Date.now()}`,
+      userId: currentUser.id,
+      type: 'pedido',
+      title: 'Orçamento solicitado',
+      body: `${store.name} recebeu seu pedido de orçamento #${code} (${newOrder.deviceModel}).`,
+      timeLabel: 'agora',
+      read: false,
+      orderId: newOrder.id,
+      createdAt: nowIso,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      orders: [newOrder, ...prev.orders],
+      notifications: [newNotification, ...prev.notifications],
+    }));
+
+    return newOrder;
   };
 
   const advanceOrderStatus = (
@@ -1057,6 +1168,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         addToCart,
         removeFromCart,
         checkoutCart,
+        requestStoreQuote,
         advanceOrderStatus,
         sendOrderQuote,
         updateOrderInternalNotes,

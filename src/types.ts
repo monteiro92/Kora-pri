@@ -4,7 +4,7 @@ export type StoreStatus = 'ativa' | 'em_analise' | 'pausada' | 'recusada';
 
 export type PlanId = 'gratis' | 'premium';
 
-export type ServiceCategory = 'Tela' | 'Bateria' | 'Reparos' | 'Acessórios' | 'iPhone';
+export type ServiceCategory = 'Tela' | 'Bateria' | 'Reparos' | 'Acessórios' | 'iPhone' | 'Samsung';
 
 export type OrderStatus =
   | 'recebido'
@@ -92,6 +92,7 @@ export interface Store {
   etaText: string;
   rating: number | null;
   reviewCount: number;
+  defaultWarrantyDays?: number;
   hours: StoreHours;
   documents?: StoreDocuments;
   createdAt: string;

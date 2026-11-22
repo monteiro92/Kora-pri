@@ -467,7 +467,9 @@ export function TrackOrderScreen({
           )}
           <div className="flex justify-between pt-2 border-t border-[#ECEDF0] text-[15px]">
             <span className="font-bold">Total</span>
-            <strong className="tabular-nums">{formatBRL(order.total)}</strong>
+            <strong className="tabular-nums">
+              {order.total > 0 ? formatBRL(order.total) : 'Sob orçamento'}
+            </strong>
           </div>
         </div>
 
