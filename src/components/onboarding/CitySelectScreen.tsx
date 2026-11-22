@@ -151,7 +151,7 @@ export function CitySelectScreen({
     <MobileShell>
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F8F9]">
         {/* Cabeçalho */}
-        <div className="bg-[#FFFFFF] px-4 pt-5 pb-4 border-b border-[#E4E4E7] shrink-0">
+        <div className="bg-[#FFFFFF] px-4 pt-[max(16px,env(safe-area-inset-top))] pb-4 border-b border-[#E4E4E7] shrink-0">
           <div className="flex items-center justify-between h-[44px]">
             <div className="flex items-center gap-1">
               {onBack && (
@@ -334,7 +334,7 @@ export function CitySelectScreen({
         </div>
 
         {/* Rodapé fixo */}
-        <div className="shrink-0 w-full px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-[#FFFFFF] border-t border-[#E4E4E7]">
+        <div className="shrink-0 w-full px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))] bg-[#FFFFFF] border-t border-[#E4E4E7]">
           <button
             type="button"
             disabled={!pickedCity}
@@ -356,7 +356,7 @@ export function CitySelectScreen({
               selectCity(balsas.id);
             }
           }}
-          className="absolute inset-0 bg-[#09090B]/55 z-50 flex items-center justify-center p-5"
+          className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/55 z-50 flex items-center justify-center p-5"
         >
           <div
             onClick={(e) => e.stopPropagation()}

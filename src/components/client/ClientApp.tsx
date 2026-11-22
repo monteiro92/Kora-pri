@@ -461,11 +461,11 @@ export function ClientApp({
         {authPromptReason && (
           <div
             onClick={() => setAuthPromptReason(null)}
-            className="absolute inset-0 bg-[#09090B]/50 z-50 flex items-end"
+            className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/50 z-50 flex items-end"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-6 space-y-3 border-t border-[#E4E4E7]"
+              className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-[calc(24px+env(safe-area-inset-bottom))] space-y-3 border-t border-[#E4E4E7]"
             >
               <div className="text-[18px] font-extrabold text-[#09090B]">
                 Entre para continuar
@@ -593,10 +593,10 @@ export function ClientApp({
             </div>
           </header>
 
-          <main className="flex-1 min-h-0 overflow-y-auto pt-4 pb-6">
-            {/* Carrossel de 5 Categorias */}
-            <div className="px-4">
-              <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-0.5">
+          <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain pt-4 pb-6">
+            {/* Carrossel de Categorias */}
+            <div>
+              <div className="flex gap-2.5 px-4 overflow-x-auto no-scrollbar pb-0.5">
                 {CATEGORIES.map((cat) => {
                   const active = selectedCategory === cat.id;
                   return (
@@ -606,7 +606,7 @@ export function ClientApp({
                       onClick={() =>
                         setSelectedCategory(active ? null : cat.id)
                       }
-                      className={`shrink-0 w-[76px] h-[82px] rounded-2xl border flex flex-col items-center justify-center gap-1.5 text-[11.5px] font-semibold transition-all active:scale-[0.96] ${
+                      className={`shrink-0 min-w-[82px] px-2 h-[82px] rounded-2xl border flex flex-col items-center justify-center gap-1.5 text-[11.5px] font-semibold whitespace-nowrap transition-all active:scale-[0.96] ${
                         active
                           ? 'bg-[#09090B] border-[#09090B] text-[#FFFFFF]'
                           : 'bg-[#FFFFFF] border-[#E4E4E7] text-[#09090B] hover:border-[#A62632]/40'
@@ -757,7 +757,7 @@ export function ClientApp({
       {/* ===================== ABA BUSCA ===================== */}
       {tab === 'busca' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F8F9]">
-          <div className="bg-[#FFFFFF] px-4 pt-5 pb-3 border-b border-[#E4E4E7] shrink-0">
+          <div className="bg-[#FFFFFF] px-4 pt-[max(16px,env(safe-area-inset-top))] pb-3 border-b border-[#E4E4E7] shrink-0">
             <h1 className="text-[20px] font-extrabold tracking-[-0.5px] text-[#09090B]">
               Buscar em {selectedCity?.name ?? 'Balsas'}
             </h1>
@@ -875,7 +875,7 @@ export function ClientApp({
       {/* ===================== ABA SACOLA ===================== */}
       {tab === 'sacola' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F8F9]">
-          <div className="bg-[#FFFFFF] px-4 pt-5 pb-3 border-b border-[#E4E4E7] shrink-0">
+          <div className="bg-[#FFFFFF] px-4 pt-[max(16px,env(safe-area-inset-top))] pb-3 border-b border-[#E4E4E7] shrink-0">
             <div className="flex items-center h-[44px]">
               <button
                 type="button"
@@ -1151,7 +1151,7 @@ export function ClientApp({
 
       {/* ===================== ABA PERFIL ===================== */}
       {tab === 'perfil' && (
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-5 pb-6 bg-[#F8F8F9]">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-[max(16px,env(safe-area-inset-top))] pb-6 bg-[#F8F8F9]">
           <div className="flex items-center justify-between h-[44px]">
             <h1 className="text-[22px] font-extrabold tracking-[-0.5px] text-[#09090B]">
               Perfil
@@ -1344,7 +1344,7 @@ export function ClientApp({
       {/* ===================== BOTTOM NAVIGATION FIXA ===================== */}
       <nav
         aria-label="Navegação principal ZUNET"
-        className="shrink-0 w-full min-h-[70px] pb-[max(8px,env(safe-area-inset-bottom))] bg-[#FFFFFF] border-t border-[#E4E4E7] flex px-2 pt-1.5 z-30"
+        className="shrink-0 w-full min-h-[68px] pb-[calc(10px+env(safe-area-inset-bottom))] bg-[#FFFFFF] border-t border-[#E4E4E7] flex px-2 pt-1.5 z-30"
       >
         {(
           [
@@ -1404,20 +1404,20 @@ export function ClientApp({
       {cityPickerOpen && (
         <div
           onClick={() => setCityPickerOpen(false)}
-          className="absolute inset-0 bg-[#09090B]/50 z-40 flex items-end"
+          className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/50 z-50 flex items-end"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full bg-[#FFFFFF] rounded-t-3xl p-4 pb-[max(20px,env(safe-area-inset-bottom))] max-h-[80%] flex flex-col border-t border-[#E4E4E7]"
+            className="w-full bg-[#FFFFFF] rounded-t-3xl p-4 pb-[calc(24px+env(safe-area-inset-bottom))] max-h-[82dvh] flex flex-col border-t border-[#E4E4E7]"
           >
-            <div className="w-10 h-1 rounded-full bg-[#E4E4E7] mx-auto mb-3" />
-            <div className="flex items-center justify-between mb-3">
+            <div className="w-10 h-1 rounded-full bg-[#E4E4E7] mx-auto mb-3 shrink-0" />
+            <div className="flex items-center justify-between mb-3 shrink-0">
               <div>
                 <div className="text-[17px] font-extrabold text-[#09090B]">
                   Escolher cidade
                 </div>
                 <div className="text-[12.5px] text-[#52525B]">
-                  Atual: {cityLabel} · Bairro {state.selectedNeighborhood}
+                  Atual: {cityLabel}
                 </div>
               </div>
               <button
@@ -1430,7 +1430,7 @@ export function ClientApp({
               </button>
             </div>
 
-            <div className="overflow-y-auto space-y-4 pr-0.5">
+            <div className="overflow-y-auto overscroll-contain space-y-4 pr-0.5">
               {/* Cidades */}
               <div className="space-y-1.5">
                 <div className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#52525B]">
@@ -1522,7 +1522,7 @@ export function ClientApp({
             const balsas = state.cities.find((c) => c.id === 'city-balsas-ma');
             if (balsas) selectCity(balsas.id);
           }}
-          className="absolute inset-0 bg-[#09090B]/55 z-50 flex items-center justify-center p-5"
+          className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/55 z-50 flex items-center justify-center p-5"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1573,7 +1573,7 @@ export function ClientApp({
         return (
           <div
             onClick={() => setQuoteStore(null)}
-            className="absolute inset-0 bg-[#09090B]/50 z-50 flex items-end"
+            className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/50 z-50 flex items-end"
           >
             <form
               onClick={(e) => e.stopPropagation()}
@@ -1591,7 +1591,7 @@ export function ClientApp({
                 setQuoteStore(null);
                 showToast(`Orçamento adicionado à Sacola (${quoteStore.name}).`);
               }}
-              className="w-full bg-[#FFFFFF] rounded-t-3xl px-5 pt-2.5 pb-[max(24px,env(safe-area-inset-bottom))] space-y-3.5 max-h-[88%] overflow-y-auto border-t border-[#E4E4E7]"
+              className="w-full bg-[#FFFFFF] rounded-t-3xl px-5 pt-2.5 pb-[calc(24px+env(safe-area-inset-bottom))] space-y-3.5 max-h-[86dvh] overflow-y-auto overscroll-contain border-t border-[#E4E4E7]"
             >
               <div className="w-10 h-1 rounded-full bg-[#E4E4E7] mx-auto" />
               <div className="flex items-start justify-between gap-2 pt-1">
@@ -1768,11 +1768,11 @@ export function ClientApp({
       {authPromptReason && (
         <div
           onClick={() => setAuthPromptReason(null)}
-          className="absolute inset-0 bg-[#09090B]/50 z-50 flex items-end"
+          className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/50 z-50 flex items-end"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-6 space-y-3 border-t border-[#E4E4E7]"
+            className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-[calc(24px+env(safe-area-inset-bottom))] space-y-3 border-t border-[#E4E4E7]"
           >
             <div className="w-10 h-1 rounded-full bg-[#E4E4E7] mx-auto mb-1" />
             <div className="text-[18px] font-extrabold text-[#09090B]">

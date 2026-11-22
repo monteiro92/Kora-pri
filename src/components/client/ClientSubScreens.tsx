@@ -123,7 +123,7 @@ export function StoreDetailScreen({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F8F9] relative">
-      <div className="bg-[#FFFFFF] px-4 pt-5 pb-3 border-b border-[#E4E4E7] flex items-center justify-between shrink-0">
+      <div className="bg-[#FFFFFF] px-4 pt-[max(16px,env(safe-area-inset-top))] pb-3 border-b border-[#E4E4E7] flex items-center justify-between shrink-0">
         <div className="flex items-center gap-1 min-w-0">
           <button
             type="button"
@@ -526,7 +526,7 @@ export function StoreDetailScreen({
       </div>
 
       {addedToast && (
-        <div className="absolute bottom-4 left-4 right-4 bg-[#09090B] text-[#FFFFFF] rounded-2xl px-4 py-3 flex items-center justify-between shadow-lg z-30">
+        <div className="fixed sm:absolute bottom-[calc(16px+env(safe-area-inset-bottom))] left-4 right-4 bg-[#09090B] text-[#FFFFFF] rounded-2xl px-4 py-3 flex items-center justify-between shadow-lg z-30">
           <span className="text-[13px] font-semibold">{addedToast}</span>
           <button
             type="button"
@@ -539,8 +539,8 @@ export function StoreDetailScreen({
       )}
 
       {selectedService && (
-        <div className="absolute inset-0 bg-[#09090B]/50 z-40 flex items-end">
-          <div className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-6 border-t border-[#E4E4E7]">
+        <div className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/50 z-50 flex items-end">
+          <div className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-[calc(24px+env(safe-area-inset-bottom))] border-t border-[#E4E4E7]">
             <div className="text-[17px] font-extrabold text-[#09090B]">
               {selectedService.name}
             </div>

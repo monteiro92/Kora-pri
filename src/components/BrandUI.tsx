@@ -184,9 +184,9 @@ export function MobileShell({
   bgClassName?: string;
 }) {
   return (
-    <div className="h-dvh w-full bg-[#F8F8F9] sm:py-5 flex items-center justify-center overflow-hidden">
+    <div className="fixed inset-0 sm:static sm:h-dvh w-full bg-[#FFFFFF] sm:bg-[#F8F8F9] sm:py-5 flex items-center justify-center overflow-hidden">
       <div
-        className={`w-full max-w-[430px] h-full sm:h-[min(880px,calc(100dvh-2.5rem))] sm:rounded-[28px] sm:border sm:border-[#E4E4E7] ${bgClassName} relative flex flex-col overflow-hidden sm:shadow-[0_16px_48px_rgba(9,9,11,0.08)]`}
+        className={`w-full sm:max-w-[430px] h-full sm:h-[min(880px,calc(100dvh-2.5rem))] sm:rounded-[28px] sm:border sm:border-[#E4E4E7] ${bgClassName} relative flex flex-col overflow-hidden sm:shadow-[0_16px_48px_rgba(9,9,11,0.08)]`}
       >
         {children}
       </div>
