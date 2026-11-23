@@ -1,4 +1,5 @@
 import React from 'react';
+import { Cpu, ShieldCheck, Smartphone, Wrench } from 'lucide-react';
 import { Store } from '../types';
 
 export function ZunetLogo({
@@ -68,7 +69,7 @@ export function ZunetLogo({
           {suffix && (
             <span
               className={`ml-1.5 text-[11px] font-bold uppercase tracking-[0.06em] ${
-                dark ? 'text-[#FFFFFF]/70' : 'text-[#52525B]'
+                dark ? 'text-[#FFFFFF]/70' : 'text-[#4B5563]'
               }`}
             >
               {suffix}
@@ -83,11 +84,44 @@ export function ZunetLogo({
 // Alias para compatibilidade com portais internos
 export const KoraLogo = ZunetLogo;
 
+const EMBLEM_GRADIENTS = [
+  'from-[#1D4ED8] to-[#1E40AF]',
+  'from-[#047857] to-[#065F46]',
+  'from-[#6D28D9] to-[#5B21B6]',
+  'from-[#0F766E] to-[#115E59]',
+  'from-[#B45309] to-[#92400E]',
+  'from-[#991B1B] to-[#7F1D1D]',
+];
+
+function getEmblemGradient(color?: string, name?: string): string {
+  switch (color) {
+    case '#1D4ED8':
+      return 'from-[#2563EB] to-[#1D4ED8]';
+    case '#047857':
+      return 'from-[#10B981] to-[#047857]';
+    case '#6D28D9':
+      return 'from-[#7C3AED] to-[#5B21B6]';
+    case '#0F766E':
+      return 'from-[#14B8A6] to-[#0F766E]';
+    case '#B45309':
+      return 'from-[#D97706] to-[#B45309]';
+    case '#991B1B':
+      return 'from-[#991B1B] to-[#7F1D1D]';
+    default: {
+      const seed = (name ?? 'Z').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      return EMBLEM_GRADIENTS[seed % EMBLEM_GRADIENTS.length];
+    }
+  }
+}
+
 export function StoreAvatar({
   store,
   size = 'lg',
 }: {
-  store: Pick<Store, 'initials' | 'accentInitial' | 'darkLogo' | 'name' | 'logoUrl'>;
+  store: Pick<
+    Store,
+    'initials' | 'accentInitial' | 'darkLogo' | 'name' | 'logoUrl' | 'emblemColor' | 'emblemIcon'
+  >;
   size?: 'sm' | 'md' | 'lg';
 }) {
   const dim =
@@ -96,6 +130,7 @@ export function StoreAvatar({
       : size === 'md'
       ? 'w-12 h-12 rounded-xl text-[15px]'
       : 'w-[52px] h-[52px] rounded-2xl text-[17px]';
+  const iconSize = size === 'sm' ? 20 : size === 'md' ? 22 : 24;
 
   if (store.logoUrl) {
     const isSvgBrand = store.logoUrl.endsWith('.svg');
@@ -104,7 +139,7 @@ export function StoreAvatar({
         aria-label={`Logo ${store.name}`}
         className={`${dim} ${
           isSvgBrand
-            ? 'bg-[#FDF2F3] border border-[#A61C28]/15 p-2'
+            ? 'bg-[#FDF2F3] border border-[#991B1B]/15 p-2 shadow-xs'
             : 'bg-[#FFFFFF] border border-[#E4E4E7]'
         } overflow-hidden flex items-center justify-center shrink-0 select-none`}
       >
@@ -117,12 +152,28 @@ export function StoreAvatar({
     );
   }
 
+  const gradientClass = getEmblemGradient(store.emblemColor, store.name);
+  const renderIcon = () => {
+    switch (store.emblemIcon) {
+      case 'smartphone':
+        return <Smartphone size={iconSize} strokeWidth={2} />;
+      case 'wrench':
+        return <Wrench size={iconSize} strokeWidth={2} />;
+      case 'cpu':
+        return <Cpu size={iconSize} strokeWidth={2} />;
+      case 'shield':
+        return <ShieldCheck size={iconSize} strokeWidth={2} />;
+      default:
+        return <Smartphone size={iconSize} strokeWidth={2} />;
+    }
+  };
+
   return (
     <div
       aria-label={`Logo ${store.name}`}
-      className={`${dim} bg-[#09090B] text-[#FFFFFF] flex items-center justify-center font-extrabold tracking-[-0.4px] shrink-0 select-none`}
+      className={`${dim} bg-gradient-to-br ${gradientClass} text-[#FFFFFF] flex items-center justify-center shrink-0 select-none shadow-xs`}
     >
-      {store.initials.toUpperCase()}
+      {renderIcon()}
     </div>
   );
 }
@@ -191,15 +242,15 @@ export function EmptyState({
 
 export function MobileShell({
   children,
-  bgClassName = 'bg-[#F8F8F9]',
+  bgClassName = 'bg-[#F8F9FA]',
 }: {
   children: React.ReactNode;
   bgClassName?: string;
 }) {
   return (
-    <div className="fixed inset-0 sm:static sm:h-dvh w-full bg-[#FFFFFF] sm:bg-[#F8F8F9] sm:py-5 flex items-center justify-center overflow-hidden">
+    <div className={`w-full h-dvh ${bgClassName} flex justify-center overflow-hidden`}>
       <div
-        className={`w-full sm:max-w-[430px] h-full sm:h-[min(880px,calc(100dvh-2.5rem))] sm:rounded-[28px] sm:border sm:border-[#E4E4E7] ${bgClassName} relative flex flex-col overflow-hidden sm:shadow-[0_16px_48px_rgba(9,9,11,0.08)]`}
+        className={`w-full max-w-[480px] h-full ${bgClassName} relative flex flex-col overflow-hidden`}
       >
         {children}
       </div>

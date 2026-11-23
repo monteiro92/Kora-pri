@@ -3,7 +3,7 @@ import { Check, ChevronLeft, Upload } from 'lucide-react';
 import { BALSAS_NEIGHBORHOODS } from '../data/seedData';
 import { useKora } from '../context/KoraContext';
 import { PlanId } from '../types';
-import { formatBRL } from '../utils/format';
+import { formatBRLCents } from '../utils/format';
 import { KoraLogo, MobileShell } from './BrandUI';
 
 interface StoreRegistrationProps {
@@ -47,9 +47,6 @@ export function StoreRegistration({
   // Passo 4
   const [plan, setPlan] = useState<PlanId>('gratis');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-
-  const freePlan = state.plans.find((p) => p.id === 'gratis');
-  const premiumPlan = state.plans.find((p) => p.id === 'premium');
 
   const toggleOffering = (item: string) => {
     setOfferings((prev) =>
@@ -461,45 +458,39 @@ export function StoreRegistration({
             </h1>
 
             <div className="mt-3 space-y-2.5">
-              <button
-                type="button"
-                onClick={() => setPlan('gratis')}
-                className={`w-full text-left bg-white rounded-[14px] p-3.5 transition-colors ${
-                  plan === 'gratis'
-                    ? 'border-2 border-[var(--brand)]'
-                    : 'border border-[#E3E4E8]'
-                }`}
-              >
-                <div className="flex justify-between items-center">
-                  <strong className="text-[16px]">Grátis</strong>
-                  <span className="text-[14px] font-bold tabular-nums">R$ 0</span>
-                </div>
-                <p className="text-[13px] text-[#5F6368] mt-1 leading-relaxed">
-                  Perfil, catálogo, pedidos e relatórios básicos. Comissão de{' '}
-                  {freePlan?.commissionPercent ?? 8}% por pedido.
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPlan('premium')}
-                className={`w-full text-left bg-white rounded-[14px] p-3.5 transition-colors ${
-                  plan === 'premium'
-                    ? 'border-2 border-[var(--brand)]'
-                    : 'border border-[#E3E4E8]'
-                }`}
-              >
-                <div className="flex justify-between items-center">
-                  <strong className="text-[16px]">Premium</strong>
-                  <span className="text-[14px] font-bold tabular-nums">
-                    {formatBRL(premiumPlan?.monthlyPrice ?? 149)}/mês
-                  </span>
-                </div>
-                <p className="text-[13px] text-[#5F6368] mt-1 leading-relaxed">
-                  Destaque no app, cupons, relatórios avançados, orçamento por foto e vários usuários. Comissão de{' '}
-                  {premiumPlan?.commissionPercent ?? 5}% por pedido.
-                </p>
-              </button>
+              {state.plans.map((pl) => {
+                const selected = plan === pl.id;
+                const isRecommended = Boolean(pl.recommended || pl.id === 'profissional');
+                return (
+                  <button
+                    key={pl.id}
+                    type="button"
+                    onClick={() => setPlan(pl.id)}
+                    className={`w-full text-left bg-white rounded-[14px] p-3.5 transition-colors ${
+                      selected
+                        ? 'border-2 border-[var(--brand)]'
+                        : 'border border-[#E3E4E8]'
+                    }`}
+                  >
+                    <div className="flex justify-between items-center gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <strong className="text-[16px]">{pl.name}</strong>
+                        {isRecommended && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#FDF2F3] text-[#991B1B] text-[10.5px] font-bold">
+                            Recomendado
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[14px] font-bold tabular-nums shrink-0">
+                        {formatBRLCents(pl.monthlyPrice)}/mês
+                      </span>
+                    </div>
+                    <p className="text-[12.5px] text-[#4B5563] mt-1 leading-relaxed">
+                      {pl.benefits.slice(0, 4).join(' · ')}.
+                    </p>
+                  </button>
+                );
+              })}
             </div>
 
             <label className="flex items-center gap-3 mt-4 min-h-[44px] text-[13px] text-[#16181D] cursor-pointer">

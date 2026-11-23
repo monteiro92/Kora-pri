@@ -1,6 +1,8 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
+  INITIAL_ADDONS,
   INITIAL_BANNER,
+  INITIAL_CART_ITEMS,
   INITIAL_CITIES,
   INITIAL_INVOICES,
   INITIAL_NOTIFICATIONS,
@@ -16,13 +18,16 @@ import {
   CartItem,
   City,
   DeliveryMode,
+  HomeBanner,
   Invoice,
   NotificationItem,
   Order,
   OrderStatus,
+  PlanAddon,
   PlanConfig,
   PlanId,
   PromoBanner,
+  PublicRotationPayload,
   Review,
   ReviewAspect,
   ServiceCategory,
@@ -36,6 +41,11 @@ import {
   UserAccount,
   UserAddress,
 } from '../types';
+import {
+  fetchPublicBanners,
+  subscribeToBannerUpdates,
+} from '../services/bannersApi';
+import { fetchPublicStoreRotation, syncAdminRotationStores } from '../services/rotationApi';
 import { formatNowTime, getInitials, NEXT_ORDER_STATUS } from '../utils/format';
 
 const STORAGE_KEY = 'zunet_app_state_v1';
@@ -52,6 +62,7 @@ interface KoraState {
   notifications: NotificationItem[];
   invoices: Invoice[];
   plans: PlanConfig[];
+  addons: PlanAddon[];
   banner: PromoBanner;
   tickets: SupportTicket[];
   currentUserId: string | null;
@@ -71,10 +82,11 @@ const DEFAULT_STATE: KoraState = {
   notifications: INITIAL_NOTIFICATIONS,
   invoices: INITIAL_INVOICES,
   plans: INITIAL_PLANS,
+  addons: INITIAL_ADDONS,
   banner: INITIAL_BANNER,
   tickets: INITIAL_TICKETS,
   currentUserId: 'user-cliente-1',
-  cart: [],
+  cart: INITIAL_CART_ITEMS,
   selectedNeighborhood: 'Centro',
 };
 
@@ -115,15 +127,118 @@ function loadState(): KoraState {
         ? parsed.selectedCityId
         : 'city-balsas-ma';
 
+    const normalizePlanId = (rawPlan: unknown): PlanId => {
+      if (
+        rawPlan === 'gratis' ||
+        rawPlan === 'destaque' ||
+        rawPlan === 'profissional' ||
+        rawPlan === 'business'
+      ) {
+        return rawPlan;
+      }
+      if (rawPlan === 'premium') return 'profissional';
+      return 'gratis';
+    };
+
+    const seedStoreById = new Map(DEFAULT_STATE.stores.map((s) => [s.id, s]));
     const rawStores = Array.isArray(parsed.stores)
       ? parsed.stores
       : DEFAULT_STATE.stores;
 
-    const stores = rawStores.map((store) =>
-      store.id === 'store-kora-centro' && !store.logoUrl
-        ? { ...store, logoUrl: '/assets/aistudio/logo-red_503d6ebf.svg' }
-        : store
+    const migratedStores: Store[] = rawStores.map((store) => {
+      const seed = seedStoreById.get(store.id);
+      const nextPlan = normalizePlanId(store.plan);
+      if (seed) {
+        return {
+          ...store,
+          name: store.id === 'store-tecnobalsas' && store.name === 'TecnoBalsas Cell' ? seed.name : store.name,
+          initials: store.id === 'store-tecnobalsas' && store.initials === 'TB' ? seed.initials : store.initials,
+          plan: nextPlan,
+          verified:
+            store.id === 'store-balsas-tech' && !store.verified
+              ? seed.verified
+              : store.verified,
+          logoUrl: store.logoUrl ?? seed.logoUrl,
+          emblemColor: store.emblemColor ?? seed.emblemColor,
+          emblemIcon: store.emblemIcon ?? seed.emblemIcon,
+          highlightTag: store.highlightTag !== undefined ? store.highlightTag : seed.highlightTag,
+          minServiceLabel: store.minServiceLabel ?? seed.minServiceLabel,
+          rating:
+            store.id === 'store-balsas-tech' && store.rating === 4.7
+              ? seed.rating
+              : store.rating ?? seed.rating,
+          reviewCount: store.reviewCount || seed.reviewCount,
+        };
+      }
+      return { ...store, plan: nextPlan };
+    });
+
+    const inforcellSeed = seedStoreById.get('store-inforcell-balsas');
+    const stores =
+      inforcellSeed && !migratedStores.some((s) => s.id === inforcellSeed.id)
+        ? [migratedStores[0], inforcellSeed, ...migratedStores.slice(1)].filter(Boolean)
+        : migratedStores;
+
+    const rawServices = Array.isArray(parsed.services)
+      ? parsed.services
+      : DEFAULT_STATE.services;
+    const existingServiceIds = new Set(rawServices.map((s) => s.id));
+    const missingSeedServices = DEFAULT_STATE.services.filter(
+      (s) => !existingServiceIds.has(s.id) && (s.storeId === 'store-inforcell-balsas' || s.storeId === 'store-tecnobalsas')
     );
+    const services = [...rawServices, ...missingSeedServices];
+
+    const hasNewPlans =
+      Array.isArray(parsed.plans) &&
+      parsed.plans.some((p) => p.id === 'destaque') &&
+      parsed.plans.some((p) => p.id === 'profissional') &&
+      parsed.plans.some((p) => p.id === 'business');
+
+    const plans = hasNewPlans ? parsed.plans! : DEFAULT_STATE.plans;
+
+    const addons =
+      Array.isArray(parsed.addons) && parsed.addons.length > 0
+        ? parsed.addons
+        : DEFAULT_STATE.addons;
+
+    const invoices = (Array.isArray(parsed.invoices)
+      ? parsed.invoices
+      : DEFAULT_STATE.invoices
+    ).map((inv) => ({
+      ...inv,
+      plan: normalizePlanId(inv.plan),
+    }));
+
+    const rawNotifications = Array.isArray(parsed.notifications)
+      ? parsed.notifications
+      : DEFAULT_STATE.notifications;
+
+    const hasUpgradedNotifications = rawNotifications.some(
+      (n) => n.id === 'not-4039'
+    );
+    const legacySeedIds = new Set(['not-1', 'not-2', 'not-3', 'not-4']);
+    const notifications: NotificationItem[] = hasUpgradedNotifications
+      ? rawNotifications
+      : [
+          ...rawNotifications.filter((n) => !legacySeedIds.has(n.id)),
+          ...DEFAULT_STATE.notifications,
+        ];
+
+    const rawOrders = Array.isArray(parsed.orders)
+      ? parsed.orders
+      : DEFAULT_STATE.orders;
+    const hasUpgradedOrders = rawOrders.some((o) => o.id === 'ord-4040');
+    const existingOrderIds = new Set(rawOrders.map((o) => o.id));
+    const orders: Order[] = hasUpgradedOrders
+      ? rawOrders
+      : [
+          ...DEFAULT_STATE.orders.filter((o) => !existingOrderIds.has(o.id)),
+          ...rawOrders,
+        ];
+
+    const rawCart = Array.isArray(parsed.cart) ? parsed.cart : DEFAULT_STATE.cart;
+    const cart =
+      !hasUpgradedOrders && rawCart.length === 0 ? DEFAULT_STATE.cart : rawCart;
 
     return {
       ...DEFAULT_STATE,
@@ -133,27 +248,19 @@ function loadState(): KoraState {
       guestMode: Boolean(parsed.guestMode),
       users,
       stores,
-      services: Array.isArray(parsed.services)
-        ? parsed.services
-        : DEFAULT_STATE.services,
-      orders: Array.isArray(parsed.orders) ? parsed.orders : DEFAULT_STATE.orders,
+      services,
+      orders,
       reviews: Array.isArray(parsed.reviews) ? parsed.reviews : DEFAULT_STATE.reviews,
-      notifications: Array.isArray(parsed.notifications)
-        ? parsed.notifications
-        : DEFAULT_STATE.notifications,
-      invoices: Array.isArray(parsed.invoices)
-        ? parsed.invoices
-        : DEFAULT_STATE.invoices,
-      plans:
-        Array.isArray(parsed.plans) && parsed.plans.length > 0
-          ? parsed.plans
-          : DEFAULT_STATE.plans,
+      notifications,
+      invoices,
+      plans,
+      addons,
       banner:
         parsed.banner && typeof parsed.banner === 'object'
           ? { ...DEFAULT_STATE.banner, ...parsed.banner }
           : DEFAULT_STATE.banner,
       tickets: Array.isArray(parsed.tickets) ? parsed.tickets : DEFAULT_STATE.tickets,
-      cart: Array.isArray(parsed.cart) ? parsed.cart : DEFAULT_STATE.cart,
+      cart,
       selectedNeighborhood:
         typeof parsed.selectedNeighborhood === 'string' &&
         parsed.selectedNeighborhood.trim()
@@ -224,10 +331,14 @@ interface KoraContextValue {
     warrantyDays?: number;
   }) => void;
   removeFromCart: (cartItemId: string) => void;
+  restoreCartItem: (item: CartItem) => void;
   checkoutCart: (input: {
     deliveryMode: DeliveryMode;
     deliveryAddress?: string;
     paymentMethod: string;
+    deliveryFee?: number;
+    discountAmount?: number;
+    couponCode?: string;
   }) => Order[];
   requestStoreQuote: (input: {
     storeId: string;
@@ -238,6 +349,7 @@ interface KoraContextValue {
     estimatedTotal?: number;
   }) => Order | null;
   advanceOrderStatus: (orderId: string, nextStatus: OrderStatus) => { ok: boolean; error?: string };
+  confirmOrderDelivered: (orderId: string) => void;
   sendOrderQuote: (orderId: string, newTotal: number, estimatedDeliveryLabel: string, quoteNote: string) => void;
   updateOrderInternalNotes: (orderId: string, notes: string) => void;
   submitReview: (input: {
@@ -248,6 +360,9 @@ interface KoraContextValue {
   }) => { ok: boolean; error?: string };
   markNotificationRead: (notificationId: string) => void;
   markAllNotificationsRead: () => void;
+  addNotification: (
+    input: Omit<NotificationItem, 'id' | 'userId' | 'createdAt'>
+  ) => NotificationItem | null;
   toggleStoreOpen: (storeId: string) => void;
   updateStoreLogo: (storeId: string, logoUrl?: string) => void;
   upgradeStorePlan: (storeId: string, plan: PlanId) => void;
@@ -279,9 +394,17 @@ interface KoraContextValue {
   masterToggleCityAvailable: (cityId: string) => { ok: boolean; error?: string };
   masterDeleteCity: (cityId: string) => { ok: boolean; error?: string };
   masterUpdatePlan: (planId: PlanId, patch: Partial<PlanConfig>) => void;
+  masterUpdateAddon: (addonId: string, patch: Partial<PlanAddon>) => void;
   masterUpdateInvoiceStatus: (invoiceId: string, status: Invoice['status']) => void;
   masterCreateInvoice: (storeId: string, dueDate: string) => void;
   masterUpdateBanner: (banner: PromoBanner) => void;
+  publicBanners: HomeBanner[];
+  publicBannersLoaded: boolean;
+  refreshPublicBanners: () => Promise<void>;
+  storeRotation: PublicRotationPayload | null;
+  refreshStoreRotation: (city?: string) => Promise<PublicRotationPayload | null>;
+  masterAdminToken: string | null;
+  setMasterAdminToken: (token: string | null) => void;
   createSupportTicket: (subject: string, message: string) => void;
   masterResolveTicket: (ticketId: string) => void;
   resetDemoData: () => void;
@@ -291,6 +414,71 @@ const KoraContext = createContext<KoraContextValue | null>(null);
 
 export function KoraProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<KoraState>(() => loadState());
+  const [publicBanners, setPublicBanners] = useState<HomeBanner[]>([]);
+  const [publicBannersLoaded, setPublicBannersLoaded] = useState(false);
+  const [storeRotation, setStoreRotation] = useState<PublicRotationPayload | null>(null);
+  // Bearer token mantido exclusivamente em memória JS/React (nunca em localStorage/sessionStorage)
+  const [masterAdminToken, setMasterAdminToken] = useState<string | null>(null);
+
+  const refreshPublicBanners = useCallback(async () => {
+    try {
+      const list = await fetchPublicBanners();
+      setPublicBanners(list);
+    } catch {
+      // Keep last known banners on transient network error
+    } finally {
+      setPublicBannersLoaded(true);
+    }
+  }, []);
+
+  const refreshStoreRotation = useCallback(
+    async (city?: string): Promise<PublicRotationPayload | null> => {
+      try {
+        const data = await fetchPublicStoreRotation(city);
+        setStoreRotation(data);
+        return data;
+      } catch {
+        return null;
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    void refreshPublicBanners();
+    void refreshStoreRotation();
+
+    const unsubscribe = subscribeToBannerUpdates(
+      (nextBanners) => {
+        setPublicBanners(nextBanners);
+        setPublicBannersLoaded(true);
+      },
+      () => {
+        void refreshPublicBanners();
+      }
+    );
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshPublicBanners();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      unsubscribe();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [refreshPublicBanners, refreshStoreRotation]);
+
+  useEffect(() => {
+    if (!masterAdminToken) return;
+    void syncAdminRotationStores(masterAdminToken, state.stores)
+      .then(() => refreshStoreRotation())
+      .catch(() => {
+        // Ignore transient sync error; admin panel shows explicit feedback
+      });
+  }, [masterAdminToken, state.stores, refreshStoreRotation]);
 
   useEffect(() => {
     try {
@@ -380,6 +568,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
+    setMasterAdminToken(null);
     setState((prev) => ({ ...prev, currentUserId: null, guestMode: false }));
   };
 
@@ -471,13 +660,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
 
     const planCfg = state.plans.find((p) => p.id === input.plan);
     const newInvoices: Invoice[] =
-      input.plan === 'premium' && planCfg
+      input.plan !== 'gratis' && planCfg && planCfg.monthlyPrice > 0
         ? [
             {
               id: `inv-${Date.now()}`,
               storeId,
               storeName: newStore.name,
-              plan: 'premium',
+              plan: input.plan,
               amount: planCfg.monthlyPrice,
               dueDate: '30/11',
               status: 'pendente',
@@ -585,6 +774,17 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       product.condition === 'Seminovo' && product.batteryHealth
         ? ` · Bateria ${product.batteryHealth}%`
         : '';
+    const specTags = product.specs
+      .split('·')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const tags = [
+      product.condition,
+      ...specTags,
+      ...(product.condition === 'Seminovo' && product.batteryHealth
+        ? [`Bateria ${product.batteryHealth}%`]
+        : []),
+    ];
     const item: CartItem = {
       id: `cart-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       storeId: product.storeId,
@@ -592,8 +792,10 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       serviceName: product.name,
       deviceModel: `${product.condition} · ${product.specs}${batteryPart}`,
       price: product.price,
-      estimatedTime: 'Pronta entrega',
+      estimatedTime: 'Pronto em até 30 min',
       warrantyDays: parseWarrantyDays(product.warrantyLabel),
+      imageUrl: product.imageUrl,
+      tags,
     };
     setState((prev) => ({ ...prev, cart: [...prev.cart, item] }));
   };
@@ -630,18 +832,38 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const restoreCartItem = (item: CartItem) => {
+    setState((prev) => ({
+      ...prev,
+      cart: prev.cart.some((c) => c.id === item.id) ? prev.cart : [item, ...prev.cart],
+    }));
+  };
+
   const checkoutCart = (input: {
     deliveryMode: DeliveryMode;
     deliveryAddress?: string;
     paymentMethod: string;
+    deliveryFee?: number;
+    discountAmount?: number;
+    couponCode?: string;
   }): Order[] => {
     if (!currentUser || state.cart.length === 0) return [];
     const nowTime = formatNowTime();
     const nowIso = new Date().toISOString();
+    const maxCode = state.orders.reduce(
+      (max, ord) => Math.max(max, Number(ord.code) || 0),
+      4040
+    );
+    const fee = Math.max(0, input.deliveryFee ?? 0);
+    const discount = Math.max(0, input.discountAmount ?? 0);
 
     const createdOrders: Order[] = state.cart.map((item, index) => {
       const store = state.stores.find((s) => s.id === item.storeId);
-      const code = String(4030 + state.orders.length + index);
+      const code = String(maxCode + 1 + index);
+      const adjustedTotal =
+        index === 0 && item.price > 0
+          ? Math.max(0, item.price + fee - discount)
+          : item.price;
       return {
         id: `ord-${Date.now()}-${index}`,
         code,
@@ -656,9 +878,11 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         deliveryMode: input.deliveryMode,
         deliveryAddress:
           input.deliveryMode === 'entrega' ? input.deliveryAddress : undefined,
-        paymentMethod: input.paymentMethod,
+        paymentMethod: input.couponCode
+          ? `${input.paymentMethod} · Cupom ${input.couponCode}`
+          : input.paymentMethod,
         status: 'recebido',
-        total: item.price,
+        total: adjustedTotal,
         estimatedTime: item.estimatedTime,
         estimatedDeliveryLabel: `Previsão: ${item.estimatedTime}`,
         warrantyDays: item.warrantyDays,
@@ -673,11 +897,18 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       id: `not-${Date.now()}-${idx}`,
       userId: currentUser.id,
       type: 'pedido',
-      title: 'Pedido recebido',
+      title: `Pedido #${ord.code} recebido`,
       body: `${ord.storeName} recebeu seu pedido #${ord.code} (${ord.serviceName}).`,
       timeLabel: 'agora',
       read: false,
       orderId: ord.id,
+      dateGroup: 'hoje',
+      storeName: ord.storeName,
+      itemLabel: ord.serviceName,
+      orderCode: `#${ord.code}`,
+      stepIndex: 0,
+      statusVariant: 'received',
+      pickupPin: String(1000 + ((Number(ord.code) * 73 + idx * 19) % 9000)),
       createdAt: nowIso,
     }));
 
@@ -749,6 +980,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       timeLabel: 'agora',
       read: false,
       orderId: newOrder.id,
+      dateGroup: 'hoje',
+      storeName: store.name,
+      itemLabel: newOrder.deviceModel,
+      orderCode: `#${code}`,
+      stepIndex: 0,
+      statusVariant: 'received',
+      pickupPin: String(1000 + ((Number(code) * 59) % 9000)),
       createdAt: nowIso,
     };
 
@@ -816,15 +1054,48 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       },
     };
 
+    const isRepairStatus =
+      nextStatus === 'diagnostico' ||
+      nextStatus === 'em_reparo' ||
+      nextStatus === 'pronto';
+
+    const stepIndexByStatus: Record<OrderStatus, 0 | 1 | 2> = {
+      recebido: 0,
+      diagnostico: 1,
+      em_reparo: 1,
+      pronto: 2,
+      entregue: 2,
+      cancelado: 0,
+    };
+
+    const statusVariantByStatus: Record<
+      OrderStatus,
+      'received' | 'repair' | 'ready'
+    > = {
+      recebido: 'received',
+      diagnostico: 'repair',
+      em_reparo: 'repair',
+      pronto: 'ready',
+      entregue: 'ready',
+      cancelado: 'received',
+    };
+
     const newNotif: NotificationItem = {
       id: `not-${Date.now()}`,
       userId: order.clientId,
-      type: 'pedido',
+      type: isRepairStatus ? 'reparo' : 'pedido',
       title: notifCopy[nextStatus].title,
       body: notifCopy[nextStatus].body,
       timeLabel: 'agora',
       read: false,
       orderId: order.id,
+      dateGroup: 'hoje',
+      storeName: order.storeName,
+      itemLabel: order.serviceName,
+      orderCode: `#${order.code}`,
+      stepIndex: stepIndexByStatus[nextStatus],
+      statusVariant: statusVariantByStatus[nextStatus],
+      pickupPin: String(1000 + ((Number(order.code) * 41) % 9000)),
       createdAt: nowIso,
     };
 
@@ -846,6 +1117,28 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     }));
 
     return { ok: true };
+  };
+
+  const confirmOrderDelivered = (orderId: string) => {
+    const order = state.orders.find((o) => o.id === orderId);
+    if (!order || order.status === 'entregue' || order.status === 'cancelado') return;
+    const nowTime = formatNowTime();
+    setState((prev) => ({
+      ...prev,
+      orders: prev.orders.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              status: 'entregue',
+              estimatedDeliveryLabel: 'Recebimento confirmado',
+              statusHistory: [
+                ...o.statusHistory,
+                { status: 'entregue', timestamp: nowTime, note: 'Confirmado pelo cliente' },
+              ],
+            }
+          : o
+      ),
+    }));
   };
 
   const sendOrderQuote = (
@@ -967,6 +1260,23 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const addNotification = (
+    input: Omit<NotificationItem, 'id' | 'userId' | 'createdAt'>
+  ): NotificationItem | null => {
+    const targetUserId = currentUser?.id ?? 'user-cliente-1';
+    const created: NotificationItem = {
+      ...input,
+      id: `not-sim-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      userId: targetUserId,
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      notifications: [created, ...prev.notifications],
+    }));
+    return created;
+  };
+
   const toggleStoreOpen = (storeId: string) => {
     setState((prev) => ({
       ...prev,
@@ -984,13 +1294,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       stores: prev.stores.map((s) => (s.id === storeId ? { ...s, plan } : s)),
       invoices:
-        plan === 'premium'
+        plan !== 'gratis' && planCfg.monthlyPrice > 0
           ? [
               {
                 id: `inv-${Date.now()}`,
                 storeId,
                 storeName: store.name,
-                plan: 'premium',
+                plan,
                 amount: planCfg.monthlyPrice,
                 dueDate: '30/11',
                 status: 'pendente',
@@ -1216,7 +1526,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       plan: input.plan,
       verified: false,
       isOpen: true,
-      freeDelivery: input.plan === 'premium',
+      freeDelivery: input.plan !== 'gratis',
       distanceKm: 1.5,
       etaText: '30–45 min',
       rating: null,
@@ -1243,6 +1553,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({
       ...prev,
       plans: prev.plans.map((p) => (p.id === planId ? { ...p, ...patch } : p)),
+    }));
+  };
+
+  const masterUpdateAddon = (addonId: string, patch: Partial<PlanAddon>) => {
+    setState((prev) => ({
+      ...prev,
+      addons: prev.addons.map((a) => (a.id === addonId ? { ...a, ...patch } : a)),
     }));
   };
 
@@ -1332,14 +1649,17 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         addProductToCart,
         addQuoteToCart,
         removeFromCart,
+        restoreCartItem,
         checkoutCart,
         requestStoreQuote,
         advanceOrderStatus,
+        confirmOrderDelivered,
         sendOrderQuote,
         updateOrderInternalNotes,
         submitReview,
         markNotificationRead,
         markAllNotificationsRead,
+        addNotification,
         toggleStoreOpen,
         updateStoreLogo,
         upgradeStorePlan,
@@ -1355,9 +1675,17 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         masterToggleCityAvailable,
         masterDeleteCity,
         masterUpdatePlan,
+        masterUpdateAddon,
         masterUpdateInvoiceStatus,
         masterCreateInvoice,
         masterUpdateBanner,
+        publicBanners,
+        publicBannersLoaded,
+        refreshPublicBanners,
+        storeRotation,
+        refreshStoreRotation,
+        masterAdminToken,
+        setMasterAdminToken,
         createSupportTicket,
         masterResolveTicket,
         resetDemoData,

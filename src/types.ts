@@ -2,7 +2,7 @@ export type UserRole = 'cliente' | 'lojista' | 'admin';
 
 export type StoreStatus = 'ativa' | 'em_analise' | 'pausada' | 'recusada';
 
-export type PlanId = 'gratis' | 'premium';
+export type PlanId = 'gratis' | 'destaque' | 'profissional' | 'business';
 
 export type ServiceCategory = 'Tela' | 'Bateria' | 'Reparos' | 'Acessórios' | 'iPhone' | 'Samsung';
 
@@ -75,6 +75,10 @@ export interface Store {
   name: string;
   initials: string;
   logoUrl?: string;
+  emblemColor?: string;
+  emblemIcon?: 'zunet' | 'smartphone' | 'wrench' | 'cpu' | 'shield';
+  highlightTag?: 'melhor_avaliado' | 'mais_proximo' | null;
+  minServiceLabel?: string;
   accentInitial?: boolean;
   darkLogo?: boolean;
   document: string; // CNPJ ou CPF
@@ -172,16 +176,27 @@ export interface Review {
   createdAt: string;
 }
 
+export type NotificationCategory = 'pedido' | 'reparo' | 'promocao';
+
 export interface NotificationItem {
   id: string;
   userId: string;
-  type: 'pedido' | 'promocao';
+  type: NotificationCategory;
   title: string;
   body: string;
   timeLabel: string;
   read: boolean;
   orderId?: string;
   createdAt: string;
+  dateGroup?: 'hoje' | 'ontem';
+  storeName?: string;
+  itemLabel?: string;
+  orderCode?: string;
+  stepIndex?: 0 | 1 | 2;
+  statusVariant?: 'received' | 'repair' | 'ready' | 'promo';
+  couponCode?: string;
+  couponValidity?: string;
+  pickupPin?: string;
 }
 
 export interface Invoice {
@@ -199,7 +214,18 @@ export interface PlanConfig {
   name: string;
   monthlyPrice: number;
   commissionPercent: number;
+  recommended?: boolean;
+  tagline?: string;
   benefits: string[];
+}
+
+export interface PlanAddon {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  billingCycle: string;
+  active: boolean;
 }
 
 export interface PromoBanner {
@@ -207,6 +233,19 @@ export interface PromoBanner {
   subtitle: string;
   ctaLabel: string;
   active: boolean;
+}
+
+export interface HomeBanner {
+  id: string;
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  linkUrl: string;
+  imageUrl: string;
+  active: boolean;
+  position: 1 | 2 | 3;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface SupportTicket {
@@ -229,4 +268,59 @@ export interface CartItem {
   price: number;
   estimatedTime: string;
   warrantyDays: number;
+  imageUrl?: string;
+  tags?: string[];
 }
+
+export type StorePlanStatus = 'ativo' | 'expirado' | 'suspenso';
+
+export interface RotationSettings {
+  premiumEnabled: boolean;
+  freeEnabled: boolean;
+  intervalSeconds: number;
+  updatedAt: string;
+}
+
+export interface RotationStoreRecord {
+  id: string;
+  name: string;
+  city: string;
+  neighborhood: string;
+  plan: PlanId;
+  status: StoreStatus;
+  planStatus: StorePlanStatus;
+  rotationSuspended: boolean;
+  category: 'premium' | 'free' | 'ineligible';
+  ineligibleReason: string | null;
+  impressions: number;
+  leadImpressions: number;
+  sharePercent: number;
+  lastShownAt: string | null;
+  lastLeadAt: string | null;
+}
+
+export interface PublicRotationPayload {
+  settings: RotationSettings;
+  cycleIndex: number;
+  serverTime: string;
+  nextRotationAt: string;
+  premiumStoreIds: string[];
+  freeStoreIds: string[];
+}
+
+export interface AdminRotationPayload {
+  settings: RotationSettings;
+  cycleIndex: number;
+  nextRotationAt: string;
+  premiumOrderIds: string[];
+  freeOrderIds: string[];
+  summary: {
+    premiumCount: number;
+    freeCount: number;
+    ineligibleCount: number;
+    totalPremiumImpressions: number;
+    totalFreeImpressions: number;
+  };
+  stores: RotationStoreRecord[];
+}
+

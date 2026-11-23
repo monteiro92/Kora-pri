@@ -17,7 +17,9 @@ import { Order, OrderStatus, ServiceCategory, ServiceItem } from '../../types';
 import {
   buildWhatsAppUrl,
   formatBRL,
+  formatBRLCents,
   getOrderStatusStyle,
+  getPlanLabel,
   NEXT_ORDER_STATUS,
   ORDER_STATUS_LABEL,
   ORDER_STEPS,
@@ -37,7 +39,13 @@ const SHORT_STEP_LABEL: Record<Exclude<OrderStatus, 'cancelado'>, string> = {
   entregue: 'Entregue',
 };
 
-export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
+export function StoreAdminApp({
+  onLogout,
+  onOpenPlans,
+}: {
+  onLogout?: () => void;
+  onOpenPlans?: () => void;
+}) {
   const {
     state,
     currentStore,
@@ -148,7 +156,8 @@ export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
   }
 
   const activePlan = state.plans.find((p) => p.id === currentStore.plan);
-  const premiumPlan = state.plans.find((p) => p.id === 'premium');
+  const recommendedPlan =
+    state.plans.find((p) => p.id === 'profissional') ?? state.plans[2] ?? state.plans[0];
 
   const todayPrefix = new Date().toISOString().slice(0, 10);
   const ordersToday = storeOrders.filter(
@@ -959,24 +968,20 @@ export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
                   Seu plano atual
                 </div>
                 <div className="text-[16px] font-extrabold mt-0.5">
-                  {activePlan?.name ?? 'Grátis'} ·{' '}
-                  {activePlan && activePlan.monthlyPrice > 0
-                    ? `${formatBRL(activePlan.monthlyPrice)}/mês`
-                    : 'R$ 0/mês'}
+                  {activePlan?.name ?? getPlanLabel(currentStore.plan)} ·{' '}
+                  {formatBRLCents(activePlan?.monthlyPrice ?? 0)}/mês
                 </div>
                 <div className="text-[12px] text-[#5F6368] mt-0.5">
                   Comissão de {commissionRate}% por pedido
                 </div>
               </div>
-              {currentStore.plan === 'gratis' && (
-                <button
-                  type="button"
-                  onClick={() => setPremiumModalOpen(true)}
-                  className="h-[44px] px-3.5 rounded-[12px] bg-[var(--brand)] text-white text-[13px] font-bold shrink-0"
-                >
-                  Assinar Premium
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => (onOpenPlans ? onOpenPlans() : setPremiumModalOpen(true))}
+                className="h-[44px] px-3.5 rounded-[12px] bg-[var(--brand)] text-white text-[13px] font-bold shrink-0"
+              >
+                Ver planos
+              </button>
             </div>
 
             <div>
@@ -1266,17 +1271,16 @@ export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
         </div>
       )}
 
-      {/* ===================== MODAL PREMIUM ===================== */}
+      {/* ===================== MODAL PLANOS ===================== */}
       {premiumModalOpen && (
         <div className="absolute inset-0 bg-black/45 z-40 flex items-end">
           <div className="w-full bg-white rounded-t-[20px] p-4 pb-6 space-y-3">
             <div className="text-[18px] font-extrabold">
-              Plano Premium · {formatBRL(premiumPlan?.monthlyPrice ?? 149)}/mês
+              Plano {recommendedPlan?.name ?? 'Profissional'} ·{' '}
+              {formatBRLCents(recommendedPlan?.monthlyPrice ?? 59.9)}/mês
             </div>
-            <p className="text-[13px] text-[#5F6368] leading-relaxed">
-              Destaque nas buscas de Balsas, cupons promocionais, relatórios
-              avançados, orçamento por foto, vários usuários e comissão reduzida
-              de {premiumPlan?.commissionPercent ?? 5}% por pedido.
+            <p className="text-[13px] text-[#4B5563] leading-relaxed">
+              Tudo do plano Destaque, relatórios avançados, vários usuários, gerador de Display QR Code, catálogo compartilhável e histórico de clientes.
             </p>
             <div className="flex gap-2 pt-2">
               <button
@@ -1289,13 +1293,13 @@ export function StoreAdminApp({ onLogout }: { onLogout?: () => void }) {
               <button
                 type="button"
                 onClick={() => {
-                  upgradeStorePlan(currentStore.id, 'premium');
+                  upgradeStorePlan(currentStore.id, 'profissional');
                   setPremiumModalOpen(false);
-                  showToast('Plano atualizado para Premium.');
+                  showToast('Plano atualizado para Profissional.');
                 }}
-                className="flex-[1.6] h-[48px] rounded-[12px] bg-[#16181D] text-white text-[14px] font-bold"
+                className="flex-[1.6] h-[48px] rounded-[12px] bg-[#991B1B] text-white text-[14px] font-bold"
               >
-                Ativar Premium
+                Ativar Profissional
               </button>
             </div>
           </div>

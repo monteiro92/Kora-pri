@@ -4,6 +4,7 @@ import { ClientApp } from './components/client/ClientApp';
 import { MasterAdminApp } from './components/master/MasterAdminApp';
 import { CitySelectScreen } from './components/onboarding/CitySelectScreen';
 import { SplashScreen } from './components/onboarding/SplashScreen';
+import { PlansPage } from './components/PlansPage';
 import { StoreAdminApp } from './components/store/StoreAdminApp';
 import { StoreRegistration } from './components/StoreRegistration';
 import { KoraProvider, useKora } from './context/KoraContext';
@@ -73,6 +74,8 @@ function shouldShowInitialSplash(path: string): boolean {
     path.startsWith('/admin') ||
     path.startsWith('/loja') ||
     path.startsWith('/lojista') ||
+    path === '/planos' ||
+    path === '/assinaturas' ||
     path === '/cadastro' ||
     path === '/cadastro-loja'
   ) {
@@ -88,6 +91,19 @@ function KoraRouter() {
     shouldShowInitialSplash(readRoutePath())
   );
   const [pickingCityFromApp, setPickingCityFromApp] = useState(false);
+
+  useEffect(() => {
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (showSplash) {
+      document.documentElement.style.backgroundColor = '#0D0204';
+      document.body.style.backgroundColor = '#0D0204';
+      if (themeMeta) themeMeta.setAttribute('content', '#0D0204');
+    } else {
+      document.documentElement.style.backgroundColor = '#FFFFFF';
+      document.body.style.backgroundColor = '#F8F8F9';
+      if (themeMeta) themeMeta.setAttribute('content', '#FFFFFF');
+    }
+  }, [showSplash]);
 
   useEffect(() => {
     const syncRoute = () => {
@@ -155,7 +171,7 @@ function KoraRouter() {
       {showSplash && (
         <SplashScreen
           onFinish={handleSplashFinish}
-          durationMs={2500}
+          durationMs={3200}
           cityName={selectedCity?.name ?? 'Balsas'}
         />
       )}
@@ -167,8 +183,25 @@ function KoraRouter() {
     return (
       <SplashScreen
         onFinish={handleSplashFinish}
-        durationMs={2500}
+        durationMs={3200}
         cityName={selectedCity?.name ?? 'Balsas'}
+      />
+    );
+  }
+
+  // Página completa de Planos e Assinaturas ZUNET
+  if (routePath === '/planos' || routePath === '/assinaturas') {
+    const backPath =
+      currentUser?.role === 'admin'
+        ? '/mestre'
+        : currentUser?.role === 'lojista'
+        ? '/loja'
+        : '/';
+    return (
+      <PlansPage
+        onBack={() => navigate(backPath)}
+        onStartStoreRegistration={() => navigate('/cadastro')}
+        currentStoreId={currentUser?.storeId}
       />
     );
   }
@@ -254,7 +287,12 @@ function KoraRouter() {
   // Rota /admin ou /mestre -> Admin mestre
   if (wantsMestre) {
     if (currentUser?.role === 'admin') {
-      return <MasterAdminApp onLogout={handleLogout} />;
+      return (
+        <MasterAdminApp
+          onLogout={handleLogout}
+          onOpenPlans={() => navigate('/planos')}
+        />
+      );
     }
     return (
       <AuthScreen
@@ -273,7 +311,12 @@ function KoraRouter() {
   // Rota /loja ou /lojista -> Admin da loja
   if (wantsLoja) {
     if (currentUser?.role === 'lojista') {
-      return <StoreAdminApp onLogout={handleLogout} />;
+      return (
+        <StoreAdminApp
+          onLogout={handleLogout}
+          onOpenPlans={() => navigate('/planos')}
+        />
+      );
     }
     return (
       <AuthScreen
@@ -351,10 +394,20 @@ function KoraRouter() {
 
   // Qualquer outra rota desconhecida
   if (currentUser?.role === 'admin') {
-    return <MasterAdminApp onLogout={handleLogout} />;
+    return (
+      <MasterAdminApp
+        onLogout={handleLogout}
+        onOpenPlans={() => navigate('/planos')}
+      />
+    );
   }
   if (currentUser?.role === 'lojista') {
-    return <StoreAdminApp onLogout={handleLogout} />;
+    return (
+      <StoreAdminApp
+        onLogout={handleLogout}
+        onOpenPlans={() => navigate('/planos')}
+      />
+    );
   }
   if (currentUser?.role === 'cliente' || state.guestMode) {
     return renderWithSplashOverlay(

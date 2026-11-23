@@ -385,10 +385,10 @@ export function AuthScreen({
               </button>
 
               <h1 className="text-[24px] font-extrabold tracking-[-0.6px] text-[#16181D] mt-1 leading-tight">
-                Criar conta
+                Criar conta gratuita
               </h1>
-              <p className="text-[14px] text-[#5F6368] mt-1 leading-relaxed">
-                Acompanhe pedidos, salve lojas favoritas e receba avisos.
+              <p className="text-[14px] text-[#4B5563] mt-1 leading-relaxed">
+                100% gratuito para clientes, sem mensalidade ou taxa de cadastro. Busque lojas, peça orçamentos e fale direto com assistências.
               </p>
 
               <form onSubmit={handleSignupSubmit} className="mt-4 space-y-3" noValidate>
@@ -536,7 +536,7 @@ export function AuthScreen({
                   type="submit"
                   className="w-full h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[16px] font-bold transition-colors mt-1"
                 >
-                  Criar conta
+                  Criar conta gratuita
                 </button>
               </form>
             </div>
@@ -552,12 +552,12 @@ export function AuthScreen({
                   ? 'Acesso Painel da loja'
                   : 'Entre ou crie sua conta'}
               </h1>
-              <p className="text-[14px] text-[#5F6368] mt-1 leading-relaxed">
+              <p className="text-[14px] text-[#4B5563] mt-1 leading-relaxed">
                 {isMestrePortal
                   ? 'Entre com e-mail e senha de administrador mestre para gerenciar lojas, aprovações e cobranças.'
                   : isLojaPortal
                   ? 'Entre com e-mail e senha da sua loja para gerenciar pedidos e catálogo.'
-                  : 'Acompanhe pedidos, salve lojas favoritas e receba avisos.'}
+                  : 'Acesso 100% gratuito para clientes, sem mensalidade ou taxas. Busque lojas, peça orçamentos e acompanhe reparos.'}
               </p>
 
               <form onSubmit={handleLoginSubmit} className="mt-5 space-y-3" noValidate>

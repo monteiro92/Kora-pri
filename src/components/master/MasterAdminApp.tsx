@@ -12,14 +12,18 @@ import {
 } from 'lucide-react';
 import { BALSAS_NEIGHBORHOODS } from '../../data/seedData';
 import { useKora } from '../../context/KoraContext';
-import { PlanConfig, PlanId, Store, StoreStatus } from '../../types';
+import { PlanAddon, PlanConfig, PlanId, Store, StoreStatus } from '../../types';
 import {
   formatBRL,
+  formatBRLCents,
   formatShortDate,
+  getPlanLabel,
   getStoreStatusLabel,
   readImageAsLogoDataUrl,
 } from '../../utils/format';
 import { EmptyState, KoraLogo, StoreAvatar, VerifiedBadge } from '../BrandUI';
+import { BannerManagerSection } from './BannerManagerSection';
+import { StoreRotationSection } from './StoreRotationSection';
 
 type MasterSection =
   | 'visao_geral'
@@ -29,6 +33,7 @@ type MasterSection =
   | 'planos'
   | 'financeiro'
   | 'banners'
+  | 'rodizio'
   | 'suporte';
 
 const NAV_ITEMS: { id: MasterSection; label: string }[] = [
@@ -38,7 +43,8 @@ const NAV_ITEMS: { id: MasterSection; label: string }[] = [
   { id: 'aprovacoes', label: 'Aprovações' },
   { id: 'planos', label: 'Planos e cobrança' },
   { id: 'financeiro', label: 'Financeiro' },
-  { id: 'banners', label: 'Banners e promoções' },
+  { id: 'banners', label: 'Gerenciar Banners' },
+  { id: 'rodizio', label: 'Rodízio de Lojas' },
   { id: 'suporte', label: 'Suporte' },
 ];
 
@@ -48,7 +54,13 @@ const BR_UFS = [
   'AM', 'AC', 'AP', 'RO', 'RR',
 ] as const;
 
-export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
+export function MasterAdminApp({
+  onLogout,
+  onOpenPlans,
+}: {
+  onLogout?: () => void;
+  onOpenPlans?: () => void;
+}) {
   const {
     state,
     currentUser,
@@ -62,9 +74,13 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
     masterDeleteCity,
     updateStoreLogo,
     masterUpdatePlan,
+    masterUpdateAddon,
     masterUpdateInvoiceStatus,
     masterCreateInvoice,
-    masterUpdateBanner,
+    refreshPublicBanners,
+    refreshStoreRotation,
+    masterAdminToken,
+    setMasterAdminToken,
     masterResolveTicket,
   } = useKora();
 
@@ -79,6 +95,9 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
   const [logoFeedback, setLogoFeedback] = useState<string | null>(null);
   const [createStoreOpen, setCreateStoreOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<PlanConfig | null>(null);
+  const [editingAddon, setEditingAddon] = useState<PlanAddon | null>(null);
+  const [addonPriceInput, setAddonPriceInput] = useState('');
+  const [addonCycleInput, setAddonCycleInput] = useState('');
 
   // Form cidades
   const [cityNameInput, setCityNameInput] = useState('');
@@ -105,13 +124,6 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
   const [planPriceInput, setPlanPriceInput] = useState('');
   const [planCommissionInput, setPlanCommissionInput] = useState('');
   const [planBenefitsInput, setPlanBenefitsInput] = useState('');
-
-  // Form banner
-  const [bannerTitle, setBannerTitle] = useState(state.banner.title);
-  const [bannerSubtitle, setBannerSubtitle] = useState(state.banner.subtitle);
-  const [bannerCta, setBannerCta] = useState(state.banner.ctaLabel);
-  const [bannerActive, setBannerActive] = useState(state.banner.active);
-  const [bannerSaved, setBannerSaved] = useState(false);
 
   // Nova cobrança
   const [newInvoiceStoreId, setNewInvoiceStoreId] = useState(
@@ -178,7 +190,7 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
     e.preventDefault();
     if (!editingPlan) return;
     masterUpdatePlan(editingPlan.id, {
-      monthlyPrice: Math.max(0, Number(planPriceInput) || 0),
+      monthlyPrice: Math.max(0, Number(planPriceInput.replace(',', '.')) || 0),
       commissionPercent: Math.max(0, Number(planCommissionInput) || 0),
       benefits: planBenefitsInput
         .split('\n')
@@ -186,6 +198,22 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
         .filter(Boolean),
     });
     setEditingPlan(null);
+  };
+
+  const openAddonEditor = (addon: PlanAddon) => {
+    setEditingAddon(addon);
+    setAddonPriceInput(String(addon.price));
+    setAddonCycleInput(addon.billingCycle);
+  };
+
+  const handleSaveAddon = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingAddon) return;
+    masterUpdateAddon(editingAddon.id, {
+      price: Math.max(0, Number(addonPriceInput.replace(',', '.')) || 0),
+      billingCycle: addonCycleInput.trim() || editingAddon.billingCycle,
+    });
+    setEditingAddon(null);
   };
 
   const handleCreateStore = (e: React.FormEvent) => {
@@ -515,8 +543,10 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
                   className="h-[44px] px-4 rounded-[12px] border border-[#E3E4E8] bg-white text-[14px] font-semibold"
                 >
                   <option value="todos">Plano: todos</option>
-                  <option value="premium">Plano: Premium</option>
                   <option value="gratis">Plano: Grátis</option>
+                  <option value="destaque">Plano: Destaque</option>
+                  <option value="profissional">Plano: Profissional</option>
+                  <option value="business">Plano: Business</option>
                 </select>
 
                 <select
@@ -582,12 +612,14 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
                           <div>
                             <span
                               className={`px-2 py-0.5 rounded-[8px] text-[12px] font-bold ${
-                                st.plan === 'premium'
+                                st.plan === 'profissional' || st.plan === 'business'
                                   ? 'bg-[#16181D] text-white'
+                                  : st.plan === 'destaque'
+                                  ? 'bg-[#FDF2F3] text-[#991B1B]'
                                   : 'bg-[#EEF0F3] text-[#3C4043]'
                               }`}
                             >
-                              {st.plan === 'premium' ? 'Premium' : 'Grátis'}
+                              {getPlanLabel(st.plan)}
                             </span>
                           </div>
 
@@ -985,34 +1017,49 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
 
           {/* ===================== SEÇÃO PLANOS E COBRANÇA ===================== */}
           {section === 'planos' && (
-            <div className="space-y-4">
-              <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
-                Planos e cobrança
-              </h1>
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+                    Planos e cobrança
+                  </h1>
+                  <p className="text-[13px] text-[#5F6368] mt-0.5">
+                    Configure mensalidades, comissões e valores dos adicionais exibidos na página pública de planos.
+                  </p>
+                </div>
+                {onOpenPlans && (
+                  <button
+                    type="button"
+                    onClick={onOpenPlans}
+                    className="h-[44px] px-4 rounded-[12px] bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-[13px] font-bold transition-colors"
+                  >
+                    Visualizar página de planos
+                  </button>
+                )}
+              </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {state.plans.map((pl) => {
                   const count = state.stores.filter((s) => s.plan === pl.id).length;
-                  const isPremium = pl.id === 'premium';
+                  const isRecommended = Boolean(pl.recommended || pl.id === 'profissional');
                   return (
                     <div
                       key={pl.id}
                       className={`rounded-[14px] p-4 ${
-                        isPremium
+                        isRecommended
                           ? 'bg-[#16181D] text-white'
                           : 'bg-white border border-[#E3E4E8] text-[#16181D]'
                       }`}
                     >
                       <div className="flex justify-between items-center gap-2">
-                        <div className="text-[18px] font-extrabold tabular-nums">
-                          {pl.name}
-                          {isPremium ? ` · ${formatBRL(pl.monthlyPrice)}/mês` : ''}
+                        <div className="text-[17px] font-extrabold tabular-nums">
+                          {pl.name} · {formatBRLCents(pl.monthlyPrice)}/mês
                         </div>
                         <button
                           type="button"
                           onClick={() => openPlanEditor(pl)}
-                          className={`h-[44px] px-3.5 rounded-[10px] text-[13px] font-bold ${
-                            isPremium
+                          className={`h-[40px] px-3.5 rounded-[10px] text-[13px] font-bold shrink-0 ${
+                            isRecommended
                               ? 'bg-white text-[#16181D]'
                               : 'border border-[#E3E4E8] bg-white text-[#16181D]'
                           }`}
@@ -1021,21 +1068,51 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
                         </button>
                       </div>
                       <div
-                        className={`text-[13px] mt-0.5 tabular-nums ${
-                          isPremium ? 'text-[#C9CCD4]' : 'text-[#5F6368]'
+                        className={`text-[12.5px] mt-1 tabular-nums ${
+                          isRecommended ? 'text-[#C9CCD4]' : 'text-[#5F6368]'
                         }`}
                       >
                         {count} {count === 1 ? 'loja' : 'lojas'} · comissão{' '}
                         {pl.commissionPercent}% por pedido
+                        {isRecommended ? ' · Recomendado' : ''}
                       </div>
-                      <div className="text-[14px] leading-relaxed mt-2.5 space-y-0.5">
+                      <div className="text-[13.5px] leading-relaxed mt-2.5 space-y-0.5">
                         {pl.benefits.map((b) => (
-                          <div key={b}>{b}</div>
+                          <div key={b}>• {b}</div>
                         ))}
                       </div>
                     </div>
                   );
                 })}
+              </div>
+
+              {/* Adicionais configuráveis pelo administrador */}
+              <div className="pt-2 space-y-2.5">
+                <h2 className="text-[16px] font-bold">Adicionais opcionais (valores configuráveis)</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {state.addons.map((addon) => (
+                    <div
+                      key={addon.id}
+                      className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5 flex items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[14px] font-bold text-[#16181D]">
+                          {addon.name}
+                        </div>
+                        <div className="text-[12.5px] font-bold text-[#991B1B] mt-0.5 tabular-nums">
+                          {formatBRLCents(addon.price)} / {addon.billingCycle}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openAddonEditor(addon)}
+                        className="h-[36px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[12.5px] font-bold text-[#16181D] shrink-0"
+                      >
+                        Editar
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
@@ -1216,108 +1293,27 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
             </div>
           )}
 
-          {/* ===================== SEÇÃO BANNERS E PROMOÇÕES ===================== */}
+          {/* ===================== SEÇÃO GERENCIAR BANNERS ===================== */}
           {section === 'banners' && (
-            <div className="space-y-4 max-w-[640px]">
-              <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
-                Banners e promoções
-              </h1>
-              <p className="text-[13px] text-[#5F6368]">
-                Este banner é exibido na tela inicial do aplicativo do cliente em
-                Balsas - MA.
-              </p>
+            <BannerManagerSection
+              currentUserRole={currentUser?.role}
+              currentUserEmail={currentUser?.email}
+              masterToken={masterAdminToken}
+              onMasterTokenChange={setMasterAdminToken}
+              onPublicBannersChanged={refreshPublicBanners}
+            />
+          )}
 
-              {/* Preview fiel */}
-              <div className="h-[84px] max-w-[390px] rounded-[16px] bg-[var(--brand)] flex items-center justify-between gap-3 px-4 text-white">
-                <div className="min-w-0">
-                  <div className="text-[16px] font-bold truncate">
-                    {bannerTitle || 'Título do banner'}
-                  </div>
-                  <div className="text-[12px] opacity-95 truncate">
-                    {bannerSubtitle || 'Subtítulo'}
-                  </div>
-                </div>
-                <span className="h-[44px] px-3.5 rounded-[12px] bg-white text-[#A8203A] text-[13px] font-bold flex items-center shrink-0">
-                  {bannerCta || 'Ver lojas'}
-                </span>
-              </div>
-
-              <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4 space-y-3">
-                <label className="block">
-                  <span className="text-[13px] font-semibold">Título principal</span>
-                  <input
-                    type="text"
-                    value={bannerTitle}
-                    onChange={(e) => {
-                      setBannerTitle(e.target.value);
-                      setBannerSaved(false);
-                    }}
-                    className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[14px]"
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="text-[13px] font-semibold">Subtítulo</span>
-                  <input
-                    type="text"
-                    value={bannerSubtitle}
-                    onChange={(e) => {
-                      setBannerSubtitle(e.target.value);
-                      setBannerSaved(false);
-                    }}
-                    className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[14px]"
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="text-[13px] font-semibold">Texto do botão</span>
-                  <input
-                    type="text"
-                    value={bannerCta}
-                    onChange={(e) => {
-                      setBannerCta(e.target.value);
-                      setBannerSaved(false);
-                    }}
-                    className="w-full h-[46px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[14px]"
-                  />
-                </label>
-
-                <label className="flex items-center gap-3 min-h-[44px] text-[14px] font-semibold cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={bannerActive}
-                    onChange={(e) => {
-                      setBannerActive(e.target.checked);
-                      setBannerSaved(false);
-                    }}
-                    className="w-[22px] h-[22px] accent-[var(--brand)]"
-                  />
-                  Exibir banner no app do cliente
-                </label>
-
-                {bannerSaved && (
-                  <div className="rounded-[10px] bg-[#EAF6EE] border border-[#BFE3CB] px-3.5 py-2 text-[13px] font-semibold text-[#17692F]">
-                    Banner atualizado no app do cliente.
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    masterUpdateBanner({
-                      title: bannerTitle.trim(),
-                      subtitle: bannerSubtitle.trim(),
-                      ctaLabel: bannerCta.trim() || 'Ver lojas',
-                      active: bannerActive,
-                    });
-                    setBannerSaved(true);
-                  }}
-                  className="h-[48px] px-5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
-                >
-                  Salvar alterações
-                </button>
-              </div>
-            </div>
+          {/* ===================== SEÇÃO RODÍZIO DE LOJAS ===================== */}
+          {section === 'rodizio' && (
+            <StoreRotationSection
+              currentUserRole={currentUser?.role}
+              currentUserEmail={currentUser?.email}
+              masterToken={masterAdminToken}
+              onMasterTokenChange={setMasterAdminToken}
+              appStores={state.stores}
+              onPublicRotationChanged={() => refreshStoreRotation().then(() => undefined)}
+            />
           )}
 
           {/* ===================== SEÇÃO SUPORTE ===================== */}
@@ -1734,7 +1730,9 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
                   className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] bg-white text-[14px]"
                 >
                   <option value="gratis">Grátis</option>
-                  <option value="premium">Premium</option>
+                  <option value="destaque">Destaque</option>
+                  <option value="profissional">Profissional</option>
+                  <option value="business">Business</option>
                 </select>
               </label>
             </div>
@@ -1790,6 +1788,7 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
                 <span className="text-[13px] font-semibold">Mensalidade (R$)</span>
                 <input
                   type="number"
+                  step="0.10"
                   min={0}
                   value={planPriceInput}
                   onChange={(e) => setPlanPriceInput(e.target.value)}
@@ -1815,7 +1814,7 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
                 Benefícios (um por linha)
               </span>
               <textarea
-                rows={4}
+                rows={5}
                 value={planBenefitsInput}
                 onChange={(e) => setPlanBenefitsInput(e.target.value)}
                 className="w-full mt-1 p-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
@@ -1835,6 +1834,75 @@ export function MasterAdminApp({ onLogout }: { onLogout?: () => void }) {
                 className="h-[46px] px-5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
               >
                 Salvar plano
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* ===================== MODAL EDITAR ADICIONAL ===================== */}
+      {editingAddon && (
+        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveAddon}
+            className="w-full max-w-[420px] bg-white rounded-[16px] border border-[#E3E4E8] p-5 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-[18px] font-extrabold">
+                Editar adicional
+              </h2>
+              <button
+                type="button"
+                aria-label="Fechar"
+                onClick={() => setEditingAddon(null)}
+                className="w-[44px] h-[44px] -mr-2 flex items-center justify-center"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="text-[14px] font-bold text-[#16181D]">
+              {editingAddon.name}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block">
+                <span className="text-[13px] font-semibold">Valor (R$)</span>
+                <input
+                  type="number"
+                  step="0.10"
+                  min={0}
+                  value={addonPriceInput}
+                  onChange={(e) => setAddonPriceInput(e.target.value)}
+                  className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px] tabular-nums"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[13px] font-semibold">Cobrança</span>
+                <input
+                  type="text"
+                  value={addonCycleInput}
+                  onChange={(e) => setAddonCycleInput(e.target.value)}
+                  placeholder="mês / campanha"
+                  className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
+                />
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingAddon(null)}
+                className="h-[46px] px-4 rounded-[12px] border border-[#D5D8DF] text-[14px] font-semibold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="h-[46px] px-5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+              >
+                Salvar adicional
               </button>
             </div>
           </form>

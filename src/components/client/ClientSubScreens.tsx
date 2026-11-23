@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Bell,
   Check,
   ChevronLeft,
   Clock,
@@ -930,128 +929,7 @@ export function ReviewOrderScreen({
 
 /* ========================= 4. NOTIFICATIONS ========================= */
 
-export function NotificationsScreen({
-  onBack,
-  onOpenOrder,
-}: {
-  onBack: () => void;
-  onOpenOrder: (orderId: string) => void;
-}) {
-  const {
-    state,
-    currentUser,
-    markNotificationRead,
-    markAllNotificationsRead,
-  } = useKora();
-  const [filter, setFilter] = useState<'todas' | 'pedido' | 'promocao'>('todas');
-
-  const userNotifications = state.notifications.filter(
-    (n) => n.userId === currentUser?.id
-  );
-  const filtered = userNotifications.filter((n) =>
-    filter === 'todas' ? true : n.type === filter
-  );
-  const hasUnread = userNotifications.some((n) => !n.read);
-
-  return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F8F9]">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-5 pb-8">
-        <div className="flex items-center h-[44px]">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Voltar"
-            className="w-[44px] h-[44px] -ml-2.5 flex items-center justify-center text-[#09090B]"
-          >
-            <ChevronLeft size={22} strokeWidth={2} />
-          </button>
-          <div className="text-[18px] font-extrabold tracking-[-0.4px] text-[#09090B]">
-            Notificações
-          </div>
-        </div>
-
-        <div className="flex gap-2 mt-2">
-          {[
-            { id: 'todas', label: 'Todas' },
-            { id: 'pedido', label: 'Pedidos' },
-            { id: 'promocao', label: 'Promoções' },
-          ].map((tab) => {
-            const active = filter === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilter(tab.id as 'todas' | 'pedido' | 'promocao')}
-                className={`h-[40px] px-4 rounded-full text-[13.5px] font-semibold transition-colors ${
-                  active
-                    ? 'bg-[#09090B] text-[#FFFFFF]'
-                    : 'bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {filtered.length === 0 ? (
-          <div className="mt-4">
-            <EmptyState
-              icon={<Bell size={20} />}
-              title="Nenhuma notificação por aqui"
-              description="Quando o status de um pedido mudar, avisaremos você imediatamente."
-            />
-          </div>
-        ) : (
-          <div className="mt-3.5 bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl overflow-hidden">
-            {filtered.map((n, idx) => (
-              <button
-                key={n.id}
-                type="button"
-                onClick={() => {
-                  markNotificationRead(n.id);
-                  if (n.orderId) onOpenOrder(n.orderId);
-                }}
-                className={`w-full text-left flex gap-2.5 p-4 transition-colors ${
-                  !n.read ? 'bg-[#FDF2F3]/60' : 'bg-[#FFFFFF]'
-                } ${idx < filtered.length - 1 ? 'border-b border-[#E4E4E7]' : ''}`}
-              >
-                <span
-                  className={`w-2 h-2 rounded-full shrink-0 mt-1.5 ${
-                    !n.read ? 'bg-[#A62632]' : 'bg-transparent'
-                  }`}
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between gap-2">
-                    <strong className="text-[14px] text-[#09090B]">
-                      {n.title}
-                    </strong>
-                    <span className="text-[12px] text-[#52525B] whitespace-nowrap">
-                      {n.timeLabel}
-                    </span>
-                  </div>
-                  <div className="text-[13px] text-[#52525B] mt-0.5 leading-snug">
-                    {n.body}
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {hasUnread && (
-          <button
-            type="button"
-            onClick={markAllNotificationsRead}
-            className="w-full h-[46px] mt-3 text-[#A62632] text-[14px] font-bold"
-          >
-            Marcar todas como lidas
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
+export { NotificationsScreen } from './NotificationsScreen';
 
 /* ========================= 5. PROFILE SUBPAGES ========================= */
 
@@ -1412,19 +1290,95 @@ export function ProfileSubScreen({
         )}
 
         {view === 'terms' && (
-          <div className="mt-4 bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-4 space-y-3 text-[13px] text-[#52525B] leading-relaxed">
-            <h2 className="text-[15px] font-bold text-[#09090B]">
-              Termos de uso e privacidade — ZUNET
-            </h2>
-            <p>
-              A ZUNET (zunet.com.br) conecta clientes a lojas de celulares e assistências
-              técnicas verificadas. Todas as garantias informadas nos cards seguem o prazo
-              cadastrado pela loja no momento do pedido.
-            </p>
-            <p>
-              Seus dados de contato e endereço são compartilhados exclusivamente com a loja
-              escolhida para a execução do reparo ou entrega.
-            </p>
+          <div className="mt-4 bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-5 space-y-4 text-[13.5px] text-[#4B5563] leading-relaxed">
+            <div className="pb-3 border-b border-[#F3F4F6]">
+              <h2 className="text-[17px] font-extrabold text-[#111827] tracking-[-0.3px]">
+                Termos de Uso e Privacidade — ZUNET
+              </h2>
+              <p className="mt-2">
+                A <strong className="font-bold text-[#111827]">ZUNET (zunet.com.br)</strong> é uma
+                plataforma que conecta clientes a lojas de celulares e assistências técnicas
+                parceiras, facilitando a busca por produtos, serviços de reparo e soluções para
+                dispositivos móveis.
+              </p>
+            </div>
+
+            <section className="space-y-1.5">
+              <h3 className="text-[14px] font-bold text-[#111827]">
+                1. Lojas e serviços
+              </h3>
+              <p>
+                As lojas e assistências técnicas cadastradas são responsáveis pelas informações de
+                seus anúncios, preços, condições de atendimento e serviços oferecidos. A ZUNET
+                busca manter uma rede de parceiros verificados, mas recomenda que o cliente
+                confirme as condições diretamente com a loja antes de concluir qualquer
+                contratação.
+              </p>
+            </section>
+
+            <section className="space-y-1.5">
+              <h3 className="text-[14px] font-bold text-[#111827]">
+                2. Garantia dos serviços
+              </h3>
+              <p>
+                Os prazos e condições de garantia apresentados nos anúncios e cards correspondem
+                às informações cadastradas pela respectiva loja no momento da solicitação. A
+                responsabilidade pelo cumprimento da garantia informada é da loja ou assistência
+                técnica responsável pelo serviço, respeitados os direitos previstos na legislação
+                vigente.
+              </p>
+            </section>
+
+            <section className="space-y-1.5">
+              <h3 className="text-[14px] font-bold text-[#111827]">
+                3. Proteção e compartilhamento de dados
+              </h3>
+              <p>
+                A ZUNET trata os dados pessoais dos usuários com responsabilidade e de acordo com
+                a Lei Geral de Proteção de Dados (LGPD). As informações de contato e endereço
+                fornecidas pelo cliente são compartilhadas com a loja escolhida somente quando
+                necessário para viabilizar o atendimento, a entrega ou a execução do reparo.
+              </p>
+            </section>
+
+            <section className="space-y-1.5">
+              <h3 className="text-[14px] font-bold text-[#111827]">
+                4. Privacidade e segurança
+              </h3>
+              <p>
+                Adotamos medidas técnicas e administrativas para proteger os dados pessoais contra
+                acessos não autorizados, perdas, alterações ou usos indevidos. Não comercializamos
+                dados pessoais dos usuários.
+              </p>
+            </section>
+
+            <section className="space-y-1.5">
+              <h3 className="text-[14px] font-bold text-[#111827]">
+                5. Responsabilidades
+              </h3>
+              <p>
+                A loja selecionada é responsável pela execução dos serviços contratados, pelo
+                atendimento ao cliente e pelo cumprimento das condições anunciadas. A ZUNET atua
+                como plataforma de conexão entre clientes e estabelecimentos parceiros.
+              </p>
+            </section>
+
+            <section className="space-y-1.5">
+              <h3 className="text-[14px] font-bold text-[#111827]">
+                6. Atualizações dos termos
+              </h3>
+              <p>
+                Estes termos poderão ser atualizados para refletir melhorias na plataforma,
+                alterações operacionais ou mudanças na legislação. Recomendamos consultar esta
+                página periodicamente.
+              </p>
+            </section>
+
+            <div className="pt-3 border-t border-[#F3F4F6]">
+              <p className="text-[13px] font-bold text-[#111827]">
+                ZUNET — Conectando você às melhores soluções para seu celular.
+              </p>
+            </div>
           </div>
         )}
       </div>

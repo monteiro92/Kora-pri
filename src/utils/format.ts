@@ -1,4 +1,4 @@
-import { OrderStatus, ServiceItem, StoreStatus } from '../types';
+import { OrderStatus, PlanId, ServiceItem, StoreStatus } from '../types';
 
 export const ORDER_STEPS: OrderStatus[] = [
   'recebido',
@@ -78,6 +78,43 @@ export function formatBRL(value: number): string {
     minimumFractionDigits: value % 1 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   });
+}
+
+export function formatBRLCents(value: number): string {
+  return value.toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+export function getPlanRank(plan: PlanId): number {
+  switch (plan) {
+    case 'business':
+      return 3;
+    case 'profissional':
+      return 2;
+    case 'destaque':
+      return 1;
+    case 'gratis':
+    default:
+      return 0;
+  }
+}
+
+export function getPlanLabel(plan: PlanId): string {
+  switch (plan) {
+    case 'business':
+      return 'Business';
+    case 'profissional':
+      return 'Profissional';
+    case 'destaque':
+      return 'Destaque';
+    case 'gratis':
+    default:
+      return 'Grátis';
+  }
 }
 
 export function formatInstallment(price: number): string {
