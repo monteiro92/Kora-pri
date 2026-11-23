@@ -408,7 +408,7 @@ interface KoraContextValue {
   masterAdminToken: string | null;
   masterSessionChecked: boolean;
   setMasterAdminToken: (token: string | null) => void;
-  completeMasterAdminLogin: (token: string) => void;
+  completeMasterAdminLogin: (token: string, email?: string) => void;
   createSupportTicket: (subject: string, message: string) => void;
   masterResolveTicket: (ticketId: string) => void;
   resetDemoData: () => void;
@@ -591,18 +591,24 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     return { ok: true };
   };
 
-  const completeMasterAdminLogin = useCallback((token: string) => {
+  const completeMasterAdminLogin = useCallback((token: string, email?: string) => {
     setMasterAdminToken(token);
     setMasterSessionChecked(true);
     setState((prev) => {
       const adminUser = prev.users.find((u) => u.role === 'admin');
       if (!adminUser) return prev;
       const nextCityId = prev.selectedCityId ?? adminUser.cityId ?? 'city-balsas-ma';
+      const normalizedEmail = email?.trim().toLowerCase();
       return {
         ...prev,
         currentUserId: adminUser.id,
         guestMode: false,
         selectedCityId: nextCityId,
+        users: normalizedEmail
+          ? prev.users.map((u) =>
+              u.id === adminUser.id ? { ...u, email: normalizedEmail } : u
+            )
+          : prev.users,
       };
     });
   }, []);

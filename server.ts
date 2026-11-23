@@ -553,9 +553,26 @@ function pruneImpressionDedupCache(nowMs: number) {
 // =====================================================================
 // Security & MASTER ADMIN Authentication (Server-Side Enforced)
 // =====================================================================
-const MASTER_ADMIN_EMAIL = (
-  process.env.MASTER_ADMIN_EMAIL?.trim().toLowerCase() || 'admin@zunet.com.br'
+const DEFAULT_MASTER_EMAILS = ['kaciomt@gmail.com', 'admin@zunet.com.br'];
+const MASTER_ADMIN_EMAILS: string[] = Array.from(
+  new Set(
+    [
+      ...(process.env.MASTER_ADMIN_EMAILS
+        ? process.env.MASTER_ADMIN_EMAILS.split(',')
+        : []),
+      ...(process.env.MASTER_ADMIN_EMAIL ? [process.env.MASTER_ADMIN_EMAIL] : []),
+      ...DEFAULT_MASTER_EMAILS,
+    ]
+      .map((e) => e.trim().toLowerCase())
+      .filter((e) => e.length > 0 && e.includes('@'))
+  )
 );
+const PRIMARY_MASTER_ADMIN_EMAIL = MASTER_ADMIN_EMAILS[0] ?? 'kaciomt@gmail.com';
+
+function isAuthorizedMasterEmail(email: string): boolean {
+  return MASTER_ADMIN_EMAILS.includes(email.trim().toLowerCase());
+}
+
 const SESSION_SECRET =
   process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16
     ? process.env.SESSION_SECRET
@@ -573,14 +590,15 @@ function getEnvMasterPassword(): string | null {
   return val && val.length > 0 ? val : null;
 }
 
-function getStoredMasterCredential(): {
+function getStoredMasterCredential(email: string): {
   email: string;
   password_hash: string;
   salt: string;
 } | null {
+  const normalized = email.trim().toLowerCase();
   const row = db
     .prepare('SELECT email, password_hash, salt FROM admin_credentials WHERE email = ?')
-    .get(MASTER_ADMIN_EMAIL) as
+    .get(normalized) as
     | { email: string; password_hash: string; salt: string }
     | undefined;
   return row ?? null;
@@ -962,20 +980,28 @@ async function createServer() {
   // =====================================================================
   // Auth Routes (MASTER ADMIN server-side verification)
   // =====================================================================
-  app.get('/api/auth/master-status', (_req: Request, res: Response) => {
+  app.get('/api/auth/master-status', (req: Request, res: Response) => {
+    const requestedEmail =
+      typeof req.query.email === 'string' ? req.query.email.trim().toLowerCase() : '';
+    const targetEmail = isAuthorizedMasterEmail(requestedEmail)
+      ? requestedEmail
+      : PRIMARY_MASTER_ADMIN_EMAIL;
+
     const envPass = getEnvMasterPassword();
     if (envPass) {
       res.json({
         setupRequired: false,
-        email: MASTER_ADMIN_EMAIL,
+        email: targetEmail,
+        authorizedEmails: MASTER_ADMIN_EMAILS,
         source: 'env',
       });
       return;
     }
-    const stored = getStoredMasterCredential();
+    const stored = getStoredMasterCredential(targetEmail);
     res.json({
       setupRequired: !stored,
-      email: MASTER_ADMIN_EMAIL,
+      email: targetEmail,
+      authorizedEmails: MASTER_ADMIN_EMAILS,
       source: stored ? 'db' : 'unconfigured',
     });
   });
@@ -984,6 +1010,17 @@ async function createServer() {
     if (getEnvMasterPassword()) {
       res.status(409).json({
         error: 'A senha do MASTER ADMIN já está configurada nas variáveis de ambiente.',
+      });
+      return;
+    }
+
+    const rawEmail =
+      typeof req.body?.email === 'string'
+        ? req.body.email.trim().toLowerCase()
+        : PRIMARY_MASTER_ADMIN_EMAIL;
+    if (!isAuthorizedMasterEmail(rawEmail)) {
+      res.status(403).json({
+        error: 'Este e-mail não está autorizado como MASTER ADMIN.',
       });
       return;
     }
@@ -1003,21 +1040,21 @@ async function createServer() {
     try {
       db.prepare(
         'INSERT INTO admin_credentials (email, password_hash, salt, created_at) VALUES (?, ?, ?, ?)'
-      ).run(MASTER_ADMIN_EMAIL, hash, salt, now);
+      ).run(rawEmail, hash, salt, now);
     } catch {
       res.status(409).json({
-        error: 'A senha do MASTER ADMIN já foi configurada anteriormente.',
+        error: 'A senha deste MASTER ADMIN já foi configurada anteriormente.',
       });
       return;
     }
 
-    const token = signMasterToken(MASTER_ADMIN_EMAIL);
+    const token = signMasterToken(rawEmail);
     setMasterSessionCookie(req, res, token);
     res.status(201).json({
       ok: true,
       token,
       role: 'master_admin',
-      email: MASTER_ADMIN_EMAIL,
+      email: rawEmail,
     });
   });
 
@@ -1026,9 +1063,9 @@ async function createServer() {
       typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
-    if (email !== MASTER_ADMIN_EMAIL) {
+    if (!isAuthorizedMasterEmail(email)) {
       res.status(403).json({
-        error: 'Somente a conta MASTER ADMIN tem permissão para autenticar aqui.',
+        error: 'Somente contas MASTER ADMIN autorizadas têm permissão para autenticar aqui.',
       });
       return;
     }
@@ -1039,16 +1076,16 @@ async function createServer() {
         res.status(401).json({ error: 'Senha MASTER ADMIN incorreta.' });
         return;
       }
-      const token = signMasterToken(MASTER_ADMIN_EMAIL);
+      const token = signMasterToken(email);
       setMasterSessionCookie(req, res, token);
-      res.json({ ok: true, token, role: 'master_admin', email: MASTER_ADMIN_EMAIL });
+      res.json({ ok: true, token, role: 'master_admin', email });
       return;
     }
 
-    const stored = getStoredMasterCredential();
+    const stored = getStoredMasterCredential(email);
     if (!stored) {
       res.status(412).json({
-        error: 'Configure a senha do MASTER ADMIN no primeiro acesso.',
+        error: 'Configure a senha deste MASTER ADMIN no primeiro acesso.',
         setupRequired: true,
       });
       return;
@@ -1060,9 +1097,9 @@ async function createServer() {
       return;
     }
 
-    const token = signMasterToken(MASTER_ADMIN_EMAIL);
+    const token = signMasterToken(email);
     setMasterSessionCookie(req, res, token);
-    res.json({ ok: true, token, role: 'master_admin', email: MASTER_ADMIN_EMAIL });
+    res.json({ ok: true, token, role: 'master_admin', email });
   });
 
   app.post('/api/auth/master-logout', (req: Request, res: Response) => {
@@ -1071,9 +1108,21 @@ async function createServer() {
   });
 
   app.get('/api/auth/master-verify', requireMasterAdmin, (req: Request, res: Response) => {
-    const token = signMasterToken(MASTER_ADMIN_EMAIL);
+    let verifiedEmail = PRIMARY_MASTER_ADMIN_EMAIL;
+    const authHeader = req.headers.authorization;
+    const cookies = parseCookies(req.headers.cookie);
+    const rawToken =
+      authHeader && authHeader.startsWith('Bearer ')
+        ? authHeader.slice('Bearer '.length).trim()
+        : cookies[MASTER_COOKIE_NAME] ?? '';
+    const payload = rawToken ? verifyMasterToken(rawToken) : null;
+    if (payload?.sub && isAuthorizedMasterEmail(payload.sub)) {
+      verifiedEmail = payload.sub;
+    }
+
+    const token = signMasterToken(verifiedEmail);
     setMasterSessionCookie(req, res, token);
-    res.json({ ok: true, role: 'master_admin', email: MASTER_ADMIN_EMAIL, token });
+    res.json({ ok: true, role: 'master_admin', email: verifiedEmail, token });
   });
 
   // =====================================================================
@@ -1097,6 +1146,15 @@ async function createServer() {
       }
     }
   }
+
+  app.get('/api/config/maps', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    const apiKey =
+      process.env.VITE_GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '';
+    res.json({ apiKey });
+  });
 
   app.get('/api/banners', (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');

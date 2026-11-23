@@ -566,31 +566,11 @@ export function ClientApp({
                   aria-label="Loja verificada"
                   className="inline-flex items-center justify-center shrink-0"
                 >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"
-                      fill="#FEF2F2"
-                      stroke="#B91C1C"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="m9 12 2 2 4-4"
-                      fill="none"
-                      stroke="#B91C1C"
-                      strokeWidth="2.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                  <img
+                    src="/assets/aistudio/verificar_30083126.png"
+                    alt="Loja verificada"
+                    className="w-[18px] h-[18px] object-contain shrink-0 select-none"
+                  />
                 </span>
               ) : (
                 <button

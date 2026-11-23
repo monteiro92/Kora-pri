@@ -3,6 +3,7 @@ import { HomeBanner } from '../types';
 export interface MasterAuthStatus {
   setupRequired: boolean;
   email: string;
+  authorizedEmails?: string[];
   source: 'env' | 'db' | 'unconfigured';
 }
 
@@ -169,8 +170,9 @@ function buildAdminHeaders(
   return headers;
 }
 
-export async function fetchMasterAuthStatus(): Promise<MasterAuthStatus> {
-  const res = await fetch('/api/auth/master-status', {
+export async function fetchMasterAuthStatus(email?: string): Promise<MasterAuthStatus> {
+  const qs = email ? `?email=${encodeURIComponent(email.trim().toLowerCase())}` : '';
+  const res = await fetch(`/api/auth/master-status${qs}`, {
     method: 'GET',
     cache: 'no-store',
     credentials: 'same-origin',
@@ -178,7 +180,10 @@ export async function fetchMasterAuthStatus(): Promise<MasterAuthStatus> {
   return parseJsonResponse<MasterAuthStatus>(res);
 }
 
-export async function setupMasterAdminPassword(password: string): Promise<MasterAuthResult> {
+export async function setupMasterAdminPassword(
+  password: string,
+  email?: string
+): Promise<MasterAuthResult> {
   const res = await fetch('/api/auth/master-setup', {
     method: 'POST',
     credentials: 'same-origin',
@@ -186,7 +191,7 @@ export async function setupMasterAdminPassword(password: string): Promise<Master
       'Content-Type': 'application/json',
       'X-Requested-With': 'XMLHttpRequest',
     },
-    body: JSON.stringify({ password }),
+    body: JSON.stringify({ email, password }),
   });
   return parseJsonResponse<MasterAuthResult>(res);
 }

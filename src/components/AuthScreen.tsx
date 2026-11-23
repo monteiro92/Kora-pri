@@ -60,7 +60,7 @@ export function AuthScreen({
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState(
     portalHint === 'mestre'
-      ? 'admin@zunet.com.br'
+      ? 'kaciomt@gmail.com'
       : portalHint === 'loja'
       ? 'lojista@zunet.com.br'
       : ''
@@ -93,16 +93,21 @@ export function AuthScreen({
   const isLojaPortal = portalHint === 'loja';
   const isClientEntry = !isMestrePortal && !isLojaPortal;
 
-  const masterEmail = (masterAuthStatus?.email ?? 'admin@zunet.com.br').toLowerCase();
-  const isEnteringMasterAccount =
-    isMestrePortal || email.trim().toLowerCase() === masterEmail;
+  const authorizedMasterEmails = masterAuthStatus?.authorizedEmails?.length
+    ? masterAuthStatus.authorizedEmails.map((e) => e.toLowerCase())
+    : ['kaciomt@gmail.com', 'admin@zunet.com.br'];
+  const primaryMasterEmail = authorizedMasterEmails[0] ?? 'kaciomt@gmail.com';
+  const normalizedEmailInput = email.trim().toLowerCase();
+  const isAuthorizedMasterInput = authorizedMasterEmails.includes(normalizedEmailInput);
+  const isEnteringMasterAccount = isMestrePortal || isAuthorizedMasterInput;
   const isMasterFirstSetup = Boolean(
-    isEnteringMasterAccount && masterAuthStatus?.setupRequired
+    isEnteringMasterAccount && isAuthorizedMasterInput && masterAuthStatus?.setupRequired
   );
 
   useEffect(() => {
     let active = true;
-    void fetchMasterAuthStatus()
+    const queryEmail = isAuthorizedMasterInput ? normalizedEmailInput : undefined;
+    void fetchMasterAuthStatus(queryEmail)
       .then((status) => {
         if (active) setMasterAuthStatus(status);
       })
@@ -112,7 +117,7 @@ export function AuthScreen({
     return () => {
       active = false;
     };
-  }, []);
+  }, [isAuthorizedMasterInput, normalizedEmailInput]);
 
   const clearErrors = () => {
     setNameError(null);
@@ -149,24 +154,25 @@ export function AuthScreen({
     if (hasError) return;
 
     // Autenticação principal unificada do MASTER ADMIN direto no servidor
-    if (isMestrePortal || normalized === masterEmail) {
-      if (normalized !== masterEmail) {
+    if (isMestrePortal || authorizedMasterEmails.includes(normalized)) {
+      if (!authorizedMasterEmails.includes(normalized)) {
         setFormError('Esta conta não tem permissão de Admin mestre.');
         return;
       }
 
-      if (masterAuthStatus?.setupRequired) {
+      if (masterAuthStatus?.setupRequired && masterAuthStatus.email === normalized) {
         if (password !== confirmMasterPassword) {
           setPasswordError('As senhas digitadas não coincidem.');
           return;
         }
         setSubmitting(true);
         try {
-          const res = await setupMasterAdminPassword(password);
-          completeMasterAdminLogin(res.token);
+          const res = await setupMasterAdminPassword(password, normalized);
+          completeMasterAdminLogin(res.token, res.email);
           setMasterAuthStatus({
             setupRequired: false,
             email: res.email,
+            authorizedEmails: authorizedMasterEmails,
             source: 'db',
           });
           setPassword('');
@@ -187,12 +193,12 @@ export function AuthScreen({
       setSubmitting(true);
       try {
         const res = await loginMasterAdmin(normalized, password);
-        completeMasterAdminLogin(res.token);
+        completeMasterAdminLogin(res.token, res.email);
         setPassword('');
         if (onNavigatePortal) onNavigatePortal('/mestre');
       } catch (err) {
         if (err instanceof ApiError && err.setupRequired) {
-          const refreshed = await fetchMasterAuthStatus().catch(() => null);
+          const refreshed = await fetchMasterAuthStatus(normalized).catch(() => null);
           if (refreshed) setMasterAuthStatus(refreshed);
           setFormError(
             'Primeiro acesso MASTER ADMIN: confirme a senha escolhida abaixo para ativar sua conta.'
@@ -899,7 +905,7 @@ export function AuthScreen({
                       type="button"
                       onClick={() => {
                         clearErrors();
-                        setEmail(masterEmail);
+                        setEmail(primaryMasterEmail);
                         setPassword('');
                         setConfirmMasterPassword('');
                         const input = document.getElementById('login-password');
@@ -927,7 +933,7 @@ export function AuthScreen({
                               isMestrePortal ? 'text-[#FFFFFF]/75' : 'text-[#52525B]'
                             }`}
                           >
-                            {masterEmail} · senha do servidor
+                            {primaryMasterEmail} · senha do servidor
                           </div>
                         </div>
                       </div>

@@ -42,6 +42,7 @@ import {
   ORDER_TIMELINE_LABEL,
 } from '../../utils/format';
 import { EmptyState, StoreAvatar, VerifiedBadge } from '../BrandUI';
+import { InternalRouteMap } from './InternalRouteMap';
 
 /* ========================= 1. STORE DETAIL ========================= */
 
@@ -67,6 +68,8 @@ export function StoreDetailScreen({
   const [recentlyAddedProductId, setRecentlyAddedProductId] = useState<string | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
+  const [routeMapOpen, setRouteMapOpen] = useState(false);
+
   const activeServices = state.services.filter(
     (s) => s.storeId === store.id && s.active
   );
@@ -81,9 +84,6 @@ export function StoreDetailScreen({
   const storeReviews = state.reviews.filter((r) => r.storeId === store.id);
   const isFavorite = (currentUser?.favoriteStoreIds ?? []).includes(store.id);
 
-  const mapsRouteUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${store.name}, ${store.address}, ${store.city}`
-  )}`;
   const storeWhatsAppUrl = buildWhatsAppUrl(
     store.whatsapp,
     `Olá ${store.name}! Vim pelo perfil da loja na ZUNET e tenho uma dúvida rápida.`
@@ -205,17 +205,22 @@ export function StoreDetailScreen({
             </div>
           </div>
 
-          {/* Ações rápidas: Traçar rota + WhatsApp da loja */}
+          {/* Ações rápidas: Traçar rota (navegação interna ZUNET) + WhatsApp da loja */}
           <div className="mt-3 pt-3 border-t border-[#F4F4F5] grid grid-cols-2 gap-2">
-            <a
-              href={mapsRouteUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="h-[38px] px-2.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F8F8F9] hover:border-[#09090B]/25 text-[#09090B] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+            <button
+              type="button"
+              onClick={() => setRouteMapOpen((prev) => !prev)}
+              aria-expanded={routeMapOpen}
+              aria-controls="zunet-internal-route-map"
+              className={`h-[38px] px-2.5 rounded-xl border text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+                routeMapOpen
+                  ? 'border-[#A62632]/40 bg-[#FDF2F3] text-[#A62632]'
+                  : 'border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F8F8F9] hover:border-[#09090B]/25 text-[#09090B]'
+              }`}
             >
               <MapPin size={14} strokeWidth={2.1} className="text-[#A62632] shrink-0" />
               <span>Traçar rota</span>
-            </a>
+            </button>
             <a
               href={storeWhatsAppUrl}
               target="_blank"
@@ -226,6 +231,10 @@ export function StoreDetailScreen({
               <span>WhatsApp da loja</span>
             </a>
           </div>
+
+          {routeMapOpen && (
+            <InternalRouteMap onClose={() => setRouteMapOpen(false)} />
+          )}
         </div>
 
         {/* Abas: Serviços e catálogo | Loja */}
