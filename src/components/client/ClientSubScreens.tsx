@@ -7,6 +7,7 @@ import {
   Headphones,
   Heart,
   HelpCircle,
+  Layers,
   MapPin,
   MessageCircle,
   Package,
@@ -339,21 +340,34 @@ export function StoreDetailScreen({
         ) : (
           <div>
             {productCategories.length > 1 && (
-              <div className="flex gap-1.5 overflow-x-auto no-scrollbar mb-3">
+              <div className="flex items-center justify-center flex-wrap gap-2 mb-3.5">
                 {(['Todos', ...productCategories] as const).map((cat) => {
                   const active = productCategory === cat;
+                  const chipIcon =
+                    cat === 'Todos' ? (
+                      <Layers size={14} strokeWidth={2.2} className="shrink-0" />
+                    ) : (
+                      getProductCategoryIcon(cat, 14)
+                    );
                   return (
                     <button
                       key={cat}
                       type="button"
                       onClick={() => setProductCategory(cat)}
-                      className={`h-[34px] px-3 rounded-full text-[12px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                      className={`h-[36px] px-3.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
                         active
-                          ? 'bg-[#09090B] text-[#FFFFFF] border border-[#09090B]'
-                          : 'bg-[#FFFFFF] text-[#09090B] border border-[#E4E4E7]'
+                          ? 'bg-[#09090B] text-[#FFFFFF] border border-[#09090B] shadow-[0_2px_6px_rgba(9,9,11,0.16)]'
+                          : 'bg-[#FFFFFF] text-[#09090B] border border-[#E4E4E7] hover:border-[#D4D4D8]'
                       }`}
                     >
-                      {cat}
+                      <span
+                        className={
+                          active ? 'text-[#FFFFFF]' : 'text-[#52525B]'
+                        }
+                      >
+                        {chipIcon}
+                      </span>
+                      <span>{cat}</span>
                     </button>
                   );
                 })}
