@@ -19,7 +19,7 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
-import { BALSAS_NEIGHBORHOODS, getProductsForStore } from '../../data/seedData';
+import { BALSAS_NEIGHBORHOODS, getProductsForStore } from '../../utils/seedData';
 import { useKora } from '../../context/KoraContext';
 import {
   Order,

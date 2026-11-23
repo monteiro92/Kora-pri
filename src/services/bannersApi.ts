@@ -155,10 +155,25 @@ export function subscribeToBannerUpdates(
   };
 }
 
+function buildAdminHeaders(
+  token?: string | null,
+  extra?: Record<string, string>
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    'X-Requested-With': 'XMLHttpRequest',
+    ...(extra ?? {}),
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 export async function fetchMasterAuthStatus(): Promise<MasterAuthStatus> {
   const res = await fetch('/api/auth/master-status', {
     method: 'GET',
     cache: 'no-store',
+    credentials: 'same-origin',
   });
   return parseJsonResponse<MasterAuthStatus>(res);
 }
@@ -166,7 +181,11 @@ export async function fetchMasterAuthStatus(): Promise<MasterAuthStatus> {
 export async function setupMasterAdminPassword(password: string): Promise<MasterAuthResult> {
   const res = await fetch('/api/auth/master-setup', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    },
     body: JSON.stringify({ password }),
   });
   return parseJsonResponse<MasterAuthResult>(res);
@@ -178,80 +197,112 @@ export async function loginMasterAdmin(
 ): Promise<MasterAuthResult> {
   const res = await fetch('/api/auth/master-login', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    },
     body: JSON.stringify({ email, password }),
   });
   return parseJsonResponse<MasterAuthResult>(res);
 }
 
+export async function verifyMasterAdminSession(
+  token?: string | null
+): Promise<MasterAuthResult | null> {
+  try {
+    const res = await fetch('/api/auth/master-verify', {
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: buildAdminHeaders(token),
+    });
+    if (!res.ok) return null;
+    return await parseJsonResponse<MasterAuthResult>(res);
+  } catch {
+    return null;
+  }
+}
+
+export async function logoutMasterAdmin(): Promise<void> {
+  try {
+    await fetch('/api/auth/master-logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+    });
+  } catch {
+    // Ignore network errors on logout
+  }
+}
+
 export async function fetchAdminBanners(
-  token: string
+  token?: string | null
 ): Promise<{ banners: HomeBanner[]; maxBanners: number }> {
   const res = await fetch(`/api/admin/banners?_t=${Date.now()}`, {
     method: 'GET',
     cache: 'no-store',
-    headers: {
-      Authorization: `Bearer ${token}`,
+    credentials: 'same-origin',
+    headers: buildAdminHeaders(token, {
       'Cache-Control': 'no-cache',
-    },
+    }),
   });
   return parseJsonResponse<{ banners: HomeBanner[]; maxBanners: number }>(res);
 }
 
 export async function createAdminBanner(
-  token: string,
+  token: string | null | undefined,
   formData: FormData
 ): Promise<{ banner: HomeBanner; banners: HomeBanner[] }> {
   const res = await fetch('/api/admin/banners', {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    credentials: 'same-origin',
+    headers: buildAdminHeaders(token),
     body: formData,
   });
   return parseJsonResponse<{ banner: HomeBanner; banners: HomeBanner[] }>(res);
 }
 
 export async function updateAdminBanner(
-  token: string,
+  token: string | null | undefined,
   id: string,
   formData: FormData
 ): Promise<{ banner: HomeBanner; banners: HomeBanner[] }> {
   const res = await fetch(`/api/admin/banners/${encodeURIComponent(id)}`, {
     method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    credentials: 'same-origin',
+    headers: buildAdminHeaders(token),
     body: formData,
   });
   return parseJsonResponse<{ banner: HomeBanner; banners: HomeBanner[] }>(res);
 }
 
 export async function toggleAdminBannerStatus(
-  token: string,
+  token: string | null | undefined,
   id: string,
   active: boolean
 ): Promise<{ banner: HomeBanner; banners: HomeBanner[] }> {
   const res = await fetch(`/api/admin/banners/${encodeURIComponent(id)}/status`, {
     method: 'PATCH',
-    headers: {
-      Authorization: `Bearer ${token}`,
+    credentials: 'same-origin',
+    headers: buildAdminHeaders(token, {
       'Content-Type': 'application/json',
-    },
+    }),
     body: JSON.stringify({ active }),
   });
   return parseJsonResponse<{ banner: HomeBanner; banners: HomeBanner[] }>(res);
 }
 
 export async function deleteAdminBanner(
-  token: string,
+  token: string | null | undefined,
   id: string
 ): Promise<{ ok: boolean; banners: HomeBanner[] }> {
   const res = await fetch(`/api/admin/banners/${encodeURIComponent(id)}`, {
     method: 'DELETE',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    credentials: 'same-origin',
+    headers: buildAdminHeaders(token),
   });
   return parseJsonResponse<{ ok: boolean; banners: HomeBanner[] }>(res);
 }

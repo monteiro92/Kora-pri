@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   ChevronDown,
+  Loader2,
   Lock,
   Mail,
   MapPin,
@@ -12,6 +13,13 @@ import {
   User,
 } from 'lucide-react';
 import { useKora } from '../context/KoraContext';
+import {
+  ApiError,
+  fetchMasterAuthStatus,
+  loginMasterAdmin,
+  MasterAuthStatus,
+  setupMasterAdminPassword,
+} from '../services/bannersApi';
 import { KoraLogo, MobileShell } from './BrandUI';
 
 export type AuthPortalHint = 'geral' | 'cliente' | 'loja' | 'mestre';
@@ -39,6 +47,7 @@ export function AuthScreen({
     state,
     selectedCity,
     login,
+    completeMasterAdminLogin,
     registerClient,
     requestPasswordReset,
     enterGuestMode,
@@ -57,8 +66,11 @@ export function AuthScreen({
       : ''
   );
   const [password, setPassword] = useState(
-    portalHint === 'mestre' || portalHint === 'loja' ? '12345678' : ''
+    portalHint === 'loja' ? '12345678' : ''
   );
+  const [confirmMasterPassword, setConfirmMasterPassword] = useState('');
+  const [masterAuthStatus, setMasterAuthStatus] = useState<MasterAuthStatus | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   // Erros por campo + erro geral
   const [nameError, setNameError] = useState<string | null>(null);
@@ -81,6 +93,27 @@ export function AuthScreen({
   const isLojaPortal = portalHint === 'loja';
   const isClientEntry = !isMestrePortal && !isLojaPortal;
 
+  const masterEmail = (masterAuthStatus?.email ?? 'admin@zunet.com.br').toLowerCase();
+  const isEnteringMasterAccount =
+    isMestrePortal || email.trim().toLowerCase() === masterEmail;
+  const isMasterFirstSetup = Boolean(
+    isEnteringMasterAccount && masterAuthStatus?.setupRequired
+  );
+
+  useEffect(() => {
+    let active = true;
+    void fetchMasterAuthStatus()
+      .then((status) => {
+        if (active) setMasterAuthStatus(status);
+      })
+      .catch(() => {
+        // Keep defaults if status check is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const clearErrors = () => {
     setNameError(null);
     setPhoneError(null);
@@ -89,12 +122,13 @@ export function AuthScreen({
     setFormError(null);
   };
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     clearErrors();
 
     let hasError = false;
     const trimmedEmail = email.trim();
+    const normalized = trimmedEmail.toLowerCase();
 
     if (!trimmedEmail) {
       setEmailError('Informe seu e-mail.');
@@ -114,7 +148,66 @@ export function AuthScreen({
 
     if (hasError) return;
 
-    const normalized = trimmedEmail.toLowerCase();
+    // Autenticação principal unificada do MASTER ADMIN direto no servidor
+    if (isMestrePortal || normalized === masterEmail) {
+      if (normalized !== masterEmail) {
+        setFormError('Esta conta não tem permissão de Admin mestre.');
+        return;
+      }
+
+      if (masterAuthStatus?.setupRequired) {
+        if (password !== confirmMasterPassword) {
+          setPasswordError('As senhas digitadas não coincidem.');
+          return;
+        }
+        setSubmitting(true);
+        try {
+          const res = await setupMasterAdminPassword(password);
+          completeMasterAdminLogin(res.token);
+          setMasterAuthStatus({
+            setupRequired: false,
+            email: res.email,
+            source: 'db',
+          });
+          setPassword('');
+          setConfirmMasterPassword('');
+          if (onNavigatePortal) onNavigatePortal('/mestre');
+        } catch (err) {
+          setFormError(
+            err instanceof Error
+              ? err.message
+              : 'Não foi possível configurar a senha MASTER ADMIN.'
+          );
+        } finally {
+          setSubmitting(false);
+        }
+        return;
+      }
+
+      setSubmitting(true);
+      try {
+        const res = await loginMasterAdmin(normalized, password);
+        completeMasterAdminLogin(res.token);
+        setPassword('');
+        if (onNavigatePortal) onNavigatePortal('/mestre');
+      } catch (err) {
+        if (err instanceof ApiError && err.setupRequired) {
+          const refreshed = await fetchMasterAuthStatus().catch(() => null);
+          if (refreshed) setMasterAuthStatus(refreshed);
+          setFormError(
+            'Primeiro acesso MASTER ADMIN: confirme a senha escolhida abaixo para ativar sua conta.'
+          );
+        } else {
+          setFormError(
+            err instanceof Error ? err.message : 'Credenciais MASTER ADMIN inválidas.'
+          );
+        }
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     const matched = state.users.find(
       (u) => u.email.toLowerCase() === normalized && u.password === password
     );
@@ -131,11 +224,6 @@ export function AuthScreen({
       return;
     }
 
-    if (isMestrePortal && matched.role !== 'admin') {
-      setFormError('Esta conta não tem permissão de Admin mestre.');
-      return;
-    }
-
     if (isLojaPortal && matched.role !== 'lojista') {
       setFormError('Esta conta não pertence a um lojista.');
       return;
@@ -148,8 +236,7 @@ export function AuthScreen({
     }
 
     if (onNavigatePortal) {
-      if (matched.role === 'admin') onNavigatePortal('/mestre');
-      else if (matched.role === 'lojista') onNavigatePortal('/loja');
+      if (matched.role === 'lojista') onNavigatePortal('/loja');
       else onNavigatePortal('/');
     }
   };
@@ -633,6 +720,40 @@ export function AuthScreen({
                   )}
                 </div>
 
+                {isMasterFirstSetup && (
+                  <div className="space-y-3">
+                    <div className="rounded-[12px] bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-[12.5px] font-medium text-[#991B1B] leading-relaxed">
+                      Primeiro acesso MASTER ADMIN: defina sua senha de administrador (mín. 8 caracteres) para liberar acesso direto a todos os módulos, incluindo Banners e Rodízio de Lojas.
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="login-confirm-master-password"
+                        className="block text-[13px] font-semibold text-[#16181D]"
+                      >
+                        Confirmar senha MASTER ADMIN
+                      </label>
+                      <div className="relative mt-1.5">
+                        <Lock
+                          size={18}
+                          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5F6368]"
+                        />
+                        <input
+                          id="login-confirm-master-password"
+                          type="password"
+                          value={confirmMasterPassword}
+                          onChange={(e) => {
+                            setConfirmMasterPassword(e.target.value);
+                            setPasswordError(null);
+                            setFormError(null);
+                          }}
+                          placeholder="Repita a senha escolhida"
+                          className="w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border border-[#D5D8DF] focus:border-[var(--brand)] bg-white text-[15px] text-[#16181D] outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex justify-end -mt-1">
                   <button
                     type="button"
@@ -656,13 +777,19 @@ export function AuthScreen({
 
                 <button
                   type="submit"
-                  className="w-full h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[16px] font-bold transition-colors"
+                  disabled={submitting}
+                  className="w-full h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] disabled:opacity-60 text-white text-[16px] font-bold transition-colors inline-flex items-center justify-center gap-2"
                 >
-                  {isMestrePortal
-                    ? 'Entrar no Admin mestre'
-                    : isLojaPortal
-                    ? 'Entrar no Painel da loja'
-                    : 'Entrar'}
+                  {submitting && <Loader2 size={18} className="animate-spin" />}
+                  <span>
+                    {isMasterFirstSetup
+                      ? 'Definir senha e entrar no Admin mestre'
+                      : isMestrePortal
+                      ? 'Entrar no Admin mestre'
+                      : isLojaPortal
+                      ? 'Entrar no Painel da loja'
+                      : 'Entrar'}
+                  </span>
                 </button>
               </form>
 
@@ -770,7 +897,14 @@ export function AuthScreen({
 
                     <button
                       type="button"
-                      onClick={() => quickLogin('admin@zunet.com.br', '/mestre')}
+                      onClick={() => {
+                        clearErrors();
+                        setEmail(masterEmail);
+                        setPassword('');
+                        setConfirmMasterPassword('');
+                        const input = document.getElementById('login-password');
+                        if (input instanceof HTMLInputElement) input.focus();
+                      }}
                       className={`w-full min-h-[46px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-colors ${
                         isMestrePortal
                           ? 'border-[#09090B] bg-[#09090B] text-[#FFFFFF]'
@@ -793,7 +927,7 @@ export function AuthScreen({
                               isMestrePortal ? 'text-[#FFFFFF]/75' : 'text-[#52525B]'
                             }`}
                           >
-                            admin@zunet.com.br
+                            {masterEmail} · senha do servidor
                           </div>
                         </div>
                       </div>

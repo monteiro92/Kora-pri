@@ -1,16 +1,24 @@
 import React, { useMemo, useState } from 'react';
 import {
   Check,
+  ClipboardCheck,
+  CreditCard,
+  Headset,
+  Image as ImageIcon,
+  LayoutDashboard,
   LogOut,
   MapPin,
   Plus,
+  RefreshCw,
   Search,
   ShieldCheck,
+  Store as StoreIcon,
   Trash2,
   Upload,
+  Wallet,
   X,
 } from 'lucide-react';
-import { BALSAS_NEIGHBORHOODS } from '../../data/seedData';
+import { BALSAS_NEIGHBORHOODS } from '../../utils/seedData';
 import { useKora } from '../../context/KoraContext';
 import { PlanAddon, PlanConfig, PlanId, Store, StoreStatus } from '../../types';
 import {
@@ -36,16 +44,20 @@ type MasterSection =
   | 'rodizio'
   | 'suporte';
 
-const NAV_ITEMS: { id: MasterSection; label: string }[] = [
-  { id: 'visao_geral', label: 'Visão geral' },
-  { id: 'lojas', label: 'Lojas' },
-  { id: 'cidades', label: 'Cidades' },
-  { id: 'aprovacoes', label: 'Aprovações' },
-  { id: 'planos', label: 'Planos e cobrança' },
-  { id: 'financeiro', label: 'Financeiro' },
-  { id: 'banners', label: 'Gerenciar Banners' },
-  { id: 'rodizio', label: 'Rodízio de Lojas' },
-  { id: 'suporte', label: 'Suporte' },
+const NAV_ITEMS: {
+  id: MasterSection;
+  label: string;
+  icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
+}[] = [
+  { id: 'visao_geral', label: 'Visão geral', icon: LayoutDashboard },
+  { id: 'lojas', label: 'Lojas', icon: StoreIcon },
+  { id: 'cidades', label: 'Cidades', icon: MapPin },
+  { id: 'aprovacoes', label: 'Aprovações', icon: ClipboardCheck },
+  { id: 'planos', label: 'Planos e cobrança', icon: CreditCard },
+  { id: 'financeiro', label: 'Financeiro', icon: Wallet },
+  { id: 'banners', label: 'Gerenciar Banners', icon: ImageIcon },
+  { id: 'rodizio', label: 'Rodízio de Lojas', icon: RefreshCw },
+  { id: 'suporte', label: 'Suporte', icon: Headset },
 ];
 
 const BR_UFS = [
@@ -80,7 +92,6 @@ export function MasterAdminApp({
     refreshPublicBanners,
     refreshStoreRotation,
     masterAdminToken,
-    setMasterAdminToken,
     masterResolveTicket,
   } = useKora();
 
@@ -313,6 +324,7 @@ export function MasterAdminApp({
         <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible no-scrollbar">
           {NAV_ITEMS.map((item) => {
             const active = section === item.id;
+            const NavIcon = item.icon;
             const badge =
               item.id === 'aprovacoes' && pendingApprovalStores.length > 0
                 ? pendingApprovalStores.length
@@ -327,15 +339,22 @@ export function MasterAdminApp({
                 key={item.id}
                 type="button"
                 onClick={() => setSection(item.id)}
-                className={`h-[44px] px-3 rounded-[10px] text-left text-[14px] font-semibold flex items-center justify-between whitespace-nowrap shrink-0 transition-colors ${
+                className={`h-[44px] px-3 rounded-[10px] text-left text-[14px] font-semibold flex items-center justify-between gap-2 whitespace-nowrap shrink-0 transition-colors ${
                   active
                     ? 'bg-[var(--brand)] text-white'
                     : 'bg-transparent text-[#D5D8DF] hover:bg-white/10'
                 }`}
               >
-                <span>{item.label}</span>
+                <span className="inline-flex items-center gap-2.5">
+                  <NavIcon
+                    size={17}
+                    strokeWidth={2}
+                    className={`shrink-0 ${active ? 'text-white' : 'text-[#9CA3AF]'}`}
+                  />
+                  <span>{item.label}</span>
+                </span>
                 {badge > 0 && (
-                  <span className="ml-2 min-w-[20px] h-[20px] px-1.5 rounded-full bg-white/20 text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
+                  <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-white/20 text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
                     {badge}
                   </span>
                 )}
@@ -1297,9 +1316,8 @@ export function MasterAdminApp({
           {section === 'banners' && (
             <BannerManagerSection
               currentUserRole={currentUser?.role}
-              currentUserEmail={currentUser?.email}
               masterToken={masterAdminToken}
-              onMasterTokenChange={setMasterAdminToken}
+              onSessionExpired={handleLogout}
               onPublicBannersChanged={refreshPublicBanners}
             />
           )}
@@ -1308,9 +1326,8 @@ export function MasterAdminApp({
           {section === 'rodizio' && (
             <StoreRotationSection
               currentUserRole={currentUser?.role}
-              currentUserEmail={currentUser?.email}
               masterToken={masterAdminToken}
-              onMasterTokenChange={setMasterAdminToken}
+              onSessionExpired={handleLogout}
               appStores={state.stores}
               onPublicRotationChanged={() => refreshStoreRotation().then(() => undefined)}
             />

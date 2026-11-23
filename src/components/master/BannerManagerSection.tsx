@@ -10,7 +10,6 @@ import {
   Lock,
   Plus,
   RefreshCw,
-  ShieldCheck,
   Trash2,
   Upload,
   X,
@@ -21,11 +20,7 @@ import {
   createAdminBanner,
   deleteAdminBanner,
   fetchAdminBanners,
-  fetchMasterAuthStatus,
-  loginMasterAdmin,
-  MasterAuthStatus,
   notifyBannerTabsUpdated,
-  setupMasterAdminPassword,
   toggleAdminBannerStatus,
   updateAdminBanner,
 } from '../../services/bannersApi';
@@ -33,9 +28,8 @@ import { HomeBannerCard } from '../HomeBannerCard';
 
 interface BannerManagerSectionProps {
   currentUserRole?: string;
-  currentUserEmail?: string;
   masterToken: string | null;
-  onMasterTokenChange: (token: string | null) => void;
+  onSessionExpired: () => void;
   onPublicBannersChanged: () => Promise<void> | void;
 }
 
@@ -50,16 +44,10 @@ const LINK_PRESETS = [
 
 export function BannerManagerSection({
   currentUserRole,
-  currentUserEmail,
   masterToken,
-  onMasterTokenChange,
+  onSessionExpired,
   onPublicBannersChanged,
 }: BannerManagerSectionProps) {
-  const [authStatus, setAuthStatus] = useState<MasterAuthStatus | null>(null);
-  const [authLoading, setAuthLoading] = useState(false);
-  const [authPassword, setAuthPassword] = useState('');
-  const [authPasswordConfirm, setAuthPasswordConfirm] = useState('');
-  const [authError, setAuthError] = useState<string | null>(null);
 
   const [banners, setBanners] = useState<HomeBanner[]>([]);
   const [maxBanners, setMaxBanners] = useState(3);
@@ -95,21 +83,8 @@ export function BannerManagerSection({
     }, 3500);
   };
 
-  const loadAuthStatus = useCallback(async () => {
-    try {
-      const status = await fetchMasterAuthStatus();
-      setAuthStatus(status);
-    } catch {
-      setAuthStatus({
-        setupRequired: false,
-        email: 'admin@zunet.com.br',
-        source: 'unconfigured',
-      });
-    }
-  }, []);
-
   const loadBanners = useCallback(
-    async (token: string) => {
+    async (token?: string | null) => {
       setLoading(true);
       setError(null);
       try {
@@ -118,8 +93,7 @@ export function BannerManagerSection({
         setMaxBanners(res.maxBanners ?? 3);
       } catch (err) {
         if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-          onMasterTokenChange(null);
-          setAuthError('Sessão MASTER ADMIN expirada. Autentique-se novamente.');
+          onSessionExpired();
         } else {
           setError(err instanceof Error ? err.message : 'Erro ao carregar banners.');
         }
@@ -127,15 +101,11 @@ export function BannerManagerSection({
         setLoading(false);
       }
     },
-    [onMasterTokenChange]
+    [onSessionExpired]
   );
 
   useEffect(() => {
-    void loadAuthStatus();
-  }, [loadAuthStatus]);
-
-  useEffect(() => {
-    if (masterToken && currentUserRole === 'admin') {
+    if (currentUserRole === 'admin') {
       void loadBanners(masterToken);
     }
   }, [masterToken, currentUserRole, loadBanners]);
@@ -165,58 +135,6 @@ export function BannerManagerSection({
       </div>
     );
   }
-
-  const handleMasterAuthSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthError(null);
-
-    if (authStatus?.setupRequired) {
-      if (authPassword.length < 8) {
-        setAuthError('Defina uma senha com pelo menos 8 caracteres.');
-        return;
-      }
-      if (authPassword !== authPasswordConfirm) {
-        setAuthError('As senhas digitadas não coincidem.');
-        return;
-      }
-      setAuthLoading(true);
-      try {
-        const res = await setupMasterAdminPassword(authPassword);
-        onMasterTokenChange(res.token);
-        setAuthPassword('');
-        setAuthPasswordConfirm('');
-        await loadAuthStatus();
-        showTempFeedback('Senha MASTER ADMIN configurada com segurança no servidor.');
-      } catch (err) {
-        setAuthError(
-          err instanceof Error ? err.message : 'Não foi possível configurar a senha.'
-        );
-      } finally {
-        setAuthLoading(false);
-      }
-      return;
-    }
-
-    if (!authPassword) {
-      setAuthError('Informe a senha do MASTER ADMIN.');
-      return;
-    }
-
-    setAuthLoading(true);
-    try {
-      const targetEmail = authStatus?.email || currentUserEmail || 'admin@zunet.com.br';
-      const res = await loginMasterAdmin(targetEmail, authPassword);
-      onMasterTokenChange(res.token);
-      setAuthPassword('');
-    } catch (err) {
-      if (err instanceof ApiError && err.setupRequired) {
-        await loadAuthStatus();
-      }
-      setAuthError(err instanceof Error ? err.message : 'Credenciais inválidas.');
-    } finally {
-      setAuthLoading(false);
-    }
-  };
 
   const resetModalImage = () => {
     if (previewObjectUrl) {
@@ -288,7 +206,6 @@ export function BannerManagerSection({
 
   const handleSaveBanner = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!masterToken) return;
     setFormError(null);
 
     const trimmedTitle = title.trim();
@@ -331,9 +248,8 @@ export function BannerManagerSection({
       );
     } catch (err) {
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        onMasterTokenChange(null);
         setModalOpen(false);
-        setAuthError('Sessão expirada. Faça autenticação MASTER ADMIN novamente.');
+        onSessionExpired();
       } else {
         setFormError(err instanceof Error ? err.message : 'Erro ao salvar banner.');
       }
@@ -343,7 +259,6 @@ export function BannerManagerSection({
   };
 
   const handleToggleStatus = async (banner: HomeBanner) => {
-    if (!masterToken) return;
     setBusyBannerId(banner.id);
     setError(null);
     try {
@@ -360,7 +275,7 @@ export function BannerManagerSection({
       );
     } catch (err) {
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        onMasterTokenChange(null);
+        onSessionExpired();
       } else {
         setError(err instanceof Error ? err.message : 'Erro ao alterar status do banner.');
       }
@@ -370,7 +285,6 @@ export function BannerManagerSection({
   };
 
   const handleDeleteBanner = async (banner: HomeBanner) => {
-    if (!masterToken) return;
     setBusyBannerId(banner.id);
     setError(null);
     try {
@@ -384,7 +298,7 @@ export function BannerManagerSection({
       showTempFeedback(`Banner ${banner.position} excluído permanentemente.`);
     } catch (err) {
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        onMasterTokenChange(null);
+        onSessionExpired();
       } else {
         setError(err instanceof Error ? err.message : 'Erro ao excluir banner.');
       }
@@ -392,103 +306,6 @@ export function BannerManagerSection({
       setBusyBannerId(null);
     }
   };
-
-  // Tela de autenticação no servidor (MASTER ADMIN)
-  if (!masterToken) {
-    const isFirstSetup = Boolean(authStatus?.setupRequired);
-    return (
-      <div className="space-y-4 max-w-[540px]">
-        <div>
-          <h1 className="text-[22px] font-extrabold tracking-[-0.5px] text-[#111827]">
-            Gerenciar Banners
-          </h1>
-          <p className="text-[13.5px] text-[#4B5563] mt-1">
-            Validação de segurança no servidor exclusiva para MASTER ADMIN.
-          </p>
-        </div>
-
-        <form
-          onSubmit={handleMasterAuthSubmit}
-          className="bg-white border border-[#E5E7EB] rounded-2xl p-5 shadow-xs space-y-4"
-        >
-          <div className="flex items-start gap-3">
-            <div className="w-11 h-11 rounded-xl bg-[#FEF2F2] text-[#991B1B] flex items-center justify-center shrink-0">
-              <ShieldCheck size={22} />
-            </div>
-            <div>
-              <h2 className="text-[16px] font-bold text-[#111827]">
-                {isFirstSetup
-                  ? 'Configurar senha de servidor MASTER ADMIN'
-                  : 'Confirmar acesso MASTER ADMIN'}
-              </h2>
-              <p className="text-[13px] text-[#4B5563] mt-0.5 leading-relaxed">
-                {isFirstSetup
-                  ? 'Defina a senha segura do administrador no backend para habilitar o gerenciamento persistente de banners e upload de imagens.'
-                  : `Autentique a conta ${authStatus?.email ?? 'admin@zunet.com.br'} no servidor para cadastrar, editar ou excluir banners.`}
-              </p>
-            </div>
-          </div>
-
-          <label className="block">
-            <span className="text-[13px] font-semibold text-[#111827]">
-              {isFirstSetup ? 'Nova senha MASTER ADMIN (mín. 8 caracteres)' : 'Senha MASTER ADMIN'}
-            </span>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={authPassword}
-              onChange={(e) => {
-                setAuthPassword(e.target.value);
-                setAuthError(null);
-              }}
-              placeholder="Digite sua senha de administrador"
-              className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#D1D5DB] focus:border-[#991B1B] text-[14px] text-[#111827] outline-none"
-            />
-          </label>
-
-          {isFirstSetup && (
-            <label className="block">
-              <span className="text-[13px] font-semibold text-[#111827]">
-                Confirmar senha MASTER ADMIN
-              </span>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={authPasswordConfirm}
-                onChange={(e) => {
-                  setAuthPasswordConfirm(e.target.value);
-                  setAuthError(null);
-                }}
-                placeholder="Repita a senha escolhida"
-                className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#D1D5DB] focus:border-[#991B1B] text-[14px] text-[#111827] outline-none"
-              />
-            </label>
-          )}
-
-          {authError && (
-            <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-[13px] font-semibold text-[#991B1B]">
-              {authError}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={authLoading}
-            className="w-full h-[46px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-60 text-white text-[14px] font-bold inline-flex items-center justify-center gap-2 transition-colors"
-          >
-            {authLoading && <Loader2 size={16} className="animate-spin" />}
-            <span>
-              {isFirstSetup
-                ? 'Salvar senha e acessar Gerenciar Banners'
-                : 'Autenticar e gerenciar banners'}
-            </span>
-          </button>
-        </form>
-      </div>
-    );
-  }
 
   const activeCount = banners.filter((b) => b.active).length;
   const canCreateMore = banners.length < maxBanners;
@@ -767,20 +584,11 @@ export function BannerManagerSection({
       )}
 
       {/* Nota sobre comportamento automático na página inicial */}
-      <div className="rounded-2xl bg-white border border-[#E5E7EB] p-4 flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#4B5563]">
-        <div>
-          <strong className="text-[#111827]">Sincronização em tempo real:</strong> apenas banners
-          com status <strong className="text-[#065F46]">Ativo</strong> aparecem no carrossel da
-          página inicial, respeitando a ordem 1 → 2 → 3. Se nenhum estiver ativo, a seção é ocultada
-          automaticamente.
-        </div>
-        <button
-          type="button"
-          onClick={() => onMasterTokenChange(null)}
-          className="text-[12.5px] font-semibold text-[#991B1B] hover:underline shrink-0"
-        >
-          Bloquear sessão de banners
-        </button>
+      <div className="rounded-2xl bg-white border border-[#E5E7EB] p-4 text-[13px] text-[#4B5563]">
+        <strong className="text-[#111827]">Sincronização em tempo real:</strong> apenas banners
+        com status <strong className="text-[#065F46]">Ativo</strong> aparecem no carrossel da
+        página inicial, respeitando a ordem 1 → 2 → 3. Se nenhum estiver ativo, a seção é ocultada
+        automaticamente.
       </div>
 
       {/* ===================== MODAL CRIAR / EDITAR BANNER ===================== */}

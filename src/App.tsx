@@ -85,7 +85,14 @@ function shouldShowInitialSplash(path: string): boolean {
 }
 
 function KoraRouter() {
-  const { state, currentUser, selectedCity, logout } = useKora();
+  const {
+    state,
+    currentUser,
+    selectedCity,
+    logout,
+    masterAdminToken,
+    masterSessionChecked,
+  } = useKora();
   const [routePath, setRoutePath] = useState<string>(() => readRoutePath());
   const [showSplash, setShowSplash] = useState<boolean>(() =>
     shouldShowInitialSplash(readRoutePath())
@@ -286,7 +293,7 @@ function KoraRouter() {
 
   // Rota /admin ou /mestre -> Admin mestre
   if (wantsMestre) {
-    if (currentUser?.role === 'admin') {
+    if (currentUser?.role === 'admin' && masterAdminToken) {
       return (
         <MasterAdminApp
           onLogout={handleLogout}
@@ -294,13 +301,24 @@ function KoraRouter() {
         />
       );
     }
+    if (currentUser?.role === 'admin' && !masterSessionChecked) {
+      return (
+        <div className="min-h-screen w-full flex items-center justify-center bg-[#16181D] text-white text-[14px] font-semibold">
+          Validando sessão MASTER ADMIN...
+        </div>
+      );
+    }
     return (
       <AuthScreen
         key="portal-mestre"
         portalHint="mestre"
-        activeOtherRoleLabel={activeRoleLabel}
+        activeOtherRoleLabel={
+          currentUser?.role === 'admin' ? null : activeRoleLabel
+        }
         onBackToActiveRole={
-          currentUser ? () => navigate(activeRolePath) : undefined
+          currentUser && currentUser.role !== 'admin'
+            ? () => navigate(activeRolePath)
+            : undefined
         }
         onStartStoreRegistration={() => navigate('/cadastro')}
         onNavigatePortal={navigate}
@@ -394,10 +412,27 @@ function KoraRouter() {
 
   // Qualquer outra rota desconhecida
   if (currentUser?.role === 'admin') {
+    if (masterAdminToken) {
+      return (
+        <MasterAdminApp
+          onLogout={handleLogout}
+          onOpenPlans={() => navigate('/planos')}
+        />
+      );
+    }
+    if (!masterSessionChecked) {
+      return (
+        <div className="min-h-screen w-full flex items-center justify-center bg-[#16181D] text-white text-[14px] font-semibold">
+          Validando sessão MASTER ADMIN...
+        </div>
+      );
+    }
     return (
-      <MasterAdminApp
-        onLogout={handleLogout}
-        onOpenPlans={() => navigate('/planos')}
+      <AuthScreen
+        key="portal-mestre-fallback"
+        portalHint="mestre"
+        onStartStoreRegistration={() => navigate('/cadastro')}
+        onNavigatePortal={navigate}
       />
     );
   }

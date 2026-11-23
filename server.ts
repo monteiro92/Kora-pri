@@ -646,25 +646,117 @@ function verifyMasterToken(token: string): SessionPayload | null {
   }
 }
 
+const MASTER_COOKIE_NAME = 'zunet_master_session';
+
+function parseCookies(cookieHeader: string | undefined): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (!cookieHeader) return result;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const rawVal = part.slice(idx + 1).trim();
+    if (!key) continue;
+    try {
+      result[key] = decodeURIComponent(rawVal);
+    } catch {
+      result[key] = rawVal;
+    }
+  }
+  return result;
+}
+
+function isSecureRequest(req: Request): boolean {
+  const proto = String(req.headers['x-forwarded-proto'] ?? '').toLowerCase();
+  return req.secure || proto.includes('https');
+}
+
+function setMasterSessionCookie(req: Request, res: Response, token: string) {
+  const maxAgeSeconds = Math.floor(TOKEN_TTL_MS / 1000);
+  const parts = [
+    `${MASTER_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    `Max-Age=${maxAgeSeconds}`,
+  ];
+  if (isSecureRequest(req)) {
+    parts.push('Secure', 'SameSite=None', 'Partitioned');
+  } else {
+    parts.push('SameSite=Lax');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+function clearMasterSessionCookie(req: Request, res: Response) {
+  const parts = [
+    `${MASTER_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'Max-Age=0',
+  ];
+  if (isSecureRequest(req)) {
+    parts.push('Secure', 'SameSite=None', 'Partitioned');
+  } else {
+    parts.push('SameSite=Lax');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+function hasValidCsrfProtection(req: Request): boolean {
+  const requestedWith = String(req.headers['x-requested-with'] ?? '').trim();
+  if (requestedWith === 'XMLHttpRequest') return true;
+
+  const origin = typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
+  const expectedHost = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (!origin || !expectedHost) return false;
+  try {
+    const parsed = new URL(origin);
+    return parsed.host.toLowerCase() === expectedHost;
+  } catch {
+    return false;
+  }
+}
+
 function requireMasterAdmin(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({
-      error: 'Autenticação MASTER ADMIN obrigatória para gerenciar banners.',
-    });
-    return;
-  }
-
-  const token = authHeader.slice('Bearer '.length).trim();
-  const payload = verifyMasterToken(token);
-  if (!payload || payload.role !== 'master_admin') {
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const bearerToken = authHeader.slice('Bearer '.length).trim();
+    const payload = verifyMasterToken(bearerToken);
+    if (payload && payload.role === 'master_admin') {
+      next();
+      return;
+    }
     res.status(403).json({
       error: 'Acesso negado. Permissão exclusiva de MASTER ADMIN.',
     });
     return;
   }
 
-  next();
+  const cookies = parseCookies(req.headers.cookie);
+  const cookieToken = cookies[MASTER_COOKIE_NAME];
+  if (cookieToken) {
+    const payload = verifyMasterToken(cookieToken);
+    if (payload && payload.role === 'master_admin') {
+      const method = req.method.toUpperCase();
+      const isMutation =
+        method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
+      if (isMutation && !hasValidCsrfProtection(req)) {
+        res.status(403).json({
+          error: 'Origem da requisição administrativa não autorizada.',
+        });
+        return;
+      }
+      next();
+      return;
+    }
+  }
+
+  res.status(401).json({
+    error: 'Autenticação MASTER ADMIN obrigatória.',
+  });
 }
 
 // =====================================================================
@@ -920,6 +1012,7 @@ async function createServer() {
     }
 
     const token = signMasterToken(MASTER_ADMIN_EMAIL);
+    setMasterSessionCookie(req, res, token);
     res.status(201).json({
       ok: true,
       token,
@@ -947,6 +1040,7 @@ async function createServer() {
         return;
       }
       const token = signMasterToken(MASTER_ADMIN_EMAIL);
+      setMasterSessionCookie(req, res, token);
       res.json({ ok: true, token, role: 'master_admin', email: MASTER_ADMIN_EMAIL });
       return;
     }
@@ -967,11 +1061,19 @@ async function createServer() {
     }
 
     const token = signMasterToken(MASTER_ADMIN_EMAIL);
+    setMasterSessionCookie(req, res, token);
     res.json({ ok: true, token, role: 'master_admin', email: MASTER_ADMIN_EMAIL });
   });
 
-  app.get('/api/auth/master-verify', requireMasterAdmin, (_req: Request, res: Response) => {
-    res.json({ ok: true, role: 'master_admin', email: MASTER_ADMIN_EMAIL });
+  app.post('/api/auth/master-logout', (req: Request, res: Response) => {
+    clearMasterSessionCookie(req, res);
+    res.json({ ok: true });
+  });
+
+  app.get('/api/auth/master-verify', requireMasterAdmin, (req: Request, res: Response) => {
+    const token = signMasterToken(MASTER_ADMIN_EMAIL);
+    setMasterSessionCookie(req, res, token);
+    res.json({ ok: true, role: 'master_admin', email: MASTER_ADMIN_EMAIL, token });
   });
 
   // =====================================================================

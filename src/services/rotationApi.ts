@@ -50,21 +50,34 @@ export async function recordStoreRotationImpressions(payload: {
   return parseJsonResponse<{ ok: boolean; recorded: number; deduplicated: boolean }>(res);
 }
 
+function buildRotationAdminHeaders(
+  token?: string | null,
+  extra?: Record<string, string>
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    'X-Requested-With': 'XMLHttpRequest',
+    ...(extra ?? {}),
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 export async function fetchAdminStoreRotation(
-  token: string
+  token?: string | null
 ): Promise<AdminRotationPayload> {
   const res = await fetch('/api/admin/rotation', {
     method: 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    credentials: 'same-origin',
+    headers: buildRotationAdminHeaders(token),
     cache: 'no-store',
   });
   return parseJsonResponse<AdminRotationPayload>(res);
 }
 
 export async function updateAdminRotationSettings(
-  token: string,
+  token: string | null | undefined,
   settings: {
     premiumEnabled: boolean;
     freeEnabled: boolean;
@@ -73,17 +86,17 @@ export async function updateAdminRotationSettings(
 ): Promise<AdminRotationPayload> {
   const res = await fetch('/api/admin/rotation/settings', {
     method: 'PUT',
-    headers: {
+    credentials: 'same-origin',
+    headers: buildRotationAdminHeaders(token, {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
+    }),
     body: JSON.stringify(settings),
   });
   return parseJsonResponse<AdminRotationPayload>(res);
 }
 
 export async function updateAdminRotationStore(
-  token: string,
+  token: string | null | undefined,
   storeId: string,
   patch: {
     rotationSuspended?: boolean;
@@ -94,25 +107,25 @@ export async function updateAdminRotationStore(
 ): Promise<AdminRotationPayload> {
   const res = await fetch(`/api/admin/rotation/stores/${encodeURIComponent(storeId)}`, {
     method: 'PATCH',
-    headers: {
+    credentials: 'same-origin',
+    headers: buildRotationAdminHeaders(token, {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
+    }),
     body: JSON.stringify(patch),
   });
   return parseJsonResponse<AdminRotationPayload>(res);
 }
 
 export async function syncAdminRotationStores(
-  token: string,
+  token: string | null | undefined,
   stores: Pick<Store, 'id' | 'name' | 'city' | 'neighborhood' | 'plan' | 'status' | 'createdAt'>[]
 ): Promise<AdminRotationPayload> {
   const res = await fetch('/api/admin/rotation/sync', {
     method: 'POST',
-    headers: {
+    credentials: 'same-origin',
+    headers: buildRotationAdminHeaders(token, {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
+    }),
     body: JSON.stringify({
       stores: stores.map((s) => ({
         id: s.id,
@@ -129,13 +142,12 @@ export async function syncAdminRotationStores(
 }
 
 export async function resetAdminRotationImpressions(
-  token: string
+  token?: string | null
 ): Promise<AdminRotationPayload> {
   const res = await fetch('/api/admin/rotation/reset-impressions', {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    credentials: 'same-origin',
+    headers: buildRotationAdminHeaders(token),
   });
   return parseJsonResponse<AdminRotationPayload>(res);
 }

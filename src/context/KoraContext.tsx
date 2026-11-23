@@ -13,7 +13,7 @@ import {
   INITIAL_STORES,
   INITIAL_TICKETS,
   INITIAL_USERS,
-} from '../data/seedData';
+} from '../utils/seedData';
 import {
   CartItem,
   City,
@@ -43,7 +43,9 @@ import {
 } from '../types';
 import {
   fetchPublicBanners,
+  logoutMasterAdmin,
   subscribeToBannerUpdates,
+  verifyMasterAdminSession,
 } from '../services/bannersApi';
 import { fetchPublicStoreRotation, syncAdminRotationStores } from '../services/rotationApi';
 import { formatNowTime, getInitials, NEXT_ORDER_STATUS } from '../utils/format';
@@ -404,7 +406,9 @@ interface KoraContextValue {
   storeRotation: PublicRotationPayload | null;
   refreshStoreRotation: (city?: string) => Promise<PublicRotationPayload | null>;
   masterAdminToken: string | null;
+  masterSessionChecked: boolean;
   setMasterAdminToken: (token: string | null) => void;
+  completeMasterAdminLogin: (token: string) => void;
   createSupportTicket: (subject: string, message: string) => void;
   masterResolveTicket: (ticketId: string) => void;
   resetDemoData: () => void;
@@ -419,6 +423,26 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
   const [storeRotation, setStoreRotation] = useState<PublicRotationPayload | null>(null);
   // Bearer token mantido exclusivamente em memória JS/React (nunca em localStorage/sessionStorage)
   const [masterAdminToken, setMasterAdminToken] = useState<string | null>(null);
+  const [masterSessionChecked, setMasterSessionChecked] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void verifyMasterAdminSession()
+      .then((res) => {
+        if (!active) return;
+        if (res?.ok && res.token) {
+          setMasterAdminToken(res.token);
+        } else {
+          setMasterAdminToken(null);
+        }
+      })
+      .finally(() => {
+        if (active) setMasterSessionChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const refreshPublicBanners = useCallback(async () => {
     try {
@@ -567,8 +591,25 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     return { ok: true };
   };
 
+  const completeMasterAdminLogin = useCallback((token: string) => {
+    setMasterAdminToken(token);
+    setMasterSessionChecked(true);
+    setState((prev) => {
+      const adminUser = prev.users.find((u) => u.role === 'admin');
+      if (!adminUser) return prev;
+      const nextCityId = prev.selectedCityId ?? adminUser.cityId ?? 'city-balsas-ma';
+      return {
+        ...prev,
+        currentUserId: adminUser.id,
+        guestMode: false,
+        selectedCityId: nextCityId,
+      };
+    });
+  }, []);
+
   const logout = () => {
     setMasterAdminToken(null);
+    void logoutMasterAdmin();
     setState((prev) => ({ ...prev, currentUserId: null, guestMode: false }));
   };
 
@@ -1685,7 +1726,9 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         storeRotation,
         refreshStoreRotation,
         masterAdminToken,
+        masterSessionChecked,
         setMasterAdminToken,
+        completeMasterAdminLogin,
         createSupportTicket,
         masterResolveTicket,
         resetDemoData,

@@ -25,7 +25,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { getProductsForStore } from '../../data/seedData';
+import { getProductsForStore } from '../../utils/seedData';
 import { useKora } from '../../context/KoraContext';
 import { DeliveryMode, ServiceCategory, Store } from '../../types';
 import {

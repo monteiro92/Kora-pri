@@ -26,7 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { useKora } from '../../context/KoraContext';
-import { getProductThumbnail } from '../../data/seedData';
+import { getProductThumbnail } from '../../utils/seedData';
 import { CartItem, DeliveryMode, Order, OrderStatus, Store } from '../../types';
 import {
   buildWhatsAppUrl,

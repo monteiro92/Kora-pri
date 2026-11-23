@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Check, ChevronLeft, Upload } from 'lucide-react';
-import { BALSAS_NEIGHBORHOODS } from '../data/seedData';
+import { BALSAS_NEIGHBORHOODS } from '../utils/seedData';
 import { useKora } from '../context/KoraContext';
 import { PlanId } from '../types';
 import { formatBRLCents } from '../utils/format';
