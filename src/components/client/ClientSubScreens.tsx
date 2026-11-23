@@ -41,7 +41,7 @@ import {
   ORDER_STEPS,
   ORDER_TIMELINE_LABEL,
 } from '../../utils/format';
-import { EmptyState, StoreAvatar, VerifiedBadge } from '../BrandUI';
+import { EmptyState, StoreAvatar } from '../BrandUI';
 import { InternalRouteMap } from './InternalRouteMap';
 
 /* ========================= 1. STORE DETAIL ========================= */
@@ -166,7 +166,19 @@ export function StoreDetailScreen({
                 <h1 className="text-[17px] font-extrabold text-[#09090B]">
                   {store.name}
                 </h1>
-                {store.verified && <VerifiedBadge tone="brand" />}
+                {store.verified && (
+                  <span
+                    title="Loja verificada"
+                    aria-label="Loja verificada"
+                    className="inline-flex items-center justify-center shrink-0"
+                  >
+                    <img
+                      src="/assets/aistudio/verificar_30083126.png"
+                      alt="Loja verificada"
+                      className="w-[18px] h-[18px] object-contain shrink-0 select-none"
+                    />
+                  </span>
+                )}
               </div>
               <div className="text-[13px] text-[#52525B] mt-0.5 flex items-center gap-1">
                 <Star size={13} className="text-[#A62632] shrink-0" fill="#A62632" />
