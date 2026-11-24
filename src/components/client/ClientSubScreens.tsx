@@ -181,7 +181,7 @@ export function StoreDetailScreen({
                 )}
               </div>
               <div className="text-[13px] text-[#52525B] mt-0.5 flex items-center gap-1">
-                <Star size={13} className="text-[#A62632] shrink-0" fill="#A62632" />
+                <Star size={13} className="text-[#F59E0B] shrink-0" fill="#F59E0B" />
                 <strong className="text-[#09090B]">
                   {store.rating ? store.rating.toFixed(1).replace('.', ',') : 'Novo'}
                 </strong>

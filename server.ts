@@ -1839,21 +1839,69 @@ async function createServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
     const publicDir = path.resolve(__dirname, 'public');
+    const findBuiltDistDir = (): string | null => {
+      const candidates = [
+        path.resolve(__dirname, 'dist'),
+        path.resolve(process.cwd(), 'dist'),
+      ];
+      for (const dir of candidates) {
+        const idx = path.join(dir, 'index.html');
+        if (fs.existsSync(idx)) return dir;
+      }
+      return null;
+    };
 
-    if (fs.existsSync(distDir)) {
-      app.use(express.static(distDir, { index: 'index.html' }));
-    }
+    let resolvedDistDir = findBuiltDistDir();
+    let pendingBuild: Promise<string | null> | null = null;
+
+    const ensureDistBuilt = async (): Promise<string | null> => {
+      if (resolvedDistDir && fs.existsSync(path.join(resolvedDistDir, 'index.html'))) {
+        return resolvedDistDir;
+      }
+      resolvedDistDir = findBuiltDistDir();
+      if (resolvedDistDir) return resolvedDistDir;
+
+      if (!pendingBuild) {
+        pendingBuild = (async () => {
+          try {
+            const { build } = await import('vite');
+            const rootDir = fs.existsSync(path.join(__dirname, 'index.html'))
+              ? __dirname
+              : process.cwd();
+            await build({ root: rootDir });
+            resolvedDistDir = findBuiltDistDir() ?? path.resolve(rootDir, 'dist');
+          } catch (err) {
+            console.error('Falha ao gerar build do frontend em produção:', err);
+          } finally {
+            pendingBuild = null;
+          }
+          return resolvedDistDir;
+        })();
+      }
+      return pendingBuild;
+    };
+
+    // Pré-verifica ou constrói o bundle caso o ambiente tenha pulado npm run build
+    await ensureDistBuilt();
+
+    app.use(async (req: Request, res: Response, next: NextFunction) => {
+      if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next();
+      const distDir = await ensureDistBuilt();
+      if (!distDir) return next();
+      express.static(distDir, { index: 'index.html' })(req, res, next);
+    });
+
     if (fs.existsSync(publicDir)) {
       app.use(express.static(publicDir));
     }
 
-    app.use((req: Request, res: Response, next: NextFunction) => {
+    app.use(async (req: Request, res: Response, next: NextFunction) => {
       if (req.method !== 'GET' && req.method !== 'HEAD') return next();
       if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next();
-      const indexPath = path.join(distDir, 'index.html');
-      if (!fs.existsSync(indexPath)) {
+      const distDir = await ensureDistBuilt();
+      const indexPath = distDir ? path.join(distDir, 'index.html') : '';
+      if (!indexPath || !fs.existsSync(indexPath)) {
         res.status(503).type('text/plain').send('Build do aplicativo indisponível. Execute npm run build.');
         return;
       }
