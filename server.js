@@ -347,11 +347,14 @@ function isBuiltHtml(htmlPath) {
   }
 }
 
+const TMP_DIST_DIR = path.join(os.tmpdir(), 'zunet-dist');
+
 function findDistDir() {
   const candidates = [
     path.resolve(__dirname, 'dist'),
     path.resolve(process.cwd(), 'dist'),
     path.resolve(__dirname, '..', 'dist'),
+    TMP_DIST_DIR,
   ];
   for (const dir of candidates) {
     if (isBuiltHtml(path.join(dir, 'index.html'))) return dir;
@@ -361,6 +364,36 @@ function findDistDir() {
 
 let resolvedDistDir = findDistDir();
 let buildPromise = null;
+let lastBuildError = null;
+
+async function runViteBuild(rootDir, outDir, useInlineConfig) {
+  const { build } = await import('vite');
+  if (!useInlineConfig) {
+    await build({
+      root: rootDir,
+      build: { outDir, emptyOutDir: true },
+    });
+    return;
+  }
+  const [{ default: react }, { default: tailwindcss }] = await Promise.all([
+    import('@vitejs/plugin-react'),
+    import('@tailwindcss/vite'),
+  ]);
+  const mapsApiKey =
+    process.env.VITE_GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '';
+  await build({
+    configFile: false,
+    root: rootDir,
+    define: {
+      'import.meta.env.VITE_GOOGLE_MAPS_API_KEY': JSON.stringify(mapsApiKey),
+    },
+    plugins: [react(), tailwindcss()],
+    resolve: {
+      alias: { '@': rootDir },
+    },
+    build: { outDir, emptyOutDir: true },
+  });
+}
 
 async function ensureDistReady() {
   if (resolvedDistDir && isBuiltHtml(path.join(resolvedDistDir, 'index.html'))) {
@@ -371,18 +404,34 @@ async function ensureDistReady() {
 
   if (!buildPromise) {
     buildPromise = (async () => {
-      try {
-        const { build } = await import('vite');
-        const rootDir = fs.existsSync(path.join(__dirname, 'index.html'))
-          ? __dirname
-          : process.cwd();
-        await build({ root: rootDir });
-        resolvedDistDir = findDistDir() ?? path.resolve(rootDir, 'dist');
-      } catch (err) {
-        console.error('Falha ao gerar build do frontend:', err);
-      } finally {
-        buildPromise = null;
+      const rootDir = fs.existsSync(path.join(__dirname, 'index.html'))
+        ? __dirname
+        : process.cwd();
+      const localOutDir = path.resolve(rootDir, 'dist');
+      const attempts = [
+        { outDir: localOutDir, inline: false },
+        { outDir: TMP_DIST_DIR, inline: false },
+        { outDir: TMP_DIST_DIR, inline: true },
+      ];
+
+      for (const attempt of attempts) {
+        try {
+          await runViteBuild(rootDir, attempt.outDir, attempt.inline);
+          if (isBuiltHtml(path.join(attempt.outDir, 'index.html'))) {
+            resolvedDistDir = attempt.outDir;
+            lastBuildError = null;
+            break;
+          }
+        } catch (err) {
+          lastBuildError = err instanceof Error ? err.message : String(err);
+          console.error(
+            `Falha ao gerar build (${attempt.outDir}, inline=${attempt.inline}):`,
+            lastBuildError
+          );
+        }
       }
+
+      buildPromise = null;
       return resolvedDistDir;
     })();
   }
