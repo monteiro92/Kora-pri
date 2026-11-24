@@ -1882,8 +1882,8 @@ async function createServer() {
       return pendingBuild;
     };
 
-    // Pré-verifica ou constrói o bundle caso o ambiente tenha pulado npm run build
-    await ensureDistBuilt();
+    // Pré-verifica ou constrói o bundle em segundo plano sem bloquear o app.listen()
+    void ensureDistBuilt();
 
     app.use(async (req: Request, res: Response, next: NextFunction) => {
       if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next();
