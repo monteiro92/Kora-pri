@@ -2,15 +2,22 @@ import React, { useMemo, useState } from 'react';
 import {
   BarChart3,
   Camera,
+  CheckCircle2,
   ChevronLeft,
+  ClipboardList,
+  Inbox,
+  Layers,
   LayoutGrid,
   List,
   LogOut,
+  PackageCheck,
   Plus,
   QrCode,
   Receipt,
+  Store as StoreIcon,
   Trash2,
   Upload,
+  Wrench,
 } from 'lucide-react';
 import { useKora } from '../../context/KoraContext';
 import { Order, OrderStatus, ServiceCategory, ServiceItem } from '../../types';
@@ -27,8 +34,9 @@ import {
 } from '../../utils/format';
 import { EmptyState, MobileShell, StoreAvatar } from '../BrandUI';
 import { ReviewPlaqueGenerator } from './ReviewPlaqueGenerator';
+import { StoreLojaSection } from './StoreLojaSection';
 
-type StoreTab = 'resumo' | 'pedidos' | 'catalogo' | 'financeiro' | 'placa';
+type StoreTab = 'resumo' | 'loja' | 'pedidos' | 'catalogo' | 'financeiro' | 'placa';
 type CatalogFilter = 'Todos' | ServiceCategory;
 
 const SHORT_STEP_LABEL: Record<Exclude<OrderStatus, 'cancelado'>, string> = {
@@ -213,6 +221,7 @@ export function StoreAdminApp({
     const numericPrice = Number(srvPrice.replace(',', '.'));
     const numericWarranty = Number(srvWarranty) || 0;
     if (!srvName.trim() || !srvModel.trim() || Number.isNaN(numericPrice) || numericPrice <= 0) {
+      showToast('Preencha nome, aparelho e um preço válido maior que zero.');
       return;
     }
 
@@ -465,35 +474,47 @@ export function StoreAdminApp({
                   </div>
                 </div>
               </div>
-              <button
-                type="button"
-                disabled={currentStore.status !== 'ativa'}
-                onClick={() => toggleStoreOpen(currentStore.id)}
-                className={`h-[44px] px-3.5 rounded-[22px] text-[14px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap border ${
-                  currentStore.status !== 'ativa'
-                    ? 'bg-[#FFF1D6] border-[#F0D8A0] text-[#8A5300]'
-                    : currentStore.isOpen
-                    ? 'bg-[#EAF6EE] border-[#BFE3CB] text-[#17692F]'
-                    : 'bg-[#F4F5F7] border-[#E3E4E8] text-[#5F6368]'
-                }`}
-              >
-                <span
-                  className={`w-2 h-2 rounded-full ${
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  disabled={currentStore.status !== 'ativa'}
+                  onClick={() => toggleStoreOpen(currentStore.id)}
+                  className={`h-[40px] px-3 rounded-[20px] text-[13px] font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap border ${
                     currentStore.status !== 'ativa'
-                      ? 'bg-[#8A5300]'
+                      ? 'bg-[#FFF1D6] border-[#F0D8A0] text-[#8A5300]'
                       : currentStore.isOpen
-                      ? 'bg-[#1B9A47]'
-                      : 'bg-[#5F6368]'
+                      ? 'bg-[#EAF6EE] border-[#BFE3CB] text-[#17692F]'
+                      : 'bg-[#F4F5F7] border-[#E3E4E8] text-[#5F6368]'
                   }`}
-                />
-                {currentStore.status === 'em_analise'
-                  ? 'Em análise'
-                  : currentStore.status === 'pausada'
-                  ? 'Pausada'
-                  : currentStore.isOpen
-                  ? 'Loja aberta'
-                  : 'Loja fechada'}
-              </button>
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      currentStore.status !== 'ativa'
+                        ? 'bg-[#8A5300]'
+                        : currentStore.isOpen
+                        ? 'bg-[#1B9A47]'
+                        : 'bg-[#5F6368]'
+                    }`}
+                  />
+                  {currentStore.status === 'em_analise'
+                    ? 'Em análise'
+                    : currentStore.status === 'pausada'
+                    ? 'Pausada'
+                    : currentStore.isOpen
+                    ? 'Loja aberta'
+                    : 'Loja fechada'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  aria-label="Sair da conta da loja"
+                  title="Sair"
+                  className="h-[40px] px-2.5 rounded-[12px] border border-[#E3E4E8] bg-white hover:bg-[#FDECEF] hover:border-[#F5C2CB] text-[#16181D] hover:text-[#A8203A] text-[12.5px] font-bold inline-flex items-center gap-1 shrink-0 transition-colors"
+                >
+                  <LogOut size={15} strokeWidth={2.1} className="shrink-0" />
+                  <span>Sair</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -553,26 +574,28 @@ export function StoreAdminApp({
             <div className="flex gap-2 mt-4 overflow-x-auto no-scrollbar">
               {(
                 [
-                  { id: 'recebido', label: `Novos · ${newCount}` },
-                  { id: 'diagnostico', label: 'Diagnóstico' },
-                  { id: 'em_reparo', label: 'Em reparo' },
-                  { id: 'pronto', label: 'Prontos' },
-                  { id: 'entregue', label: 'Entregues' },
+                  { id: 'recebido', label: `Novos · ${newCount}`, icon: Inbox },
+                  { id: 'diagnostico', label: 'Diagnóstico', icon: ClipboardList },
+                  { id: 'em_reparo', label: 'Em reparo', icon: Wrench },
+                  { id: 'pronto', label: 'Prontos', icon: CheckCircle2 },
+                  { id: 'entregue', label: 'Entregues', icon: PackageCheck },
                 ] as const
               ).map((st) => {
                 const active = statusFilter === st.id;
+                const Icon = st.icon;
                 return (
                   <button
                     key={st.id}
                     type="button"
                     onClick={() => setStatusFilter(st.id)}
-                    className={`h-[44px] px-4 rounded-[22px] text-[14px] font-semibold whitespace-nowrap shrink-0 ${
+                    className={`h-[44px] px-4 rounded-[22px] text-[14px] font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                       active
                         ? 'bg-[#16181D] text-white'
                         : 'bg-white border border-[#E3E4E8] text-[#16181D]'
                     }`}
                   >
-                    {st.label}
+                    <Icon size={15} strokeWidth={2.1} className="shrink-0" />
+                    <span>{st.label}</span>
                   </button>
                 );
               })}
@@ -686,27 +709,31 @@ export function StoreAdminApp({
             <div className="flex gap-2 overflow-x-auto no-scrollbar pb-3">
               {(
                 [
-                  { id: 'todos', label: 'Todos' },
-                  { id: 'recebido', label: 'Novos' },
-                  { id: 'diagnostico', label: 'Diagnóstico' },
-                  { id: 'em_reparo', label: 'Em reparo' },
-                  { id: 'pronto', label: 'Prontos' },
-                  { id: 'entregue', label: 'Entregues' },
+                  { id: 'todos', label: 'Todos', icon: Layers },
+                  { id: 'recebido', label: 'Novos', icon: Inbox },
+                  { id: 'diagnostico', label: 'Diagnóstico', icon: ClipboardList },
+                  { id: 'em_reparo', label: 'Em reparo', icon: Wrench },
+                  { id: 'pronto', label: 'Prontos', icon: CheckCircle2 },
+                  { id: 'entregue', label: 'Entregues', icon: PackageCheck },
                 ] as const
-              ).map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => setStatusFilter(st.id)}
-                  className={`h-[44px] px-4 rounded-[22px] text-[14px] font-semibold whitespace-nowrap shrink-0 ${
-                    statusFilter === st.id
-                      ? 'bg-[#16181D] text-white'
-                      : 'bg-white border border-[#E3E4E8] text-[#16181D]'
-                  }`}
-                >
-                  {st.label}
-                </button>
-              ))}
+              ).map((st) => {
+                const Icon = st.icon;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setStatusFilter(st.id)}
+                    className={`h-[44px] px-4 rounded-[22px] text-[14px] font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                      statusFilter === st.id
+                        ? 'bg-[#16181D] text-white'
+                        : 'bg-white border border-[#E3E4E8] text-[#16181D]'
+                    }`}
+                  >
+                    <Icon size={15} strokeWidth={2.1} className="shrink-0" />
+                    <span>{st.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {filteredOrders.length === 0 ? (
@@ -1042,6 +1069,30 @@ export function StoreAdminApp({
         </div>
       )}
 
+      {/* ===================== ABA LOJA ===================== */}
+      {tab === 'loja' && (
+        <StoreLojaSection
+          store={currentStore}
+          storeOrders={storeOrders}
+          onSelectOrder={(orderId) => setSelectedOrderId(orderId)}
+          onAdvanceStatus={(ord, nextStatus) => {
+            const res = advanceOrderStatus(ord.id, nextStatus);
+            if (!res.ok) {
+              showToast(res.error ?? 'Não foi possível avançar o pedido.');
+            } else {
+              showToast(`Pedido #${ord.code} movido para ${ORDER_STATUS_LABEL[nextStatus]}.`);
+            }
+          }}
+          onOpenQuoteModal={(ord) => {
+            setQuoteOrder(ord);
+            setQuotePrice(ord.total > 0 ? String(ord.total) : '');
+            setQuoteEta(ord.estimatedDeliveryLabel || 'Hoje, até 18:00');
+            setQuoteNote(ord.quoteNote ?? '');
+          }}
+          onFeedback={showToast}
+        />
+      )}
+
       {/* ===================== ABA PLACA QR ===================== */}
       {tab === 'placa' && (
         <ReviewPlaqueGenerator store={currentStore} onFeedback={showToast} />
@@ -1050,15 +1101,16 @@ export function StoreAdminApp({
       {/* ===================== MENU INFERIOR LOJISTA ===================== */}
       <nav
         aria-label="Navegação do painel da loja"
-        className="shrink-0 w-full h-[76px] pb-[env(safe-area-inset-bottom)] bg-white border-t border-[#ECEDF0] flex px-1.5 pt-1.5 z-30 shadow-[0_-2px_10px_rgba(22,24,29,0.04)]"
+        className="shrink-0 w-full h-[76px] pb-[env(safe-area-inset-bottom)] bg-white border-t border-[#ECEDF0] flex px-1 pt-1.5 z-30 shadow-[0_-2px_10px_rgba(22,24,29,0.04)]"
       >
         {(
           [
-            { id: 'resumo', label: 'Resumo', icon: <LayoutGrid size={21} /> },
-            { id: 'pedidos', label: 'Pedidos', icon: <Receipt size={21} /> },
-            { id: 'catalogo', label: 'Catálogo', icon: <List size={21} /> },
-            { id: 'financeiro', label: 'Financeiro', icon: <BarChart3 size={21} /> },
-            { id: 'placa', label: 'Placa QR', icon: <QrCode size={21} /> },
+            { id: 'resumo', label: 'Resumo', icon: <LayoutGrid size={20} /> },
+            { id: 'loja', label: 'Loja', icon: <StoreIcon size={20} /> },
+            { id: 'pedidos', label: 'Pedidos', icon: <Receipt size={20} /> },
+            { id: 'catalogo', label: 'Catálogo', icon: <List size={20} /> },
+            { id: 'financeiro', label: 'Financeiro', icon: <BarChart3 size={20} /> },
+            { id: 'placa', label: 'Placa QR', icon: <QrCode size={20} /> },
           ] as const
         ).map((item) => {
           const active = tab === item.id;
@@ -1067,14 +1119,14 @@ export function StoreAdminApp({
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`flex-1 h-[54px] flex flex-col items-center justify-center gap-1 text-[11px] whitespace-nowrap ${
+              className={`flex-1 min-w-0 h-[54px] flex flex-col items-center justify-center gap-1 text-[10.5px] whitespace-nowrap ${
                 active
                   ? 'font-bold text-[var(--brand)]'
                   : 'font-semibold text-[#5F6368]'
               }`}
             >
               {item.icon}
-              <span>{item.label}</span>
+              <span className="truncate">{item.label}</span>
             </button>
           );
         })}
@@ -1127,8 +1179,11 @@ export function StoreAdminApp({
               <button
                 type="button"
                 onClick={() => {
-                  const val = Number(quotePrice);
-                  if (Number.isNaN(val) || val <= 0) return;
+                  const val = Number(quotePrice.replace(',', '.'));
+                  if (Number.isNaN(val) || val <= 0) {
+                    showToast('Informe um valor de orçamento válido maior que zero.');
+                    return;
+                  }
                   sendOrderQuote(quoteOrder.id, val, quoteEta, quoteNote);
                   setQuoteOrder(null);
                   showToast('Orçamento enviado ao cliente.');

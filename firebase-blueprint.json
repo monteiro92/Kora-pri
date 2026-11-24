@@ -1,0 +1,838 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Public non-PII profile for a ZUNET user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name shown inside the app."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["cliente", "lojista", "admin"],
+          "description": "Account role inside ZUNET."
+        },
+        "cityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Active city identifier (e.g. city-balsas-ma)."
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional store ID owned by the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["uid", "displayName", "role", "cityId", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII record for a ZUNET user (email, phone, neighborhood).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "User email address."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "User phone/WhatsApp number."
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Default neighborhood in Balsas - MA."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["uid", "email", "phone", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator lookup document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Admin verified email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "CityDoc": {
+      "title": "CityDoc",
+      "description": "Operating city metadata for ZUNET.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "City document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "City name."
+        },
+        "uf": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2,
+          "pattern": "^[A-Z]{2}$",
+          "description": "Two-letter Brazilian state code."
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Whether the city is currently active."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude coordinate."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude coordinate."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["id", "name", "uf", "available", "lat", "lng", "updatedAt"]
+    },
+    "StoreDoc": {
+      "title": "StoreDoc",
+      "description": "Public storefront record for a repair shop or mobile store on ZUNET.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Store document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the store owner."
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Store owner name."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Public display name of the store."
+        },
+        "initials": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4,
+          "description": "Short initials badge."
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Neighborhood in Balsas - MA."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "City display label (e.g. Balsas - MA)."
+        },
+        "categoryLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Summary of services offered."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ativa", "em_analise", "pausada", "recusada"],
+          "description": "Operational approval status of the store."
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["gratis", "destaque", "profissional", "business"],
+          "description": "Subscription plan tier."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "Admin verification flag."
+        },
+        "isOpen": {
+          "type": "boolean",
+          "description": "Whether the store is open for orders."
+        },
+        "freeDelivery": {
+          "type": "boolean",
+          "description": "Whether the store offers free pickup/delivery."
+        },
+        "distanceKm": {
+          "type": "number",
+          "description": "Approximate distance in km."
+        },
+        "etaText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Estimated service turnaround text."
+        },
+        "reviewCount": {
+          "type": "number",
+          "description": "Total number of reviews."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "ownerName",
+        "name",
+        "initials",
+        "neighborhood",
+        "city",
+        "categoryLabel",
+        "status",
+        "plan",
+        "verified",
+        "isOpen",
+        "freeDelivery",
+        "distanceKm",
+        "etaText",
+        "reviewCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StorePrivateInfo": {
+      "title": "StorePrivateInfo",
+      "description": "Isolated store contact and legal document PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID matching parent store."
+        },
+        "document": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "description": "CPF or CNPJ of the store."
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32,
+          "description": "Store WhatsApp number."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180,
+          "description": "Street address of the store."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["ownerId", "document", "whatsapp", "address", "updatedAt"]
+    },
+    "ServiceDoc": {
+      "title": "ServiceDoc",
+      "description": "Technical repair or assistance service offered by a store.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Service document ID."
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent store ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Store owner UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Service title."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Tela", "Bateria", "Reparos", "Acessórios", "iPhone", "Samsung"],
+          "description": "Service category."
+        },
+        "deviceModel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Target smartphone model."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price in BRL."
+        },
+        "estimatedTime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Estimated completion time."
+        },
+        "warrantyDays": {
+          "type": "number",
+          "description": "Warranty period in days."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the service is listed publicly."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "id",
+        "storeId",
+        "ownerId",
+        "name",
+        "category",
+        "deviceModel",
+        "price",
+        "estimatedTime",
+        "warrantyDays",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductDoc": {
+      "title": "ProductDoc",
+      "description": "Phone or accessory product sold in a store's storefront.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Product document ID."
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent store ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Store owner UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Product name."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Product category."
+        },
+        "specs": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Short specification summary."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Detailed product description."
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["Novo", "Lacrado", "Seminovo"],
+          "description": "Item condition."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price in BRL."
+        },
+        "warrantyLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Warranty label."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Product image URL."
+        },
+        "stockQuantity": {
+          "type": "number",
+          "description": "Available unit count."
+        },
+        "inStock": {
+          "type": "boolean",
+          "description": "Whether the product is available for purchase."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "id",
+        "storeId",
+        "ownerId",
+        "name",
+        "category",
+        "specs",
+        "condition",
+        "price",
+        "warrantyLabel",
+        "stockQuantity",
+        "inStock",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderDoc": {
+      "title": "OrderDoc",
+      "description": "Customer service or product order placed with a ZUNET store.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Order document ID."
+        },
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "description": "Human-readable order code."
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Customer Firebase Auth UID."
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Customer display name."
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target store ID."
+        },
+        "storeOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Store owner Firebase Auth UID for zero-lookup query rules."
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Store display name."
+        },
+        "serviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Ordered service or product ID."
+        },
+        "serviceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Ordered service or product name."
+        },
+        "deviceModel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Device model or item subtitle."
+        },
+        "deliveryMode": {
+          "type": "string",
+          "enum": ["retirada", "entrega"],
+          "description": "Fulfillment mode."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Selected payment method."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["recebido", "diagnostico", "em_reparo", "pronto", "entregue", "cancelado"],
+          "description": "Current order lifecycle state."
+        },
+        "total": {
+          "type": "number",
+          "description": "Order total in BRL."
+        },
+        "estimatedTime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Estimated service duration."
+        },
+        "warrantyDays": {
+          "type": "number",
+          "description": "Warranty days."
+        },
+        "internalNotes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Store technician notes."
+        },
+        "reviewed": {
+          "type": "boolean",
+          "description": "Whether the customer has submitted a review."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "clientId",
+        "clientName",
+        "storeId",
+        "storeOwnerId",
+        "storeName",
+        "serviceId",
+        "serviceName",
+        "deviceModel",
+        "deliveryMode",
+        "paymentMethod",
+        "status",
+        "total",
+        "estimatedTime",
+        "warrantyDays",
+        "internalNotes",
+        "reviewed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReviewDoc": {
+      "title": "ReviewDoc",
+      "description": "Verified customer review for a completed order.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Review document ID."
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Referenced order ID."
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reviewed store ID."
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reviewer Firebase Auth UID."
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Reviewer display name."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Rating from 1 to 5."
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional customer feedback."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "storeId",
+        "clientId",
+        "clientName",
+        "rating",
+        "comment",
+        "createdAt"
+      ]
+    },
+    "BannerDoc": {
+      "title": "BannerDoc",
+      "description": "Promotional banner managed by MASTER ADMIN.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Banner document ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Banner headline."
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Banner subtitle."
+        },
+        "ctaText": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Call-to-action label."
+        },
+        "linkUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Internal link target."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Banner image URL."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the banner is shown on the home screen."
+        },
+        "position": {
+          "type": "number",
+          "description": "Carousel position (1, 2, or 3)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "subtitle",
+        "ctaText",
+        "linkUrl",
+        "imageUrl",
+        "active",
+        "position",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Non-PII profile document for each authenticated user."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII subcollection (email, phone, neighborhood) accessible only to owner or admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator lookup collection."
+    },
+    "/cities/{cityId}": {
+      "schema": { "$ref": "#/entities/CityDoc" },
+      "description": "Active ZUNET operating cities (Balsas - MA)."
+    },
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/StoreDoc" },
+      "description": "Registered repair shops and mobile stores."
+    },
+    "/stores/{storeId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/StorePrivateInfo" },
+      "description": "Isolated store legal document, WhatsApp, and street address PII."
+    },
+    "/stores/{storeId}/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceDoc" },
+      "description": "Technical assistance services offered by a store."
+    },
+    "/stores/{storeId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductDoc" },
+      "description": "Phones and accessories catalog items for a store."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderDoc" },
+      "description": "Customer orders linked to a store and client."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ReviewDoc" },
+      "description": "Customer reviews linked to a store and order."
+    },
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/BannerDoc" },
+      "description": "Home screen promotional banners (up to 3 slots)."
+    }
+  }
+}

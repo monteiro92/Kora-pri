@@ -24,13 +24,12 @@ type FilterTabId = 'todas' | NotificationCategory;
 function deriveOrderCode(n: NotificationItem): string {
   if (n.orderCode) return n.orderCode;
   const match = `${n.title} ${n.body}`.match(/#\d{3,6}/);
-  return match ? match[0] : '#4039';
+  return match ? match[0] : '';
 }
 
 function deriveStoreName(n: NotificationItem): string {
   if (n.storeName) return n.storeName;
-  if (n.body.toLowerCase().includes('zunet centro')) return 'ZUNET Centro';
-  return 'ZUNET Centro';
+  return 'Loja ZUNET';
 }
 
 function deriveItemLabel(n: NotificationItem): string {

@@ -19,7 +19,6 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
-import { BALSAS_NEIGHBORHOODS, getProductsForStore } from '../../utils/seedData';
 import { useKora } from '../../context/KoraContext';
 import {
   Order,
@@ -59,7 +58,14 @@ export function StoreDetailScreen({
   onGoToBag: () => void;
   onRequireAuth?: (reason: string) => void;
 }) {
-  const { state, currentUser, toggleFavoriteStore, addToCart, addProductToCart } = useKora();
+  const {
+    state,
+    currentUser,
+    toggleFavoriteStore,
+    addToCart,
+    addProductToCart,
+    getProductsForStoreLive,
+  } = useKora();
   const [activeTab, setActiveTab] = useState<'servicos' | 'loja'>(initialTab);
   const [productCategory, setProductCategory] = useState<StoreProductCategory | 'Todos'>('Todos');
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
@@ -73,7 +79,7 @@ export function StoreDetailScreen({
   const activeServices = state.services.filter(
     (s) => s.storeId === store.id && s.active
   );
-  const storeProducts = getProductsForStore(store.id);
+  const storeProducts = getProductsForStoreLive(store.id);
   const productCategories = Array.from(
     new Set(storeProducts.map((p) => p.category))
   ) as StoreProductCategory[];
@@ -245,7 +251,12 @@ export function StoreDetailScreen({
           </div>
 
           {routeMapOpen && (
-            <InternalRouteMap onClose={() => setRouteMapOpen(false)} />
+            <InternalRouteMap
+              onClose={() => setRouteMapOpen(false)}
+              destinationName={store.name}
+              destinationAddress={store.address}
+              destinationCity={store.city}
+            />
           )}
         </div>
 
@@ -395,6 +406,22 @@ export function StoreDetailScreen({
               </div>
             )}
 
+            {filteredProducts.length === 0 ? (
+              <EmptyState
+                icon={<ShoppingBag size={20} />}
+                title="Nenhum produto nesta categoria"
+                description="Esta loja não possui itens cadastrados nesta categoria no momento."
+                action={
+                  <button
+                    type="button"
+                    onClick={() => setProductCategory('Todos')}
+                    className="w-full h-[42px] rounded-xl bg-[#09090B] text-[#FFFFFF] text-[13px] font-bold"
+                  >
+                    Ver todos os produtos
+                  </button>
+                }
+              />
+            ) : (
             <div className="grid grid-cols-2 gap-3">
               {filteredProducts.map((prod) => {
                 const whatsappBuyUrl = buildWhatsAppUrl(
@@ -447,7 +474,7 @@ export function StoreDetailScreen({
 
                       {prod.condition === 'Seminovo' && prod.batteryHealth ? (
                         <p className="text-[11.5px] text-[#52525B] mt-1 flex items-center gap-1 flex-wrap leading-snug">
-                          <span>{prod.specs}</span>
+                          <span>{prod.specs || prod.description}</span>
                           <span aria-hidden="true">·</span>
                           <span className="inline-flex items-center font-bold text-[#09090B] tabular-nums">
                             🔋 {prod.batteryHealth}%
@@ -455,12 +482,14 @@ export function StoreDetailScreen({
                         </p>
                       ) : (
                         <p className="text-[11.5px] text-[#52525B] mt-1 leading-snug line-clamp-2">
-                          {prod.specs}
+                          {prod.specs || prod.description}
                         </p>
                       )}
 
                       <p className="text-[11px] text-[#52525B] mt-1.5 truncate">
-                        Pronta entrega • {shortWarranty}
+                        {typeof prod.stockQuantity === 'number' && prod.stockQuantity <= 2
+                          ? `Últimas ${prod.stockQuantity} un. • ${shortWarranty}`
+                          : `Pronta entrega • ${shortWarranty}`}
                       </p>
                     </div>
 
@@ -514,6 +543,7 @@ export function StoreDetailScreen({
                 );
               })}
             </div>
+            )}
           </div>
         )}
 
@@ -573,8 +603,14 @@ export function StoreDetailScreen({
       )}
 
       {selectedService && (
-        <div className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/50 z-50 flex items-end">
-          <div className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-[calc(24px+env(safe-area-inset-bottom))] border-t border-[#E4E4E7]">
+        <div
+          onClick={() => setSelectedService(null)}
+          className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/50 z-50 flex items-end"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-[calc(24px+env(safe-area-inset-bottom))] border-t border-[#E4E4E7]"
+          >
             <div className="text-[17px] font-extrabold text-[#09090B]">
               {selectedService.name}
             </div>
@@ -1002,7 +1038,8 @@ export function ProfileSubScreen({
 
   const [addrLabel, setAddrLabel] = useState('Casa');
   const [addrStreet, setAddrStreet] = useState('');
-  const [addrNeighborhood, setAddrNeighborhood] = useState('Centro');
+  const [addrNeighborhood, setAddrNeighborhood] = useState('');
+  const [addrError, setAddrError] = useState<string | null>(null);
 
   const [ticketSubject, setTicketSubject] = useState('');
   const [ticketMessage, setTicketMessage] = useState('');
@@ -1141,29 +1178,44 @@ export function ProfileSubScreen({
                 placeholder="Rua e número"
                 className="w-full h-[46px] px-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[14px] text-[#09090B] outline-none focus:border-[#A62632]"
               />
-              <select
+              <input
+                type="text"
+                required
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
                 value={addrNeighborhood}
-                onChange={(e) => setAddrNeighborhood(e.target.value)}
+                onChange={(e) => {
+                  setAddrNeighborhood(e.target.value);
+                  setAddrError(null);
+                }}
+                placeholder="Digite o bairro"
                 className="w-full h-[46px] px-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[14px] text-[#09090B] outline-none focus:border-[#A62632]"
-              >
-                {BALSAS_NEIGHBORHOODS.map((b) => (
-                  <option key={b} value={b}>
-                    {b} — Balsas - MA
-                  </option>
-                ))}
-              </select>
+              />
+              {addrError && (
+                <p className="text-[12px] font-medium text-[#A8203A]">{addrError}</p>
+              )}
               <button
                 type="button"
                 onClick={() => {
-                  if (!addrStreet.trim()) return;
+                  if (!addrStreet.trim()) {
+                    setAddrError('Informe a rua e o número.');
+                    return;
+                  }
+                  if (!addrNeighborhood.trim()) {
+                    setAddrError('Informe o bairro.');
+                    return;
+                  }
+                  setAddrError(null);
                   addClientAddress({
                     label: addrLabel.trim() || 'Endereço',
                     street: addrStreet.trim(),
-                    neighborhood: addrNeighborhood,
+                    neighborhood: addrNeighborhood.trim(),
                     city: 'Balsas - MA',
                     isDefault: (currentUser?.addresses ?? []).length === 0,
                   });
                   setAddrStreet('');
+                  setAddrNeighborhood('');
                 }}
                 className="w-full h-[46px] rounded-xl bg-[#09090B] text-[#FFFFFF] text-[14px] font-bold flex items-center justify-center gap-1.5"
               >

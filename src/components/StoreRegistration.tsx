@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Check, ChevronLeft, Upload } from 'lucide-react';
+import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import { BALSAS_NEIGHBORHOODS } from '../utils/seedData';
 import { useKora } from '../context/KoraContext';
 import { PlanId } from '../types';
-import { formatBRLCents } from '../utils/format';
+import { formatBRLCents, formatCpfOrCnpj } from '../utils/format';
 import { KoraLogo, MobileShell } from './BrandUI';
 
 interface StoreRegistrationProps {
@@ -18,7 +18,7 @@ export function StoreRegistration({
   onComplete,
 }: StoreRegistrationProps) {
   const { state, registerStore } = useKora();
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [error, setError] = useState<string | null>(null);
 
   // Passo 1
@@ -26,6 +26,7 @@ export function StoreRegistration({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   // Passo 2
   const [storeName, setStoreName] = useState('');
@@ -36,15 +37,6 @@ export function StoreRegistration({
   const [offerings, setOfferings] = useState<string[]>(['Reparos']);
 
   // Passo 3
-  const [ownerDocName, setOwnerDocName] = useState('');
-  const [addressProofName, setAddressProofName] = useState('');
-  const [facadePhotoName, setFacadePhotoName] = useState('');
-  const [weekdaysStart, setWeekdaysStart] = useState('08:00');
-  const [weekdaysEnd, setWeekdaysEnd] = useState('18:00');
-  const [saturdayStart, setSaturdayStart] = useState('08:00');
-  const [saturdayEnd, setSaturdayEnd] = useState('12:00');
-
-  // Passo 4
   const [plan, setPlan] = useState<PlanId>('gratis');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
 
@@ -59,7 +51,7 @@ export function StoreRegistration({
     if (step === 1) {
       onBack();
     } else {
-      setStep((prev) => (prev - 1) as 1 | 2 | 3 | 4);
+      setStep((prev) => (prev - 1) as 1 | 2 | 3);
     }
   };
 
@@ -71,8 +63,13 @@ export function StoreRegistration({
         setError('Preencha todos os dados do responsável.');
         return;
       }
-      if (!email.includes('@')) {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!normalizedEmail.includes('@') || !normalizedEmail.includes('.')) {
         setError('Informe um e-mail válido.');
+        return;
+      }
+      if (state.users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
+        setError('Já existe uma conta cadastrada com este e-mail.');
         return;
       }
       if (password.length < 8) {
@@ -88,6 +85,11 @@ export function StoreRegistration({
         setError('Preencha os dados obrigatórios da loja.');
         return;
       }
+      const docDigits = document.replace(/\D/g, '');
+      if (docDigits.length !== 11 && docDigits.length !== 14) {
+        setError('Informe um CPF válido (11 dígitos) ou CNPJ válido (14 dígitos).');
+        return;
+      }
       if (offerings.length === 0) {
         setError('Selecione ao menos uma categoria oferecida pela loja.');
         return;
@@ -97,15 +99,6 @@ export function StoreRegistration({
     }
 
     if (step === 3) {
-      if (!ownerDocName || !addressProofName || !facadePhotoName) {
-        setError('Envie os 3 documentos solicitados para prosseguir.');
-        return;
-      }
-      setStep(4);
-      return;
-    }
-
-    if (step === 4) {
       if (!acceptedTerms) {
         setError('Aceite os termos de uso e a política de comissão.');
         return;
@@ -121,17 +114,6 @@ export function StoreRegistration({
         address,
         neighborhood,
         offerings,
-        documents: {
-          ownerDocName,
-          addressProofName,
-          facadePhotoName,
-        },
-        hours: {
-          weekdaysStart,
-          weekdaysEnd,
-          saturdayStart,
-          saturdayEnd,
-        },
         plan,
       });
 
@@ -143,23 +125,12 @@ export function StoreRegistration({
     }
   };
 
-  const handleFileChange = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    setter: (name: string) => void
-  ) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setter(file.name);
-      setError(null);
-    }
-  };
-
   const footerNote =
     step === 1
       ? 'Você terá um painel para gerenciar pedidos e serviços.'
       : step === 2
       ? 'Depois do envio, a equipe ZUNET analisa seu cadastro.'
-      : step === 4
+      : step === 3
       ? 'Você pode mudar de plano depois, no painel.'
       : null;
 
@@ -179,9 +150,9 @@ export function StoreRegistration({
           <div className="w-[34px]" />
         </div>
 
-        {/* Barra de progresso 4 passos */}
+        {/* Barra de progresso 3 passos */}
         <div className="flex gap-1.5 mt-2">
-          {[1, 2, 3, 4].map((idx) => (
+          {[1, 2, 3].map((idx) => (
             <span
               key={idx}
               className={`flex-1 h-[5px] rounded-[3px] transition-colors ${
@@ -192,7 +163,7 @@ export function StoreRegistration({
         </div>
 
         <div className="text-[12px] text-[#5F6368] font-semibold mt-2.5">
-          Passo {step} de 4
+          Passo {step} de 3
         </div>
 
         {step === 1 && (
@@ -237,13 +208,24 @@ export function StoreRegistration({
 
               <label className="block">
                 <span className="text-[13px] font-semibold">Senha</span>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Mínimo de 8 caracteres"
-                  className="block w-full h-[48px] mt-1.5 px-3.5 rounded-[12px] border border-[#D5D8DF] bg-white text-[15px] text-[#16181D] outline-none focus:border-[var(--brand)]"
-                />
+                <div className="relative mt-1.5">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Mínimo de 8 caracteres"
+                    className="block w-full h-[48px] pl-3.5 pr-12 rounded-[12px] border border-[#D5D8DF] bg-white text-[15px] text-[#16181D] outline-none focus:border-[var(--brand)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                    aria-pressed={showPassword}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 w-[42px] h-[42px] rounded-lg flex items-center justify-center text-[#5F6368] hover:text-[#16181D] active:bg-[#F3F4F6] transition-colors"
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </label>
             </div>
           </>
@@ -271,9 +253,12 @@ export function StoreRegistration({
                 <span className="text-[13px] font-semibold">CNPJ ou CPF</span>
                 <input
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={18}
                   value={document}
-                  onChange={(e) => setDocument(e.target.value)}
-                  placeholder="Somente números"
+                  onChange={(e) => setDocument(formatCpfOrCnpj(e.target.value))}
+                  placeholder="000.000.000-00 ou CNPJ"
                   className="block w-full h-[48px] mt-1.5 px-3.5 rounded-[12px] border border-[#D5D8DF] bg-white text-[15px] text-[#16181D] outline-none focus:border-[var(--brand)]"
                 />
               </label>
@@ -346,114 +331,6 @@ export function StoreRegistration({
         {step === 3 && (
           <>
             <h1 className="text-[24px] font-extrabold tracking-[-0.6px] mt-0.5">
-              Documentos e horário
-            </h1>
-
-            <div className="mt-3 space-y-2.5">
-              {[
-                {
-                  label: 'Documento do responsável',
-                  sub: 'RG ou CNH',
-                  value: ownerDocName,
-                  setter: setOwnerDocName,
-                  fallbackName: 'documento-responsavel.pdf',
-                },
-                {
-                  label: 'Comprovante de endereço',
-                  sub: 'Da loja',
-                  value: addressProofName,
-                  setter: setAddressProofName,
-                  fallbackName: 'comprovante-endereco-loja.pdf',
-                },
-                {
-                  label: 'Foto da fachada',
-                  sub: 'Ajuda o cliente a encontrar você',
-                  value: facadePhotoName,
-                  setter: setFacadePhotoName,
-                  fallbackName: 'fachada-loja.jpg',
-                },
-              ].map((docItem) => (
-                <div
-                  key={docItem.label}
-                  className={`flex items-center justify-between gap-3 bg-[#FFFFFF] rounded-2xl px-3.5 py-3 border ${
-                    docItem.value
-                      ? 'border-[#A62632] bg-[#FDF2F3]'
-                      : 'border-dashed border-[#E4E4E7]'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="text-[14px] font-bold text-[#09090B]">
-                      {docItem.label}
-                    </div>
-                    <div className="text-[12px] text-[#52525B] mt-0.5 truncate">
-                      {docItem.value ? docItem.value : docItem.sub}
-                    </div>
-                  </div>
-                  <label className="h-[44px] px-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[13px] font-semibold text-[#09090B] flex items-center gap-1.5 cursor-pointer shrink-0">
-                    {docItem.value ? (
-                      <>
-                        <Check size={16} className="text-[#A62632]" />
-                        <span className="text-[#A62632]">Enviado</span>
-                      </>
-                    ) : (
-                      <>
-                        <Upload size={15} />
-                        <span>Enviar</span>
-                      </>
-                    )}
-                    <input
-                      type="file"
-                      className="sr-only"
-                      onChange={(e) => handleFileChange(e, docItem.setter)}
-                    />
-                  </label>
-                </div>
-              ))}
-            </div>
-
-            <div className="text-[13px] font-semibold mt-4">
-              Horário de funcionamento
-            </div>
-
-            <div className="flex gap-2 mt-2 items-center text-[14px]">
-              <span className="w-[82px] font-semibold shrink-0">Seg a sex</span>
-              <input
-                type="time"
-                value={weekdaysStart}
-                onChange={(e) => setWeekdaysStart(e.target.value)}
-                className="flex-1 min-w-0 h-[44px] rounded-[10px] border border-[#D5D8DF] bg-white px-2.5 text-[14px] tabular-nums"
-              />
-              <span className="text-[#5F6368]">às</span>
-              <input
-                type="time"
-                value={weekdaysEnd}
-                onChange={(e) => setWeekdaysEnd(e.target.value)}
-                className="flex-1 min-w-0 h-[44px] rounded-[10px] border border-[#D5D8DF] bg-white px-2.5 text-[14px] tabular-nums"
-              />
-            </div>
-
-            <div className="flex gap-2 mt-2 items-center text-[14px]">
-              <span className="w-[82px] font-semibold shrink-0">Sábado</span>
-              <input
-                type="time"
-                value={saturdayStart}
-                onChange={(e) => setSaturdayStart(e.target.value)}
-                className="flex-1 min-w-0 h-[44px] rounded-[10px] border border-[#D5D8DF] bg-white px-2.5 text-[14px] tabular-nums"
-              />
-              <span className="text-[#5F6368]">às</span>
-              <input
-                type="time"
-                value={saturdayEnd}
-                onChange={(e) => setSaturdayEnd(e.target.value)}
-                className="flex-1 min-w-0 h-[44px] rounded-[10px] border border-[#D5D8DF] bg-white px-2.5 text-[14px] tabular-nums"
-              />
-            </div>
-          </>
-        )}
-
-        {step === 4 && (
-          <>
-            <h1 className="text-[24px] font-extrabold tracking-[-0.6px] mt-0.5">
               Escolha seu plano
             </h1>
 
@@ -524,7 +401,7 @@ export function StoreRegistration({
           onClick={handleContinue}
           className="w-full h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[16px] font-bold transition-colors"
         >
-          {step === 4 ? 'Enviar para análise' : 'Continuar'}
+          {step === 3 ? 'Enviar para análise' : 'Continuar'}
         </button>
       </div>
     </MobileShell>

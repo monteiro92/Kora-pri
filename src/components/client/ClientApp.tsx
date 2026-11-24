@@ -11,8 +11,11 @@ import {
   Home,
   Info,
   LayoutGrid,
+  LogOut,
   MapPin,
+  Menu,
   Navigation,
+  ScanQrCode,
   Search,
   ShieldCheck,
   ShoppingBag,
@@ -25,9 +28,9 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { getProductsForStore } from '../../utils/seedData';
 import { useKora } from '../../context/KoraContext';
-import { DeliveryMode, ServiceCategory, Store } from '../../types';
+import { BALSAS_NEIGHBORHOODS } from '../../utils/seedData';
+import { DeliveryMode, ServiceCategory, Store, StoreProduct } from '../../types';
 import {
   formatBRL,
   getInitials,
@@ -69,17 +72,20 @@ export function ClientApp({
   onLogout,
   onOpenCitySelect,
   onRequireAuth,
+  onStartClientSignup,
 }: {
   onStartStoreRegistration: () => void;
   onLogout?: () => void;
   onOpenCitySelect?: () => void;
   onRequireAuth?: () => void;
+  onStartClientSignup?: () => void;
 }) {
   const {
     state,
     currentUser,
     selectedCity,
     selectCity,
+    setSelectedNeighborhood,
     logout,
     exitGuestMode,
     addQuoteToCart,
@@ -87,23 +93,32 @@ export function ClientApp({
     refreshPublicBanners,
     storeRotation,
     refreshStoreRotation,
+    getProductsForStoreLive,
   } = useKora();
 
   const isGuest = !currentUser && state.guestMode;
   const cityLabel = selectedCity
     ? `${selectedCity.name} – ${selectedCity.uf}`
     : 'Balsas – MA';
+  const activeNeighborhood = state.selectedNeighborhood.trim() || 'Centro';
 
   const handleLogout = onLogout ?? logout;
 
   const [tab, setTab] = useState<ClientTab>('inicio');
-  const [bagSubTab, setBagSubTab] = useState<'itens' | 'pedidos'>('pedidos');
+  const [bagSubTab, setBagSubTab] = useState<'itens' | 'pedidos'>(() =>
+    state.cart.length > 0 ? 'itens' : 'pedidos'
+  );
+  const [openStoreTabOverride, setOpenStoreTabOverride] = useState<'servicos' | 'loja' | null>(null);
 
   // Filtros Início / Busca
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<HomeCategory | null>(null);
   const [homeFilter, setHomeFilter] = useState<HomeFilter>('todos');
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
+  const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [qrCodeInput, setQrCodeInput] = useState('');
+  const [customNeighborhoodInput, setCustomNeighborhoodInput] = useState('');
   const [comingSoonCityLabel, setComingSoonCityLabel] = useState<string | null>(null);
   const [trustInfoStoreId, setTrustInfoStoreId] = useState<string | null>(null);
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
@@ -124,6 +139,18 @@ export function ClientApp({
       void refreshStoreRotation(cityLabel);
     }
   }, [tab, cityLabel, refreshPublicBanners, refreshStoreRotation]);
+
+  useEffect(() => {
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (!themeMeta) return;
+    const prev = themeMeta.getAttribute('content') || '#0D0204';
+    if (tab === 'inicio') {
+      themeMeta.setAttribute('content', '#B91C1C');
+    }
+    return () => {
+      themeMeta.setAttribute('content', prev);
+    };
+  }, [tab]);
 
   useEffect(() => {
     const onFocus = () => {
@@ -350,7 +377,7 @@ export function ClientApp({
       const storeServices = state.services.filter(
         (s) => s.storeId === store.id && s.active
       );
-      const storeProducts = getProductsForStore(store.id);
+      const storeProducts = getProductsForStoreLive(store.id);
 
       if (selectedCategory === 'Loja') {
         if (storeProducts.length === 0) return false;
@@ -400,7 +427,7 @@ export function ClientApp({
     });
 
     return sorted;
-  }, [activeStores, state.services, selectedCategory, homeFilter, searchQuery]);
+  }, [activeStores, state.services, selectedCategory, homeFilter, searchQuery, getProductsForStoreLive]);
 
   // Separação estrita em duas filas independentes: Lojas Premium (1ª) e Lojas disponíveis / Free (2ª)
   const { premiumStores, freeStores } = useMemo(() => {
@@ -482,11 +509,12 @@ export function ClientApp({
   }, [tab, openStoreId, storeRotation, premiumStores, freeStores, cityLabel]);
 
   const matchingServices = useMemo(() => {
+    if (selectedCategory === 'Loja') return [];
     const q = searchQuery.trim().toLowerCase();
     const activeStoreIds = new Set(activeStores.map((s) => s.id));
     return state.services.filter((srv) => {
       if (!srv.active || !activeStoreIds.has(srv.storeId)) return false;
-      if (selectedCategory && selectedCategory !== 'Loja' && srv.category !== selectedCategory) {
+      if (selectedCategory && srv.category !== selectedCategory) {
         return false;
       }
       if (!q) return true;
@@ -497,6 +525,32 @@ export function ClientApp({
       );
     });
   }, [state.services, activeStores, searchQuery, selectedCategory]);
+
+  const matchingProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (selectedCategory && selectedCategory !== 'Loja' && selectedCategory !== 'Acessórios' && !q) {
+      return [];
+    }
+    const items: Array<{ product: StoreProduct; store: Store }> = [];
+    for (const store of activeStores) {
+      const storeProducts = getProductsForStoreLive(store.id);
+      for (const product of storeProducts) {
+        if (selectedCategory === 'Acessórios' && product.category === 'Celular') continue;
+        if (q) {
+          const hit =
+            product.name.toLowerCase().includes(q) ||
+            product.specs.toLowerCase().includes(q) ||
+            (product.description ?? '').toLowerCase().includes(q) ||
+            product.category.toLowerCase().includes(q) ||
+            product.condition.toLowerCase().includes(q) ||
+            store.name.toLowerCase().includes(q);
+          if (!hit) continue;
+        }
+        items.push({ product, store });
+      }
+    }
+    return items;
+  }, [activeStores, searchQuery, selectedCategory, getProductsForStoreLive]);
 
   const openStore = openStoreId
     ? state.stores.find((s) => s.id === openStoreId && s.status === 'ativa') ?? null
@@ -774,10 +828,16 @@ export function ClientApp({
       <MobileShell>
         <StoreDetailScreen
           store={openStore}
-          initialTab={selectedCategory === 'Loja' ? 'loja' : 'servicos'}
-          onBack={() => setOpenStoreId(null)}
+          initialTab={
+            openStoreTabOverride ?? (selectedCategory === 'Loja' ? 'loja' : 'servicos')
+          }
+          onBack={() => {
+            setOpenStoreId(null);
+            setOpenStoreTabOverride(null);
+          }}
           onGoToBag={() => {
             setOpenStoreId(null);
+            setOpenStoreTabOverride(null);
             setTab('sacola');
             setBagSubTab('itens');
           }}
@@ -846,74 +906,132 @@ export function ClientApp({
       {/* ===================== ABA INÍCIO ===================== */}
       {tab === 'inicio' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FFFFFF]">
-          {/* Header Fixo Branco #FFFFFF */}
-          <header className="bg-[#FFFFFF] px-4 pt-[max(14px,env(safe-area-inset-top))] pb-3 border-b border-[#F3F4F6] shrink-0">
-            <div className="flex items-center justify-between gap-2 h-[44px]">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCategory(null);
-                  setHomeFilter('todos');
-                  setSearchQuery('');
-                }}
-                aria-label="Início ZUNET"
-                className="min-h-[44px] flex items-center shrink-0"
-              >
-                <ZunetLogo size="md" showWordmark={false} />
-              </button>
-
-              <div className="flex items-center gap-2 shrink-0">
+          {/* Header Fixo Vermelho Carmesim #B91C1C */}
+          <header className="bg-[#B91C1C] shrink-0 text-[#FFFFFF]">
+            {/* Área superior carmesim (status bar em branco + navegação + busca) */}
+            <div className="px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3.5">
+              {/* Linha superior: Hambúrguer à esquerda | ZUNET. centralizado | Sino + Sacola à direita */}
+              <div className="relative flex items-center justify-between h-[44px]">
                 <button
                   type="button"
-                  onClick={() => setCityPickerOpen(true)}
-                  className="h-[40px] px-3 rounded-full bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-[#E5E7EB] transition-colors flex items-center gap-1.5 text-[12.5px] font-semibold text-[#111827] whitespace-nowrap"
+                  onClick={() => setMenuDrawerOpen(true)}
+                  aria-label="Abrir menu"
+                  className="w-[40px] h-[40px] -ml-1.5 rounded-full hover:bg-[#FFFFFF]/12 active:bg-[#FFFFFF]/20 transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
                 >
-                  <MapPin size={14} strokeWidth={2.2} className="text-[#991B1B] shrink-0" />
-                  <span className="max-w-[125px] truncate">{cityLabel}</span>
-                  <ChevronDown size={13} className="text-[#4B5563] shrink-0" />
+                  <Menu size={22} strokeWidth={2.1} />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => {
-                    if (!currentUser) {
-                      requestAuth('ver notificações e avisos de pedidos');
-                      return;
-                    }
-                    setNotificationsOpen(true);
+                    setSelectedCategory(null);
+                    setHomeFilter('todos');
+                    setSearchQuery('');
                   }}
-                  aria-label="Notificações"
-                  className="relative w-[44px] h-[44px] -mr-1.5 rounded-full hover:bg-[#F3F4F6] transition-colors flex items-center justify-center shrink-0 text-[#111827]"
+                  aria-label="Início ZUNET"
+                  className="absolute left-1/2 -translate-x-1/2 min-h-[44px] flex items-center justify-center shrink-0"
                 >
-                  <Bell size={20} strokeWidth={1.9} />
-                  {unreadNotificationsCount > 0 && (
-                    <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-[#991B1B] ring-2 ring-[#FFFFFF]" />
-                  )}
+                  <ZunetLogo size="sm" dark showWordmark />
+                </button>
+
+                <div className="flex items-center gap-0.5 -mr-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!currentUser) {
+                        requestAuth('ver notificações e avisos de pedidos');
+                        return;
+                      }
+                      setNotificationsOpen(true);
+                    }}
+                    aria-label="Notificações"
+                    className="relative w-[40px] h-[40px] rounded-full hover:bg-[#FFFFFF]/12 active:bg-[#FFFFFF]/20 transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
+                  >
+                    <Bell size={20} strokeWidth={2} />
+                    {unreadNotificationsCount > 0 ? (
+                      <span className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#EF4444] text-[#FFFFFF] text-[9.5px] font-extrabold tabular-nums flex items-center justify-center ring-[1.5px] ring-[#FFFFFF]">
+                        {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                      </span>
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-[#EF4444] ring-[1.5px] ring-[#FFFFFF]"
+                      />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab('sacola');
+                      setBagSubTab('itens');
+                    }}
+                    aria-label={`Sacola (${sacolaBadgeCount})`}
+                    className="relative w-[40px] h-[40px] rounded-full hover:bg-[#FFFFFF]/12 active:bg-[#FFFFFF]/20 transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
+                  >
+                    <ShoppingBag size={20} strokeWidth={2} />
+                    <span className="absolute top-1 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#FFFFFF] text-[#B91C1C] text-[10px] font-extrabold tabular-nums flex items-center justify-center shadow-xs">
+                      {sacolaBadgeCount > 99 ? '99+' : sacolaBadgeCount}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Barra de busca branca arredondada com lupa e leitor QR */}
+              <div className="flex items-center gap-2 h-[44px] mt-2.5 pl-3.5 pr-1.5 rounded-full bg-[#FFFFFF] shadow-[0_2px_10px_rgba(0,0,0,0.12)] focus-within:ring-2 focus-within:ring-[#FFFFFF]/60 transition-all">
+                <Search size={18} strokeWidth={2.1} className="text-[#6B7280] shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Buscar loja, produto ou serviço"
+                  aria-label="Buscar loja, produto ou serviço"
+                  className="flex-1 min-w-0 bg-transparent border-0 text-[14px] text-[#111827] placeholder:text-[#6B7280] outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Limpar busca"
+                    className="w-[34px] h-[34px] rounded-full flex items-center justify-center text-[#6B7280] hover:bg-[#F3F4F6] shrink-0"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQrCodeInput('');
+                    setQrModalOpen(true);
+                  }}
+                  aria-label="Ler código QR"
+                  className="w-[36px] h-[36px] rounded-full flex items-center justify-center text-[#B91C1C] hover:bg-[#FDF2F2] active:bg-[#FEE2E2] transition-colors shrink-0"
+                >
+                  <ScanQrCode size={19} strokeWidth={2.1} />
                 </button>
               </div>
             </div>
 
-            {/* Barra de Busca */}
-            <div className="flex items-center gap-2.5 h-[46px] mt-2.5 pl-4 pr-1.5 rounded-full bg-[#F3F4F6] border border-transparent focus-within:border-[#991B1B] focus-within:bg-[#FFFFFF] transition-colors">
-              <Search size={18} strokeWidth={2} className="text-[#4B5563] shrink-0" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar loja, produto ou serviço"
-                aria-label="Buscar loja, produto ou serviço"
-                className="flex-1 min-w-0 bg-transparent border-0 text-[14.5px] text-[#111827] placeholder:text-[#4B5563] outline-none"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Limpar busca"
-                  className="w-[44px] h-[44px] flex items-center justify-center text-[#4B5563] shrink-0"
-                >
-                  <X size={17} />
-                </button>
-              )}
+            {/* Faixa claro rosada (#FDF2F2) encaixada com bordas superiores arredondadas */}
+            <div className="bg-[#FDF2F2] rounded-t-2xl px-4 pt-3 pb-3 border-b border-[#F5D0D0]/70 text-[#111827]">
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomNeighborhoodInput('');
+                  setCityPickerOpen(true);
+                }}
+                className="flex items-center gap-1.5 max-w-full text-left group py-0.5"
+              >
+                <MapPin size={15} strokeWidth={2.3} className="text-[#B91C1C] shrink-0" />
+                <span className="text-[13px] font-bold text-[#111827] truncate">
+                  {cityLabel} • {activeNeighborhood}
+                </span>
+                <ChevronDown
+                  size={14}
+                  strokeWidth={2.2}
+                  className="text-[#B91C1C] shrink-0 transition-transform group-hover:translate-y-0.5"
+                />
+              </button>
             </div>
           </header>
 
@@ -1049,20 +1167,50 @@ export function ClientApp({
             {/* Vitrine de Lojas com duas filas independentes: 1ª Lojas Premium, 2ª Lojas disponíveis */}
             <div ref={storesSectionRef} className="px-4 pt-5 scroll-mt-4">
               {activeStores.length === 0 ? (
-                <EmptyState
-                  icon={<StoreIcon size={22} />}
-                  title={`Nenhuma loja em ${selectedCity?.name ?? 'esta cidade'} ainda`}
-                  description={`Ainda não há lojas ou assistências cadastradas em ${cityLabel}.`}
-                  action={
+                <div className="rounded-2xl border border-[#E5E7EB] bg-[#FFFFFF] p-5 text-center space-y-3.5 shadow-[0_2px_10px_rgba(17,24,39,0.04)]">
+                  <div className="w-12 h-12 rounded-2xl bg-[#FEF2F2] text-[#991B1B] mx-auto flex items-center justify-center">
+                    <StoreIcon size={22} />
+                  </div>
+
+                  <div>
+                    <h3 className="text-[16px] font-extrabold text-[#111827] tracking-[-0.2px]">
+                      Lojas disponíveis: Em breve
+                    </h3>
+                    <p className="text-[13px] text-[#4B5563] mt-1 leading-relaxed">
+                      {cityLabel} já está ativa na ZUNET. O cadastro de clientes é automático, sem aprovação manual, mesmo com 0 lojas.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2 pt-1">
+                    {!currentUser ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (onStartClientSignup) {
+                            onStartClientSignup();
+                          } else {
+                            requestAuth('criar sua conta gratuita em Balsas - MA');
+                          }
+                        }}
+                        className="w-full h-[46px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] text-[13.5px] font-bold transition-colors"
+                      >
+                        Criar conta grátis
+                      </button>
+                    ) : (
+                      <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2.5 text-[12.5px] font-semibold text-[#065F46]">
+                        Conta ativa automaticamente em {cityLabel}. Assim que as primeiras lojas entrarem, elas aparecerão aqui.
+                      </div>
+                    )}
+
                     <button
                       type="button"
-                      onClick={() => setCityPickerOpen(true)}
-                      className="w-full h-[44px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] text-[13px] font-bold transition-colors"
+                      onClick={onStartStoreRegistration}
+                      className="w-full h-[42px] rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] hover:bg-[#F9FAFB] text-[#111827] text-[13px] font-semibold transition-colors"
                     >
-                      Trocar cidade
+                      Cadastrar minha loja
                     </button>
-                  }
-                />
+                  </div>
+                </div>
               ) : premiumStores.length === 0 && freeStores.length === 0 ? (
                 <EmptyState
                   icon={<StoreIcon size={22} />}
@@ -1219,48 +1367,97 @@ export function ClientApp({
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-6 space-y-5">
-            <div>
-              <div className="text-[14px] font-bold text-[#09090B] mb-2.5">
-                Serviços encontrados ({matchingServices.length})
-              </div>
-              {matchingServices.length === 0 ? (
-                <EmptyState
-                  icon={<Search size={20} />}
-                  title="Nenhum serviço encontrado"
-                  description="Tente buscar por outro modelo de aparelho ou categoria."
-                />
-              ) : (
-                <div className="space-y-2.5">
-                  {matchingServices.map((srv) => {
-                    const store = activeStores.find((s) => s.id === srv.storeId);
-                    if (!store) return null;
-                    return (
+            {(selectedCategory === 'Loja' || (matchingProducts.length > 0 && (Boolean(searchQuery.trim()) || selectedCategory === 'Acessórios'))) && (
+              <div>
+                <div className="text-[14px] font-bold text-[#09090B] mb-2.5">
+                  Produtos e acessórios ({matchingProducts.length})
+                </div>
+                {matchingProducts.length === 0 ? (
+                  <EmptyState
+                    icon={<ShoppingBag size={20} />}
+                    title="Nenhum produto encontrado"
+                    description="Tente buscar por outro aparelho, fone, carregador ou acessório."
+                  />
+                ) : (
+                  <div className="space-y-2.5">
+                    {matchingProducts.slice(0, 12).map(({ product, store }) => (
                       <button
-                        key={srv.id}
+                        key={`${store.id}-${product.id}`}
                         type="button"
-                        onClick={() => setOpenStoreId(store.id)}
+                        onClick={() => {
+                          setOpenStoreTabOverride('loja');
+                          setOpenStoreId(store.id);
+                        }}
                         className="w-full text-left bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-[#09090B]/25 transition-colors"
                       >
                         <div className="min-w-0">
                           <div className="text-[15px] font-bold text-[#09090B] truncate">
-                            {srv.name}
+                            {product.name}
                           </div>
                           <div className="text-[12.5px] text-[#52525B] mt-0.5 truncate">
-                            {srv.deviceModel} · {store.name}
+                            {product.condition} · {product.specs} · {store.name}
                           </div>
                           <div className="text-[12px] font-semibold text-[#A62632] mt-1">
-                            {srv.warrantyDays} dias de garantia · {srv.estimatedTime}
+                            {product.warrantyLabel}
                           </div>
                         </div>
                         <div className="text-[15px] font-extrabold text-[#09090B] tabular-nums shrink-0">
-                          {formatBRL(srv.price)}
+                          {formatBRL(product.price)}
                         </div>
                       </button>
-                    );
-                  })}
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {selectedCategory !== 'Loja' && (
+              <div>
+                <div className="text-[14px] font-bold text-[#09090B] mb-2.5">
+                  Serviços encontrados ({matchingServices.length})
                 </div>
-              )}
-            </div>
+                {matchingServices.length === 0 ? (
+                  <EmptyState
+                    icon={<Search size={20} />}
+                    title="Nenhum serviço encontrado"
+                    description="Tente buscar por outro modelo de aparelho ou categoria."
+                  />
+                ) : (
+                  <div className="space-y-2.5">
+                    {matchingServices.map((srv) => {
+                      const store = activeStores.find((s) => s.id === srv.storeId);
+                      if (!store) return null;
+                      return (
+                        <button
+                          key={srv.id}
+                          type="button"
+                          onClick={() => {
+                            setOpenStoreTabOverride('servicos');
+                            setOpenStoreId(store.id);
+                          }}
+                          className="w-full text-left bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-[#09090B]/25 transition-colors"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-[15px] font-bold text-[#09090B] truncate">
+                              {srv.name}
+                            </div>
+                            <div className="text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                              {srv.deviceModel} · {store.name}
+                            </div>
+                            <div className="text-[12px] font-semibold text-[#A62632] mt-1">
+                              {srv.warrantyDays} dias de garantia · {srv.estimatedTime}
+                            </div>
+                          </div>
+                          <div className="text-[15px] font-extrabold text-[#09090B] tabular-nums shrink-0">
+                            {formatBRL(srv.price)}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             {filteredStores.length > 0 && (
               <div>
@@ -1561,10 +1758,10 @@ export function ClientApp({
             <div className="flex items-center justify-between mb-3 shrink-0">
               <div>
                 <div className="text-[17px] font-extrabold text-[#09090B]">
-                  Escolher cidade
+                  Selecionar bairro e cidade
                 </div>
                 <div className="text-[12.5px] text-[#52525B]">
-                  Atual: {cityLabel}
+                  Atual: {cityLabel} • {activeNeighborhood}
                 </div>
               </div>
               <button
@@ -1578,22 +1775,77 @@ export function ClientApp({
             </div>
 
             <div className="overflow-y-auto overscroll-contain space-y-4 pr-0.5">
-              {/* Cidades */}
-              <div className="space-y-1.5">
+              {/* Bairros em Balsas – MA */}
+              <div className="space-y-2">
                 <div className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#52525B]">
-                  Cidades atendidas
+                  Bairros em {cityLabel}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {BALSAS_NEIGHBORHOODS.map((bairro) => {
+                    const isCurrent =
+                      activeNeighborhood.toLowerCase() === bairro.toLowerCase();
+                    return (
+                      <button
+                        key={bairro}
+                        type="button"
+                        onClick={() => {
+                          setSelectedNeighborhood(bairro);
+                          setCityPickerOpen(false);
+                          showToast(`Bairro selecionado: ${bairro} (${cityLabel}).`);
+                        }}
+                        className={`h-[38px] px-3.5 rounded-full text-[13px] font-semibold transition-colors border ${
+                          isCurrent
+                            ? 'bg-[#B91C1C] text-[#FFFFFF] border-[#B91C1C]'
+                            : 'bg-[#FFFFFF] text-[#111827] border-[#E4E4E7] hover:border-[#B91C1C]/50'
+                        }`}
+                      >
+                        {bairro}
+                      </button>
+                    );
+                  })}
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const trimmed = customNeighborhoodInput.trim();
+                    if (!trimmed) return;
+                    setSelectedNeighborhood(trimmed);
+                    setCustomNeighborhoodInput('');
+                    setCityPickerOpen(false);
+                    showToast(`Bairro selecionado: ${trimmed} (${cityLabel}).`);
+                  }}
+                  className="flex gap-2 pt-1"
+                >
+                  <input
+                    type="text"
+                    value={customNeighborhoodInput}
+                    onChange={(e) => setCustomNeighborhoodInput(e.target.value)}
+                    placeholder="Outro bairro..."
+                    className="flex-1 min-w-0 h-[42px] px-3.5 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] focus:border-[#B91C1C] text-[13.5px] text-[#09090B] placeholder:text-[#52525B] outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="h-[42px] px-4 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-[#FFFFFF] text-[13px] font-bold shrink-0 transition-colors"
+                  >
+                    Aplicar
+                  </button>
+                </form>
+              </div>
+
+              {/* Cidades */}
+              <div className="space-y-2">
+                <div className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#52525B]">
+                  Cidade ativa
                 </div>
                 {state.cities.map((city) => {
-                  const isBalsas =
-                    city.id === 'city-balsas-ma' ||
-                    (city.name
-                      .normalize('NFD')
-                      .replace(/[\u0300-\u036f]/g, '')
-                      .trim()
-                      .toLowerCase() === 'balsas' &&
-                      city.uf.toUpperCase() === 'MA');
-                  const isSelected = isBalsas && selectedCity?.id === city.id;
-                  const isComingSoon = !isBalsas || !city.available;
+                  const isComingSoon = !city.available;
+                  const isSelected = !isComingSoon && selectedCity?.id === city.id;
+                  const cityFullLabel = `${city.name} - ${city.uf}`;
+                  const cityStoreCount = state.stores.filter(
+                    (s) =>
+                      s.status === 'ativa' &&
+                      s.city.toLowerCase() === cityFullLabel.toLowerCase()
+                  ).length;
                   return (
                     <button
                       key={city.id}
@@ -1601,14 +1853,14 @@ export function ClientApp({
                       onClick={() => {
                         if (isComingSoon) {
                           setCityPickerOpen(false);
-                          setComingSoonCityLabel(`${city.name} - ${city.uf}`);
+                          setComingSoonCityLabel(cityFullLabel);
                           return;
                         }
                         selectCity(city.id);
                         setCityPickerOpen(false);
-                        showToast(`Cidade alterada para ${city.name} - ${city.uf}.`);
+                        showToast(`${cityFullLabel} está ativa na ZUNET.`);
                       }}
-                      className={`w-full h-[48px] px-3.5 rounded-xl flex items-center justify-between text-[14px] font-semibold transition-colors ${
+                      className={`w-full min-h-[56px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2 text-left text-[14px] font-semibold transition-colors ${
                         isSelected
                           ? 'bg-[#09090B] text-[#FFFFFF]'
                           : isComingSoon
@@ -1616,34 +1868,49 @@ export function ClientApp({
                           : 'bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B] hover:border-[#A62632]'
                       }`}
                     >
-                      <span className="flex items-center gap-2">
+                      <span className="flex items-center gap-2.5 min-w-0">
                         <MapPin
-                          size={15}
+                          size={16}
                           className={
                             isSelected
-                              ? 'text-[#FFFFFF]'
+                              ? 'text-[#FFFFFF] shrink-0'
                               : isComingSoon
-                              ? 'text-[#52525B]'
-                              : 'text-[#A62632]'
+                              ? 'text-[#52525B] shrink-0'
+                              : 'text-[#A62632] shrink-0'
                           }
                         />
-                        <span>
-                          {city.name} - {city.uf}
+                        <span className="min-w-0">
+                          <span className="block truncate">{cityFullLabel}</span>
+                          {!isComingSoon && (
+                            <span
+                              className={`block text-[11.5px] font-medium ${
+                                isSelected ? 'text-[#FFFFFF]/75' : 'text-[#52525B]'
+                              }`}
+                            >
+                              {cityStoreCount > 0
+                                ? `Cidade ativa · ${cityStoreCount} ${cityStoreCount === 1 ? 'loja disponível' : 'lojas disponíveis'}`
+                                : 'Cidade ativa · Lojas disponíveis: Em breve'}
+                            </span>
+                          )}
                         </span>
                       </span>
                       {isSelected ? (
-                        <Check size={16} strokeWidth={2.5} />
+                        <Check size={16} strokeWidth={2.5} className="shrink-0" />
                       ) : isComingSoon ? (
-                        <span className="text-[11px] font-semibold text-[#52525B]">
+                        <span className="text-[11px] font-semibold text-[#52525B] shrink-0">
                           Em breve
                         </span>
                       ) : null}
                     </button>
                   );
                 })}
+
+                <div className="rounded-xl bg-[#F8F8F9] border border-[#E4E4E7] px-3.5 py-2.5 text-[12px] text-[#52525B] leading-relaxed">
+                  <strong className="text-[#09090B]">Balsas - MA:</strong> cadastro automático de clientes, sem aprovação manual, mesmo com 0 lojas.
+                </div>
               </div>
 
-              {onOpenCitySelect && (
+              {onOpenCitySelect && state.cities.length > 1 && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1665,8 +1932,10 @@ export function ClientApp({
         <div
           onClick={() => {
             setComingSoonCityLabel(null);
-            const balsas = state.cities.find((c) => c.id === 'city-balsas-ma');
-            if (balsas) selectCity(balsas.id);
+            if (!selectedCity || !selectedCity.available) {
+              const fallback = state.cities.find((c) => c.available);
+              if (fallback) selectCity(fallback.id);
+            }
           }}
           className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/55 z-50 flex items-center justify-center p-5"
         >
@@ -1697,8 +1966,10 @@ export function ClientApp({
               type="button"
               onClick={() => {
                 setComingSoonCityLabel(null);
-                const balsas = state.cities.find((c) => c.id === 'city-balsas-ma');
-                if (balsas) selectCity(balsas.id);
+                if (!selectedCity || !selectedCity.available) {
+                  const fallback = state.cities.find((c) => c.available);
+                  if (fallback) selectCity(fallback.id);
+                }
               }}
               className="mt-5 w-full h-[46px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[14px] font-bold transition-colors"
             >
@@ -1942,6 +2213,219 @@ export function ClientApp({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ===================== MENU LATERAL (HAMBÚRGUER) ===================== */}
+      {menuDrawerOpen && (
+        <div
+          onClick={() => setMenuDrawerOpen(false)}
+          className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/50 z-50 flex"
+        >
+          <aside
+            onClick={(e) => e.stopPropagation()}
+            aria-label="Menu principal"
+            className="w-[82%] max-w-[300px] h-full bg-[#FFFFFF] flex flex-col shadow-2xl overflow-hidden"
+          >
+            <div className="bg-[#B91C1C] px-4 pt-[max(16px,env(safe-area-inset-top))] pb-4 text-[#FFFFFF]">
+              <div className="flex items-center justify-between">
+                <ZunetLogo size="sm" dark showWordmark />
+                <button
+                  type="button"
+                  onClick={() => setMenuDrawerOpen(false)}
+                  aria-label="Fechar menu"
+                  className="w-[38px] h-[38px] -mr-1.5 rounded-full hover:bg-[#FFFFFF]/15 flex items-center justify-center text-[#FFFFFF]"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <div className="mt-3 text-[13px] font-semibold text-[#FFFFFF]/90 truncate">
+                {currentUser ? currentUser.name : 'Visitante ZUNET'}
+              </div>
+              <div className="text-[11.5px] text-[#FFFFFF]/75 truncate">
+                {cityLabel} • {activeNeighborhood}
+              </div>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuDrawerOpen(false);
+                  setTab('inicio');
+                }}
+                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-semibold text-[#111827] hover:bg-[#FDF2F2]"
+              >
+                <Home size={18} className="text-[#B91C1C]" />
+                <span>Início</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuDrawerOpen(false);
+                  setTab('busca');
+                }}
+                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-semibold text-[#111827] hover:bg-[#FDF2F2]"
+              >
+                <Search size={18} className="text-[#B91C1C]" />
+                <span>Buscar lojas e serviços</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuDrawerOpen(false);
+                  setTab('sacola');
+                  setBagSubTab('itens');
+                }}
+                className="w-full h-[46px] px-3 rounded-xl flex items-center justify-between text-[14px] font-semibold text-[#111827] hover:bg-[#FDF2F2]"
+              >
+                <span className="flex items-center gap-3">
+                  <ShoppingBag size={18} className="text-[#B91C1C]" />
+                  <span>Sacola</span>
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-[#FDF2F2] text-[#B91C1C] text-[11.5px] font-bold tabular-nums">
+                  {sacolaBadgeCount}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuDrawerOpen(false);
+                  setCityPickerOpen(true);
+                }}
+                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-semibold text-[#111827] hover:bg-[#FDF2F2]"
+              >
+                <MapPin size={18} className="text-[#B91C1C]" />
+                <span>Selecionar bairro</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuDrawerOpen(false);
+                  if (!currentUser) {
+                    requestAuth('ver notificações e avisos de pedidos');
+                    return;
+                  }
+                  setNotificationsOpen(true);
+                }}
+                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-semibold text-[#111827] hover:bg-[#FDF2F2]"
+              >
+                <Bell size={18} className="text-[#B91C1C]" />
+                <span>Notificações</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuDrawerOpen(false);
+                  setTab('perfil');
+                }}
+                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-semibold text-[#111827] hover:bg-[#FDF2F2]"
+              >
+                <User size={18} className="text-[#B91C1C]" />
+                <span>{currentUser ? 'Meu perfil' : 'Entrar ou criar conta'}</span>
+              </button>
+
+              <div className="my-2 border-t border-[#F3F4F6]" />
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuDrawerOpen(false);
+                  onStartStoreRegistration();
+                }}
+                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-bold text-[#B91C1C] bg-[#FDF2F2] hover:bg-[#FEE2E2]"
+              >
+                <StoreIcon size={18} />
+                <span>Quero vender na ZUNET</span>
+              </button>
+            </nav>
+
+            {currentUser && (
+              <div className="p-3 border-t border-[#F3F4F6]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuDrawerOpen(false);
+                    handleLogout();
+                  }}
+                  className="w-full h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-[13.5px] font-semibold text-[#52525B] hover:bg-[#F3F4F6]"
+                >
+                  <LogOut size={17} />
+                  <span>Sair da conta</span>
+                </button>
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+
+      {/* ===================== MODAL LEITOR QR ===================== */}
+      {qrModalOpen && (
+        <div
+          onClick={() => setQrModalOpen(false)}
+          className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/50 z-50 flex items-end"
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const trimmed = qrCodeInput.trim();
+              if (!trimmed) return;
+              const matched = activeStores.find(
+                (s) =>
+                  s.id.toLowerCase() === trimmed.toLowerCase() ||
+                  s.name.toLowerCase().includes(trimmed.toLowerCase())
+              );
+              setQrModalOpen(false);
+              if (matched) {
+                setOpenStoreId(matched.id);
+              } else {
+                setSearchQuery(trimmed);
+                showToast(`Buscando "${trimmed}" na ZUNET.`);
+              }
+            }}
+            className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-[calc(24px+env(safe-area-inset-bottom))] space-y-3.5 border-t border-[#E4E4E7]"
+          >
+            <div className="w-10 h-1 rounded-full bg-[#E4E4E7] mx-auto" />
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-[#FDF2F2] text-[#B91C1C] flex items-center justify-center shrink-0">
+                  <ScanQrCode size={20} />
+                </div>
+                <div>
+                  <div className="text-[16px] font-extrabold text-[#09090B]">
+                    Leitor QR ZUNET
+                  </div>
+                  <div className="text-[12.5px] text-[#52525B]">
+                    Digite ou cole o código da loja ou cupom
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQrModalOpen(false)}
+                aria-label="Fechar"
+                className="w-[40px] h-[40px] -mr-2 -mt-1 flex items-center justify-center text-[#52525B]"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <input
+              type="text"
+              value={qrCodeInput}
+              onChange={(e) => setQrCodeInput(e.target.value)}
+              placeholder="Ex.: código da loja ou nome do serviço"
+              className="w-full h-[46px] px-3.5 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] focus:border-[#B91C1C] text-[14px] text-[#09090B] placeholder:text-[#52525B] outline-none"
+            />
+
+            <button
+              type="submit"
+              className="w-full h-[46px] rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-[#FFFFFF] text-[14.5px] font-bold transition-colors"
+            >
+              Buscar código
+            </button>
+          </form>
         </div>
       )}
 

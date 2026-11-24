@@ -77,7 +77,8 @@ function shouldShowInitialSplash(path: string): boolean {
     path === '/planos' ||
     path === '/assinaturas' ||
     path === '/cadastro' ||
-    path === '/cadastro-loja'
+    path === '/cadastro-loja' ||
+    path === '/cadastro-cliente'
   ) {
     return false;
   }
@@ -213,7 +214,7 @@ function KoraRouter() {
     );
   }
 
-  // Cadastro da loja em 4 passos
+  // Cadastro da loja em 3 passos
   const isRegistration =
     routePath === '/cadastro' || routePath === '/cadastro-loja';
 
@@ -274,6 +275,7 @@ function KoraRouter() {
     routePath === '/cliente';
 
   const wantsLogin = routePath === '/login' || routePath === '/entrar';
+  const wantsClientSignup = routePath === '/cadastro-cliente';
 
   const activeRoleLabel =
     currentUser?.role === 'cliente'
@@ -350,12 +352,13 @@ function KoraRouter() {
     );
   }
 
-  // 3. Rota /login -> Entrar ou criar conta
-  if (wantsLogin) {
+  // 3. Rota /login ou /cadastro-cliente -> Entrar ou criar conta
+  if (wantsLogin || wantsClientSignup) {
     return renderWithSplashOverlay(
       <AuthScreen
-        key="portal-login"
+        key={wantsClientSignup ? 'portal-client-signup' : 'portal-login'}
         portalHint="geral"
+        initialView={wantsClientSignup ? 'signup' : 'login'}
         activeOtherRoleLabel={activeRoleLabel}
         onBackToActiveRole={
           currentUser ? () => navigate(activeRolePath) : undefined
@@ -375,6 +378,7 @@ function KoraRouter() {
       return renderWithSplashOverlay(
         <ClientApp
           onStartStoreRegistration={() => navigate('/cadastro')}
+          onStartClientSignup={() => navigate('/cadastro-cliente')}
           onLogout={handleLogout}
           onOpenCitySelect={() => setPickingCityFromApp(true)}
           onRequireAuth={() => navigate('/login')}
@@ -448,6 +452,7 @@ function KoraRouter() {
     return renderWithSplashOverlay(
       <ClientApp
         onStartStoreRegistration={() => navigate('/cadastro')}
+        onStartClientSignup={() => navigate('/cadastro-cliente')}
         onLogout={handleLogout}
         onOpenCitySelect={() => setPickingCityFromApp(true)}
         onRequireAuth={() => navigate('/login')}

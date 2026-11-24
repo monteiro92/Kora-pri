@@ -2,8 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Check,
   ChevronLeft,
-  Crosshair,
-  Loader2,
   MapPin,
   Search,
   X,
@@ -18,43 +16,17 @@ interface CitySelectScreenProps {
   onBack?: () => void;
 }
 
-function haversineKm(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number
-): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const R = 6371;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLng / 2) *
-      Math.sin(dLng / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
-
 export function CitySelectScreen({
   onContinue,
-  onOpenClientApp,
   onBack,
 }: CitySelectScreenProps) {
-  const { state, currentUser, selectCity, enterGuestMode } = useKora();
+  const { state, selectCity } = useKora();
 
   const [pickedCityId, setPickedCityId] = useState<string | null>(
-    state.selectedCityId
+    state.selectedCityId ?? 'city-balsas-ma'
   );
   const [searchQuery, setSearchQuery] = useState('');
-  const [locating, setLocating] = useState(false);
   const [comingSoonCityLabel, setComingSoonCityLabel] = useState<string | null>(null);
-  const [locationFeedback, setLocationFeedback] = useState<{
-    type: 'success' | 'info';
-    text: string;
-  } | null>(null);
 
   const filteredCities = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -74,72 +46,6 @@ export function CitySelectScreen({
       state.cities.find((c) => c.id === pickedCityId && c.available) ?? null,
     [state.cities, pickedCityId]
   );
-
-  const openClientWithCity = (city: City) => {
-    setPickedCityId(city.id);
-    setSearchQuery('');
-    setLocating(false);
-    selectCity(city.id);
-    if (!currentUser) {
-      enterGuestMode();
-    }
-    if (onOpenClientApp) {
-      onOpenClientApp();
-    } else {
-      onContinue();
-    }
-  };
-
-  const handleUseLocation = () => {
-    setLocationFeedback(null);
-    const availableCities = state.cities.filter((c) => c.available);
-
-    if (availableCities.length === 0) {
-      setLocationFeedback({
-        type: 'info',
-        text: 'Nenhuma cidade atendida disponível no momento.',
-      });
-      return;
-    }
-
-    if (!navigator.geolocation) {
-      openClientWithCity(availableCities[0]);
-      return;
-    }
-
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        let nearest = availableCities[0];
-        let minDistance = haversineKm(
-          latitude,
-          longitude,
-          nearest.lat,
-          nearest.lng
-        );
-
-        for (let i = 1; i < availableCities.length; i += 1) {
-          const dist = haversineKm(
-            latitude,
-            longitude,
-            availableCities[i].lat,
-            availableCities[i].lng
-          );
-          if (dist < minDistance) {
-            minDistance = dist;
-            nearest = availableCities[i];
-          }
-        }
-
-        openClientWithCity(nearest);
-      },
-      () => {
-        openClientWithCity(availableCities[0]);
-      },
-      { enableHighAccuracy: false, timeout: 4000, maximumAge: 60000 }
-    );
-  };
 
   const handleConfirm = () => {
     if (!pickedCity) return;
@@ -172,70 +78,39 @@ export function CitySelectScreen({
           </div>
 
           <h1 className="text-[22px] font-extrabold tracking-[-0.5px] text-[#09090B] mt-3 leading-tight">
-            Qual é a sua cidade?
+            {state.cities.length === 1 ? 'Cidade ativa na ZUNET' : 'Qual é a sua cidade?'}
           </h1>
           <p className="text-[14px] text-[#52525B] mt-1 leading-relaxed">
-            Mostramos as lojas e assistências perto de você.
+            {state.cities.length === 1
+              ? 'Operação ativa em Balsas - MA com cadastro automático de clientes, sem aprovação manual.'
+              : 'Mostramos as lojas e assistências perto de você.'}
           </p>
 
-          <button
-            type="button"
-            onClick={handleUseLocation}
-            disabled={locating}
-            className="mt-4 w-full h-[46px] px-4 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F8F8F9] text-[14px] font-bold text-[#09090B] flex items-center justify-center gap-2 transition-colors disabled:opacity-65"
-          >
-            {locating ? (
-              <Loader2
-                size={18}
-                strokeWidth={2}
-                className="text-[#A62632] animate-spin"
-              />
-            ) : (
-              <Crosshair
-                size={18}
-                strokeWidth={2}
-                className="text-[#A62632]"
-              />
-            )}
-            <span>
-              {locating ? 'Localizando...' : 'Usar minha localização'}
-            </span>
-          </button>
 
-          {locationFeedback && (
-            <div
-              className={`mt-2.5 rounded-xl px-3.5 py-2.5 text-[13px] font-medium border ${
-                locationFeedback.type === 'success'
-                  ? 'bg-[#FDF2F3] border-[#A62632]/25 text-[#A62632]'
-                  : 'bg-[#F4F4F5] border-[#E4E4E7] text-[#52525B]'
-              }`}
-            >
-              {locationFeedback.text}
+          {/* Campo Buscar cidade (exibido quando houver mais de uma cidade) */}
+          {state.cities.length > 1 && (
+            <div className="flex items-center gap-2.5 h-[46px] mt-3 pl-4 pr-1.5 rounded-full bg-[#F4F4F5] border border-transparent focus-within:border-[#A62632] focus-within:bg-[#FFFFFF] transition-colors">
+              <Search size={18} className="text-[#52525B] shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar cidade"
+                aria-label="Buscar cidade"
+                className="flex-1 min-w-0 bg-transparent border-0 text-[14.5px] text-[#09090B] placeholder:text-[#52525B] outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Limpar busca"
+                  className="w-[44px] h-[44px] flex items-center justify-center text-[#52525B] shrink-0"
+                >
+                  <X size={18} />
+                </button>
+              )}
             </div>
           )}
-
-          {/* Campo Buscar cidade */}
-          <div className="flex items-center gap-2.5 h-[46px] mt-3 pl-4 pr-1.5 rounded-full bg-[#F4F4F5] border border-transparent focus-within:border-[#A62632] focus-within:bg-[#FFFFFF] transition-colors">
-            <Search size={18} className="text-[#52525B] shrink-0" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar cidade"
-              aria-label="Buscar cidade"
-              className="flex-1 min-w-0 bg-transparent border-0 text-[14.5px] text-[#09090B] placeholder:text-[#52525B] outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Limpar busca"
-                className="w-[44px] h-[44px] flex items-center justify-center text-[#52525B] shrink-0"
-              >
-                <X size={18} />
-              </button>
-            )}
-          </div>
         </div>
 
         {/* Lista de cidades */}
@@ -257,29 +132,26 @@ export function CitySelectScreen({
             />
           ) : (
             filteredCities.map((city) => {
-              const isBalsas =
-                city.id === 'city-balsas-ma' ||
-                (city.name
-                  .normalize('NFD')
-                  .replace(/[\u0300-\u036f]/g, '')
-                  .trim()
-                  .toLowerCase() === 'balsas' &&
-                  city.uf.toUpperCase() === 'MA');
-              const isComingSoon = !isBalsas || !city.available;
+              const isComingSoon = !city.available;
               const selected = !isComingSoon && pickedCity?.id === city.id;
+              const cityFullLabel = `${city.name} - ${city.uf}`;
+              const storesCount = state.stores.filter(
+                (s) =>
+                  s.status === 'ativa' &&
+                  s.city.toLowerCase() === cityFullLabel.toLowerCase()
+              ).length;
               return (
                 <button
                   key={city.id}
                   type="button"
                   onClick={() => {
                     if (isComingSoon) {
-                      setComingSoonCityLabel(`${city.name} - ${city.uf}`);
+                      setComingSoonCityLabel(cityFullLabel);
                       return;
                     }
                     setPickedCityId(city.id);
-                    setLocationFeedback(null);
                   }}
-                  className={`w-full min-h-[62px] px-4 py-3 rounded-2xl border flex items-center justify-between gap-3 text-left transition-colors ${
+                  className={`w-full min-h-[68px] px-4 py-3 rounded-2xl border flex items-center justify-between gap-3 text-left transition-colors ${
                     isComingSoon
                       ? 'bg-[#FFFFFF]/80 border-[#E4E4E7] hover:border-[#A62632]/40'
                       : selected
@@ -301,13 +173,21 @@ export function CitySelectScreen({
                     </div>
                     <div className="min-w-0">
                       <div className="text-[15px] font-bold text-[#09090B] truncate">
-                        {city.name} - {city.uf}
+                        {cityFullLabel}
                       </div>
-                      <div className="mt-0.5">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         {!isComingSoon ? (
-                          <span className="inline-block text-[12px] font-semibold text-[#A62632]">
-                            Disponível
-                          </span>
+                          <>
+                            <span className="inline-block text-[12px] font-semibold text-[#065F46]">
+                              Cidade ativa
+                            </span>
+                            <span className="text-[12px] text-[#52525B]">
+                              ·{' '}
+                              {storesCount > 0
+                                ? `${storesCount} ${storesCount === 1 ? 'loja disponível' : 'lojas disponíveis'}`
+                                : 'Lojas disponíveis: Em breve'}
+                            </span>
+                          </>
                         ) : (
                           <span className="inline-block text-[12px] font-semibold text-[#52525B]">
                             Em breve
@@ -330,6 +210,10 @@ export function CitySelectScreen({
               );
             })
           )}
+
+          <div className="rounded-2xl bg-[#FFFFFF] border border-[#E4E4E7] p-3.5 text-[12.5px] text-[#52525B] leading-relaxed">
+            <strong className="text-[#09090B]">Balsas - MA:</strong> cadastro automático de clientes, sem aprovação manual, mesmo com 0 lojas. Lojas disponíveis: <strong className="text-[#09090B]">Em breve</strong>.
+          </div>
         </div>
 
         {/* Rodapé fixo */}
@@ -349,10 +233,12 @@ export function CitySelectScreen({
         <div
           onClick={() => {
             setComingSoonCityLabel(null);
-            const balsas = state.cities.find((c) => c.id === 'city-balsas-ma');
-            if (balsas) {
-              setPickedCityId(balsas.id);
-              selectCity(balsas.id);
+            if (!pickedCity) {
+              const fallback = state.cities.find((c) => c.available);
+              if (fallback) {
+                setPickedCityId(fallback.id);
+                selectCity(fallback.id);
+              }
             }
           }}
           className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/55 z-50 flex items-center justify-center p-5"
@@ -384,10 +270,12 @@ export function CitySelectScreen({
               type="button"
               onClick={() => {
                 setComingSoonCityLabel(null);
-                const balsas = state.cities.find((c) => c.id === 'city-balsas-ma');
-                if (balsas) {
-                  setPickedCityId(balsas.id);
-                  selectCity(balsas.id);
+                if (!pickedCity) {
+                  const fallback = state.cities.find((c) => c.available);
+                  if (fallback) {
+                    setPickedCityId(fallback.id);
+                    selectCity(fallback.id);
+                  }
                 }
               }}
               className="mt-5 w-full h-[46px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[14px] font-bold transition-colors"

@@ -46,6 +46,8 @@ export interface UserAccount {
   name: string;
   email: string;
   phone: string;
+  cpf?: string;
+  neighborhood?: string;
   password: string;
   cityId?: string;
   storeId?: string;
@@ -115,7 +117,23 @@ export interface ServiceItem {
   active: boolean;
 }
 
-export type StoreProductCategory = 'Celular' | 'Fone' | 'Carregador' | 'Acessório';
+export const DEFAULT_STORE_PRODUCT_CATEGORIES = [
+  'Celular',
+  'Fone',
+  'Carregador',
+  'Acessório',
+] as const;
+
+export type DefaultStoreProductCategory = (typeof DEFAULT_STORE_PRODUCT_CATEGORIES)[number];
+
+export type StoreProductCategory = string;
+
+export interface StoreProductCategoryItem {
+  id: string;
+  storeId: string;
+  name: string;
+  createdAt: string;
+}
 
 export interface StoreProduct {
   id: string;
@@ -123,13 +141,17 @@ export interface StoreProduct {
   name: string;
   category: StoreProductCategory;
   specs: string;
+  description?: string;
   condition: 'Novo' | 'Lacrado' | 'Seminovo';
   price: number;
   warrantyLabel: string;
   shortWarranty?: string;
   batteryHealth?: number;
   imageUrl?: string;
+  stockQuantity?: number;
   inStock: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface OrderStatusEvent {

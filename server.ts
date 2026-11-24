@@ -16,9 +16,11 @@ const HOST = '0.0.0.0';
 
 const DATA_DIR = path.resolve(__dirname, 'data');
 const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads', 'banners');
+const UPLOADS_PRODUCTS_DIR = path.resolve(DATA_DIR, 'uploads', 'products');
 const DB_PATH = path.resolve(DATA_DIR, 'zunet.db');
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+fs.mkdirSync(UPLOADS_PRODUCTS_DIR, { recursive: true });
 
 // =====================================================================
 // SQLite Database (Persistent Storage)
@@ -77,6 +79,35 @@ db.exec(`
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS store_products (
+    id TEXT PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Acessório',
+    specs TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    condition TEXT NOT NULL DEFAULT 'Novo' CHECK (condition IN ('Novo', 'Lacrado', 'Seminovo')),
+    price REAL NOT NULL CHECK (price > 0),
+    warranty_label TEXT NOT NULL DEFAULT '90 dias de garantia',
+    short_warranty TEXT NOT NULL DEFAULT '90d garantia',
+    battery_health INTEGER,
+    image_url TEXT NOT NULL DEFAULT '',
+    stock_quantity INTEGER NOT NULL DEFAULT 1 CHECK (stock_quantity >= 0),
+    in_stock INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_store_products_store_id ON store_products(store_id);
+
+  CREATE TABLE IF NOT EXISTS store_product_categories (
+    id TEXT PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE(store_id, name)
+  );
 `);
 
 interface BannerRow {
@@ -121,68 +152,11 @@ function mapBannerRow(row: BannerRow): HomeBannerDTO {
   };
 }
 
-function seedInitialBannersOnce() {
-  const seeded = db
-    .prepare('SELECT value FROM app_meta WHERE key = ?')
-    .get('banners_seeded') as { value: string } | undefined;
-  if (seeded) return;
-
-  const existingCount = db
-    .prepare('SELECT COUNT(*) AS cnt FROM banners')
-    .get() as { cnt: number };
-
-  if (existingCount.cnt === 0) {
-    const now = new Date().toISOString();
-    const insertStmt = db.prepare(`
-      INSERT INTO banners (id, title, subtitle, cta_text, link_url, image_url, active, position, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    insertStmt.run(
-      'banner-1',
-      'Diagnóstico Grátis',
-      'Orçamento rápido sem compromisso nas lojas parceiras',
-      'Ver lojas',
-      '#lojas',
-      '',
-      1,
-      1,
-      now,
-      now
-    );
-    insertStmt.run(
-      'banner-2',
-      'Entrega Express',
-      'Receba peças e acessórios em até 50 min em Balsas',
-      'Ver entregas',
-      '#entrega-gratis',
-      '',
-      1,
-      2,
-      now,
-      now
-    );
-    insertStmt.run(
-      'banner-3',
-      'Garantia de 90 Dias',
-      'Segurança total em trocas de tela e bateria',
-      'Ver assistências',
-      '#tela',
-      '',
-      1,
-      3,
-      now,
-      now
-    );
-  }
-
-  db.prepare('INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)').run(
-    'banners_seeded',
-    '1'
-  );
-}
-
-seedInitialBannersOnce();
+// Banners iniciam vazios — somente banners reais criados pelo MASTER ADMIN são armazenados.
+db.prepare('INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)').run(
+  'banners_seeded',
+  '1'
+);
 
 // =====================================================================
 // Store Rotation Engine & SQLite Persistence
@@ -297,116 +271,171 @@ function classifyRotationStore(row: RotationStoreRow): {
   return { category: 'free', reason: null };
 }
 
-function seedInitialRotationDataOnce() {
+function initRotationSettingsOnce() {
   const now = new Date().toISOString();
   db.prepare(`
     INSERT OR IGNORE INTO store_rotation_settings (id, premium_enabled, free_enabled, interval_seconds, updated_at)
     VALUES (1, 1, 1, 15, ?)
   `).run(now);
-
-  const seeded = db
-    .prepare('SELECT value FROM app_meta WHERE key = ?')
-    .get('rotation_stores_seeded') as { value: string } | undefined;
-  if (seeded) return;
-
-  const existingCount = db
-    .prepare('SELECT COUNT(*) AS cnt FROM store_rotation_registry')
-    .get() as { cnt: number };
-
-  if (existingCount.cnt === 0) {
-    const insertStore = db.prepare(`
-      INSERT INTO store_rotation_registry
-        (id, name, city, neighborhood, plan, status, plan_status, rotation_suspended, impressions, lead_impressions, last_shown_at, last_lead_at, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 0, NULL, NULL, ?, ?)
-    `);
-
-    const initialStores: Array<{
-      id: string;
-      name: string;
-      city: string;
-      neighborhood: string;
-      plan: PlanIdValue;
-      status: StoreStatusValue;
-      createdAt: string;
-    }> = [
-      {
-        id: 'store-kora-centro',
-        name: 'ZUNET Centro',
-        city: 'Balsas - MA',
-        neighborhood: 'Centro',
-        plan: 'profissional',
-        status: 'ativa',
-        createdAt: '2026-09-01T09:00:00Z',
-      },
-      {
-        id: 'store-inforcell-balsas',
-        name: 'Inforcell Celulares',
-        city: 'Balsas - MA',
-        neighborhood: 'Centro',
-        plan: 'destaque',
-        status: 'ativa',
-        createdAt: '2026-10-05T10:00:00Z',
-      },
-      {
-        id: 'store-tecnobalsas',
-        name: 'Master Reparos',
-        city: 'Balsas - MA',
-        neighborhood: 'Fátima',
-        plan: 'gratis',
-        status: 'ativa',
-        createdAt: '2026-11-21T08:00:00Z',
-      },
-      {
-        id: 'store-balsas-tech',
-        name: 'Balsas Tech',
-        city: 'Balsas - MA',
-        neighborhood: 'Potosi',
-        plan: 'gratis',
-        status: 'ativa',
-        createdAt: '2026-09-18T11:00:00Z',
-      },
-      {
-        id: 'store-icell-balsas',
-        name: 'iCell Balsas',
-        city: 'Balsas - MA',
-        neighborhood: 'Fátima',
-        plan: 'gratis',
-        status: 'em_analise',
-        createdAt: '2026-11-20T14:20:00Z',
-      },
-      {
-        id: 'store-smartfix-pro',
-        name: 'SmartFix Pro',
-        city: 'Balsas - MA',
-        neighborhood: 'Bacaba',
-        plan: 'profissional',
-        status: 'pausada',
-        createdAt: '2026-08-22T15:00:00Z',
-      },
-    ];
-
-    for (const s of initialStores) {
-      insertStore.run(
-        s.id,
-        s.name,
-        s.city,
-        s.neighborhood,
-        s.plan,
-        s.status,
-        'ativo',
-        s.createdAt,
-        now
-      );
-    }
-  }
-
   db.prepare('INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)').run(
     'rotation_stores_seeded',
     '1'
   );
 }
 
-seedInitialRotationDataOnce();
+initRotationSettingsOnce();
+
+// =====================================================================
+// Store Products & Categories (SQLite Persistence)
+// =====================================================================
+const DEFAULT_PRODUCT_CATEGORIES = ['Celular', 'Fone', 'Carregador', 'Acessório'] as const;
+const VALID_PRODUCT_CONDITIONS = new Set<'Novo' | 'Lacrado' | 'Seminovo'>([
+  'Novo',
+  'Lacrado',
+  'Seminovo',
+]);
+
+interface StoreProductRow {
+  id: string;
+  store_id: string;
+  name: string;
+  category: string;
+  specs: string;
+  description: string;
+  condition: 'Novo' | 'Lacrado' | 'Seminovo';
+  price: number;
+  warranty_label: string;
+  short_warranty: string;
+  battery_health: number | null;
+  image_url: string;
+  stock_quantity: number;
+  in_stock: number;
+  created_at: string;
+  updated_at: string;
+}
+
+interface StoreProductDTO {
+  id: string;
+  storeId: string;
+  name: string;
+  category: string;
+  specs: string;
+  description: string;
+  condition: 'Novo' | 'Lacrado' | 'Seminovo';
+  price: number;
+  warrantyLabel: string;
+  shortWarranty: string;
+  batteryHealth?: number;
+  imageUrl?: string;
+  stockQuantity: number;
+  inStock: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface StoreCategoryRow {
+  id: string;
+  store_id: string;
+  name: string;
+  created_at: string;
+}
+
+interface StoreCategoryDTO {
+  id: string;
+  storeId: string;
+  name: string;
+  createdAt: string;
+}
+
+function deriveShortWarranty(label: string): string {
+  const clean = label.trim();
+  const daysMatch = clean.match(/(\d+)\s*dias?/i);
+  if (daysMatch) return `${daysMatch[1]}d garantia`;
+  const yearMatch = clean.match(/(\d+)\s*anos?/i);
+  if (yearMatch) return `${yearMatch[1]} ano${yearMatch[1] === '1' ? '' : 's'} garantia`;
+  return clean.slice(0, 24) || '90d garantia';
+}
+
+function mapStoreProductRow(row: StoreProductRow): StoreProductDTO {
+  const stockQty = Math.max(0, Number(row.stock_quantity) || 0);
+  const dto: StoreProductDTO = {
+    id: row.id,
+    storeId: row.store_id,
+    name: row.name,
+    category: row.category,
+    specs: row.specs || row.description || '',
+    description: row.description || row.specs || '',
+    condition: VALID_PRODUCT_CONDITIONS.has(row.condition) ? row.condition : 'Novo',
+    price: Number(row.price) || 0,
+    warrantyLabel: row.warranty_label || '90 dias de garantia',
+    shortWarranty: row.short_warranty || deriveShortWarranty(row.warranty_label || '90 dias de garantia'),
+    stockQuantity: stockQty,
+    inStock: row.in_stock === 1 && stockQty > 0,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+  if (row.battery_health !== null && row.battery_health !== undefined) {
+    dto.batteryHealth = Number(row.battery_health);
+  }
+  if (row.image_url) {
+    dto.imageUrl = row.image_url;
+  }
+  return dto;
+}
+
+function mapStoreCategoryRow(row: StoreCategoryRow): StoreCategoryDTO {
+  return {
+    id: row.id,
+    storeId: row.store_id,
+    name: row.name,
+    createdAt: row.created_at,
+  };
+}
+
+function listStoreProductsFromDb(storeId?: string, includeOutOfStock = true): StoreProductDTO[] {
+  let rows: StoreProductRow[];
+  if (storeId) {
+    rows = (
+      includeOutOfStock
+        ? db
+            .prepare('SELECT * FROM store_products WHERE store_id = ? ORDER BY created_at DESC, id ASC')
+            .all(storeId)
+        : db
+            .prepare(
+              'SELECT * FROM store_products WHERE store_id = ? AND in_stock = 1 AND stock_quantity > 0 ORDER BY created_at DESC, id ASC'
+            )
+            .all(storeId)
+    ) as unknown as StoreProductRow[];
+  } else {
+    rows = (
+      includeOutOfStock
+        ? db.prepare('SELECT * FROM store_products ORDER BY created_at DESC, id ASC').all()
+        : db
+            .prepare(
+              'SELECT * FROM store_products WHERE in_stock = 1 AND stock_quantity > 0 ORDER BY created_at DESC, id ASC'
+            )
+            .all()
+    ) as unknown as StoreProductRow[];
+  }
+  return rows.map(mapStoreProductRow);
+}
+
+function listStoreCategoriesFromDb(storeId?: string): StoreCategoryDTO[] {
+  const rows = (
+    storeId
+      ? db
+          .prepare('SELECT * FROM store_product_categories WHERE store_id = ? ORDER BY name ASC')
+          .all(storeId)
+      : db.prepare('SELECT * FROM store_product_categories ORDER BY name ASC').all()
+  ) as unknown as StoreCategoryRow[];
+  return rows.map(mapStoreCategoryRow);
+}
+
+// Produtos iniciam vazios — somente produtos reais cadastrados pelas lojas são armazenados.
+db.prepare('INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)').run(
+  'store_products_seeded',
+  '1'
+);
 
 function getRotationSettings(): RotationSettingsDTO {
   const row = db
@@ -857,6 +886,35 @@ function deleteLocalBannerImage(imageUrl: string) {
   }
 }
 
+function saveUploadedProductImage(file: Express.Multer.File): string {
+  const ext = detectImageExtension(file.buffer, file.mimetype);
+  if (!ext) {
+    throw new Error('Formato de imagem inválido. Envie apenas PNG, JPG ou WebP.');
+  }
+  const filename = `product-${crypto.randomUUID()}.${ext}`;
+  const destination = path.resolve(UPLOADS_PRODUCTS_DIR, filename);
+  if (!destination.startsWith(UPLOADS_PRODUCTS_DIR + path.sep)) {
+    throw new Error('Caminho de arquivo inválido.');
+  }
+  fs.writeFileSync(destination, file.buffer);
+  return `/uploads/products/${filename}`;
+}
+
+function deleteLocalProductImage(imageUrl: string) {
+  if (!imageUrl || !imageUrl.startsWith('/uploads/products/')) return;
+  const filename = imageUrl.slice('/uploads/products/'.length);
+  if (!/^[a-zA-Z0-9._-]+$/.test(filename)) return;
+  const targetPath = path.resolve(UPLOADS_PRODUCTS_DIR, filename);
+  if (!targetPath.startsWith(UPLOADS_PRODUCTS_DIR + path.sep)) return;
+  try {
+    if (fs.existsSync(targetPath)) {
+      fs.unlinkSync(targetPath);
+    }
+  } catch {
+    // Ignore file cleanup errors
+  }
+}
+
 function sanitizeBannerLink(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
   if (typeof raw !== 'string') return { ok: true, value: '' };
   const trimmed = raw.trim();
@@ -977,6 +1035,23 @@ async function createServer() {
     res.sendFile(targetPath);
   });
 
+  // Serve uploaded store product images safely
+  app.get('/uploads/products/:filename', (req: Request, res: Response) => {
+    const filename = String(req.params.filename || '');
+    if (!/^[a-zA-Z0-9._-]+$/.test(filename)) {
+      res.status(400).json({ error: 'Nome de arquivo inválido.' });
+      return;
+    }
+    const targetPath = path.resolve(UPLOADS_PRODUCTS_DIR, filename);
+    if (!targetPath.startsWith(UPLOADS_PRODUCTS_DIR + path.sep) || !fs.existsSync(targetPath)) {
+      res.status(404).json({ error: 'Imagem do produto não encontrada.' });
+      return;
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.sendFile(targetPath);
+  });
+
   // =====================================================================
   // Auth Routes (MASTER ADMIN server-side verification)
   // =====================================================================
@@ -1073,7 +1148,7 @@ async function createServer() {
     const envPass = getEnvMasterPassword();
     if (envPass) {
       if (!safeEqualStrings(password, envPass)) {
-        res.status(401).json({ error: 'Senha MASTER ADMIN incorreta.' });
+        res.status(401).json({ error: 'Senha incorreta.' });
         return;
       }
       const token = signMasterToken(email);
@@ -1093,7 +1168,7 @@ async function createServer() {
 
     const candidateHash = hashPasswordScrypt(password, stored.salt);
     if (!safeEqualStrings(candidateHash, stored.password_hash)) {
-      res.status(401).json({ error: 'Senha MASTER ADMIN incorreta.' });
+      res.status(401).json({ error: 'Senha incorreta.' });
       return;
     }
 
@@ -1826,6 +1901,531 @@ async function createServer() {
     `).run(now);
     recentImpressionKeys.clear();
     res.json(buildAdminRotationResponse());
+  });
+
+  // =====================================================================
+  // Store Products & Categories CRUD Endpoints (Aba Loja + Vitrine Sync)
+  // =====================================================================
+  function ensureCustomCategoryInDb(storeId: string, categoryName: string) {
+    const normalized = categoryName.trim();
+    if (!normalized) return;
+    const isDefault = DEFAULT_PRODUCT_CATEGORIES.some(
+      (c) => c.toLowerCase() === normalized.toLowerCase()
+    );
+    if (isDefault) return;
+    const existing = db
+      .prepare('SELECT id FROM store_product_categories WHERE store_id = ? AND lower(name) = lower(?)')
+      .get(storeId, normalized) as { id: string } | undefined;
+    if (!existing) {
+      db.prepare(
+        'INSERT INTO store_product_categories (id, store_id, name, created_at) VALUES (?, ?, ?, ?)'
+      ).run(`cat-${crypto.randomUUID()}`, storeId, normalized, new Date().toISOString());
+    }
+  }
+
+  app.get('/api/store-products', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    const storeId =
+      typeof req.query.storeId === 'string' && req.query.storeId.trim()
+        ? req.query.storeId.trim().slice(0, 80)
+        : undefined;
+    const includeOutOfStock = req.query.includeOutOfStock !== '0';
+    res.json({
+      products: listStoreProductsFromDb(storeId, includeOutOfStock),
+      categories: listStoreCategoriesFromDb(storeId),
+    });
+  });
+
+  app.post('/api/store-products', handleMulterUpload, (req: Request, res: Response) => {
+    const storeId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim() : '';
+    if (!storeId || storeId.length > 80 || !/^[a-zA-Z0-9_-]+$/.test(storeId)) {
+      res.status(400).json({ error: 'Identificador da loja inválido.' });
+      return;
+    }
+
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    if (name.length < 2 || name.length > 120) {
+      res.status(400).json({ error: 'O nome do produto deve ter entre 2 e 120 caracteres.' });
+      return;
+    }
+
+    const category =
+      typeof req.body?.category === 'string' && req.body.category.trim()
+        ? req.body.category.trim().slice(0, 40)
+        : 'Acessório';
+    if (category.length < 2) {
+      res.status(400).json({ error: 'Informe uma categoria válida.' });
+      return;
+    }
+
+    const description =
+      typeof req.body?.description === 'string' ? req.body.description.trim().slice(0, 500) : '';
+    const specsRaw =
+      typeof req.body?.specs === 'string' ? req.body.specs.trim().slice(0, 200) : '';
+    const specs = specsRaw || description.slice(0, 120);
+
+    const rawCondition = typeof req.body?.condition === 'string' ? req.body.condition.trim() : 'Novo';
+    const condition = VALID_PRODUCT_CONDITIONS.has(rawCondition as 'Novo' | 'Lacrado' | 'Seminovo')
+      ? (rawCondition as 'Novo' | 'Lacrado' | 'Seminovo')
+      : 'Novo';
+
+    const price = Number(String(req.body?.price ?? '').replace(',', '.'));
+    if (!Number.isFinite(price) || price <= 0 || price > 1000000) {
+      res.status(400).json({ error: 'Informe um preço válido maior que zero.' });
+      return;
+    }
+
+    const rawStock =
+      req.body?.stockQuantity !== undefined && req.body?.stockQuantity !== ''
+        ? Number(req.body.stockQuantity)
+        : 1;
+    if (!Number.isFinite(rawStock) || !Number.isInteger(rawStock) || rawStock < 0 || rawStock > 99999) {
+      res.status(400).json({ error: 'Informe uma quantidade de estoque inteira entre 0 e 99.999.' });
+      return;
+    }
+
+    const requestedInStock = parseBooleanInput(req.body?.inStock, rawStock > 0);
+    const inStock = rawStock > 0 ? requestedInStock : false;
+
+    const warrantyLabel =
+      typeof req.body?.warrantyLabel === 'string' && req.body.warrantyLabel.trim()
+        ? req.body.warrantyLabel.trim().slice(0, 80)
+        : '90 dias de garantia';
+    const shortWarranty = deriveShortWarranty(warrantyLabel);
+
+    let batteryHealth: number | null = null;
+    if (
+      condition === 'Seminovo' &&
+      req.body?.batteryHealth !== undefined &&
+      req.body?.batteryHealth !== ''
+    ) {
+      const bh = Number(req.body.batteryHealth);
+      if (!Number.isFinite(bh) || !Number.isInteger(bh) || bh < 50 || bh > 100) {
+        res.status(400).json({ error: 'A saúde da bateria deve ser um número inteiro entre 50% e 100%.' });
+        return;
+      }
+      batteryHealth = bh;
+    }
+
+    let imageUrl = '';
+    if (req.file) {
+      try {
+        imageUrl = saveUploadedProductImage(req.file);
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Imagem do produto inválida.',
+        });
+        return;
+      }
+    }
+
+    const id = `prod-${crypto.randomUUID()}`;
+    const now = new Date().toISOString();
+
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      ensureCustomCategoryInDb(storeId, category);
+      db.prepare(`
+        INSERT INTO store_products (
+          id, store_id, name, category, specs, description, condition, price,
+          warranty_label, short_warranty, battery_health, image_url, stock_quantity,
+          in_stock, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id,
+        storeId,
+        name,
+        category,
+        specs,
+        description || specs,
+        condition,
+        Number(price.toFixed(2)),
+        warrantyLabel,
+        shortWarranty,
+        batteryHealth,
+        imageUrl,
+        rawStock,
+        inStock ? 1 : 0,
+        now,
+        now
+      );
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      if (imageUrl) deleteLocalProductImage(imageUrl);
+      console.error('Erro ao cadastrar produto:', err);
+      res.status(500).json({ error: 'Não foi possível salvar o produto no banco de dados.' });
+      return;
+    }
+
+    const created = db
+      .prepare('SELECT * FROM store_products WHERE id = ?')
+      .get(id) as unknown as StoreProductRow;
+    res.status(201).json({
+      product: mapStoreProductRow(created),
+      products: listStoreProductsFromDb(),
+      categories: listStoreCategoriesFromDb(),
+    });
+  });
+
+  app.put('/api/store-products/:id', handleMulterUpload, (req: Request, res: Response) => {
+    const id = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM store_products WHERE id = ?')
+      .get(id) as unknown as StoreProductRow | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'Produto não encontrado.' });
+      return;
+    }
+
+    const reqStoreId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim() : '';
+    if (reqStoreId && reqStoreId !== existing.store_id) {
+      res.status(403).json({ error: 'Este produto pertence a outra loja.' });
+      return;
+    }
+
+    const name =
+      typeof req.body?.name === 'string' ? req.body.name.trim() : existing.name;
+    if (name.length < 2 || name.length > 120) {
+      res.status(400).json({ error: 'O nome do produto deve ter entre 2 e 120 caracteres.' });
+      return;
+    }
+
+    const category =
+      typeof req.body?.category === 'string' && req.body.category.trim()
+        ? req.body.category.trim().slice(0, 40)
+        : existing.category;
+
+    const description =
+      typeof req.body?.description === 'string'
+        ? req.body.description.trim().slice(0, 500)
+        : existing.description;
+    const specs =
+      typeof req.body?.specs === 'string'
+        ? req.body.specs.trim().slice(0, 200) || description.slice(0, 120)
+        : description.slice(0, 120) || existing.specs;
+
+    const rawCondition =
+      typeof req.body?.condition === 'string' ? req.body.condition.trim() : existing.condition;
+    const condition = VALID_PRODUCT_CONDITIONS.has(rawCondition as 'Novo' | 'Lacrado' | 'Seminovo')
+      ? (rawCondition as 'Novo' | 'Lacrado' | 'Seminovo')
+      : existing.condition;
+
+    const price =
+      req.body?.price !== undefined && req.body?.price !== ''
+        ? Number(String(req.body.price).replace(',', '.'))
+        : existing.price;
+    if (!Number.isFinite(price) || price <= 0 || price > 1000000) {
+      res.status(400).json({ error: 'Informe um preço válido maior que zero.' });
+      return;
+    }
+
+    const stockQuantity =
+      req.body?.stockQuantity !== undefined && req.body?.stockQuantity !== ''
+        ? Number(req.body.stockQuantity)
+        : existing.stock_quantity;
+    if (
+      !Number.isFinite(stockQuantity) ||
+      !Number.isInteger(stockQuantity) ||
+      stockQuantity < 0 ||
+      stockQuantity > 99999
+    ) {
+      res.status(400).json({ error: 'Informe uma quantidade de estoque inteira entre 0 e 99.999.' });
+      return;
+    }
+
+    const requestedInStock =
+      req.body?.inStock !== undefined
+        ? parseBooleanInput(req.body.inStock, existing.in_stock === 1)
+        : existing.in_stock === 1;
+    const inStock = stockQuantity > 0 ? requestedInStock : false;
+
+    const warrantyLabel =
+      typeof req.body?.warrantyLabel === 'string' && req.body.warrantyLabel.trim()
+        ? req.body.warrantyLabel.trim().slice(0, 80)
+        : existing.warranty_label;
+    const shortWarranty = deriveShortWarranty(warrantyLabel);
+
+    let batteryHealth: number | null = existing.battery_health;
+    if (condition !== 'Seminovo') {
+      batteryHealth = null;
+    } else if (req.body?.batteryHealth !== undefined) {
+      if (req.body.batteryHealth === '' || req.body.batteryHealth === null) {
+        batteryHealth = null;
+      } else {
+        const bh = Number(req.body.batteryHealth);
+        if (!Number.isFinite(bh) || !Number.isInteger(bh) || bh < 50 || bh > 100) {
+          res.status(400).json({ error: 'A saúde da bateria deve ser um número inteiro entre 50% e 100%.' });
+          return;
+        }
+        batteryHealth = bh;
+      }
+    }
+
+    const removeImage = parseBooleanInput(req.body?.removeImage, false);
+    let nextImageUrl = removeImage ? '' : existing.image_url;
+    if (req.file) {
+      try {
+        nextImageUrl = saveUploadedProductImage(req.file);
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Imagem do produto inválida.',
+        });
+        return;
+      }
+    }
+
+    const now = new Date().toISOString();
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      ensureCustomCategoryInDb(existing.store_id, category);
+      db.prepare(`
+        UPDATE store_products
+        SET name = ?, category = ?, specs = ?, description = ?, condition = ?, price = ?,
+            warranty_label = ?, short_warranty = ?, battery_health = ?, image_url = ?,
+            stock_quantity = ?, in_stock = ?, updated_at = ?
+        WHERE id = ?
+      `).run(
+        name,
+        category,
+        specs,
+        description || specs,
+        condition,
+        Number(price.toFixed(2)),
+        warrantyLabel,
+        shortWarranty,
+        batteryHealth,
+        nextImageUrl,
+        stockQuantity,
+        inStock ? 1 : 0,
+        now,
+        id
+      );
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      if (req.file && nextImageUrl && nextImageUrl !== existing.image_url) {
+        deleteLocalProductImage(nextImageUrl);
+      }
+      console.error('Erro ao atualizar produto:', err);
+      res.status(500).json({ error: 'Não foi possível atualizar o produto.' });
+      return;
+    }
+
+    if (existing.image_url && existing.image_url !== nextImageUrl) {
+      deleteLocalProductImage(existing.image_url);
+    }
+
+    const updated = db
+      .prepare('SELECT * FROM store_products WHERE id = ?')
+      .get(id) as unknown as StoreProductRow;
+    res.json({
+      product: mapStoreProductRow(updated),
+      products: listStoreProductsFromDb(),
+      categories: listStoreCategoriesFromDb(),
+    });
+  });
+
+  app.patch('/api/store-products/:id', (req: Request, res: Response) => {
+    const id = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM store_products WHERE id = ?')
+      .get(id) as unknown as StoreProductRow | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'Produto não encontrado.' });
+      return;
+    }
+
+    const reqStoreId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim() : '';
+    if (reqStoreId && reqStoreId !== existing.store_id) {
+      res.status(403).json({ error: 'Este produto pertence a outra loja.' });
+      return;
+    }
+
+    let nextPrice = existing.price;
+    if (req.body?.price !== undefined) {
+      const candidate = Number(String(req.body.price).replace(',', '.'));
+      if (!Number.isFinite(candidate) || candidate <= 0 || candidate > 1000000) {
+        res.status(400).json({ error: 'Informe um preço válido maior que zero.' });
+        return;
+      }
+      nextPrice = Number(candidate.toFixed(2));
+    }
+
+    let nextStock = existing.stock_quantity;
+    if (req.body?.stockQuantity !== undefined) {
+      const candidate = Number(req.body.stockQuantity);
+      if (!Number.isFinite(candidate) || !Number.isInteger(candidate) || candidate < 0 || candidate > 99999) {
+        res.status(400).json({ error: 'Quantidade de estoque inválida.' });
+        return;
+      }
+      nextStock = candidate;
+    }
+
+    let nextInStock = existing.in_stock === 1;
+    if (req.body?.inStock !== undefined) {
+      nextInStock = parseBooleanInput(req.body.inStock, nextInStock);
+      if (nextInStock && nextStock === 0 && req.body?.stockQuantity === undefined) {
+        nextStock = 1;
+      }
+    } else if (req.body?.stockQuantity !== undefined) {
+      nextInStock = nextStock > 0;
+    }
+    if (nextStock === 0) {
+      nextInStock = false;
+    }
+
+    let nextCategory = existing.category;
+    if (typeof req.body?.category === 'string' && req.body.category.trim().length >= 2) {
+      nextCategory = req.body.category.trim().slice(0, 40);
+      ensureCustomCategoryInDb(existing.store_id, nextCategory);
+    }
+
+    const now = new Date().toISOString();
+    db.prepare(`
+      UPDATE store_products
+      SET price = ?, stock_quantity = ?, in_stock = ?, category = ?, updated_at = ?
+      WHERE id = ?
+    `).run(nextPrice, nextStock, nextInStock ? 1 : 0, nextCategory, now, id);
+
+    const updated = db
+      .prepare('SELECT * FROM store_products WHERE id = ?')
+      .get(id) as unknown as StoreProductRow;
+    res.json({
+      product: mapStoreProductRow(updated),
+      products: listStoreProductsFromDb(),
+      categories: listStoreCategoriesFromDb(),
+    });
+  });
+
+  app.delete('/api/store-products/:id', (req: Request, res: Response) => {
+    const id = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM store_products WHERE id = ?')
+      .get(id) as unknown as StoreProductRow | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'Produto não encontrado.' });
+      return;
+    }
+
+    const reqStoreId =
+      typeof req.query.storeId === 'string'
+        ? req.query.storeId.trim()
+        : typeof req.body?.storeId === 'string'
+        ? req.body.storeId.trim()
+        : '';
+    if (reqStoreId && reqStoreId !== existing.store_id) {
+      res.status(403).json({ error: 'Este produto pertence a outra loja.' });
+      return;
+    }
+
+    db.prepare('DELETE FROM store_products WHERE id = ?').run(id);
+    if (existing.image_url) {
+      deleteLocalProductImage(existing.image_url);
+    }
+
+    res.json({
+      ok: true,
+      products: listStoreProductsFromDb(),
+      categories: listStoreCategoriesFromDb(),
+    });
+  });
+
+  app.post('/api/store-products/categories', (req: Request, res: Response) => {
+    const storeId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim() : '';
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+
+    if (!storeId || storeId.length > 80 || !/^[a-zA-Z0-9_-]+$/.test(storeId)) {
+      res.status(400).json({ error: 'Identificador da loja inválido.' });
+      return;
+    }
+    if (name.length < 2 || name.length > 40) {
+      res.status(400).json({ error: 'O nome da categoria deve ter entre 2 e 40 caracteres.' });
+      return;
+    }
+
+    if (DEFAULT_PRODUCT_CATEGORIES.some((c) => c.toLowerCase() === name.toLowerCase())) {
+      res.status(409).json({ error: 'Esta categoria padrão já existe na loja.' });
+      return;
+    }
+
+    const duplicate = db
+      .prepare('SELECT id FROM store_product_categories WHERE store_id = ? AND lower(name) = lower(?)')
+      .get(storeId, name) as { id: string } | undefined;
+    if (duplicate) {
+      res.status(409).json({ error: 'Já existe uma categoria com este nome.' });
+      return;
+    }
+
+    const id = `cat-${crypto.randomUUID()}`;
+    const now = new Date().toISOString();
+    db.prepare(
+      'INSERT INTO store_product_categories (id, store_id, name, created_at) VALUES (?, ?, ?, ?)'
+    ).run(id, storeId, name, now);
+
+    res.status(201).json({
+      category: { id, storeId, name, createdAt: now },
+      categories: listStoreCategoriesFromDb(),
+    });
+  });
+
+  app.delete('/api/store-products/categories/:id', (req: Request, res: Response) => {
+    const id = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM store_product_categories WHERE id = ?')
+      .get(id) as unknown as StoreCategoryRow | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'Categoria não encontrada.' });
+      return;
+    }
+
+    const reqStoreId =
+      typeof req.query.storeId === 'string'
+        ? req.query.storeId.trim()
+        : typeof req.body?.storeId === 'string'
+        ? req.body.storeId.trim()
+        : '';
+    if (reqStoreId && reqStoreId !== existing.store_id) {
+      res.status(403).json({ error: 'Esta categoria pertence a outra loja.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      db.prepare(
+        'UPDATE store_products SET category = ?, updated_at = ? WHERE store_id = ? AND lower(category) = lower(?)'
+      ).run('Acessório', now, existing.store_id, existing.name);
+      db.prepare('DELETE FROM store_product_categories WHERE id = ?').run(id);
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      console.error('Erro ao excluir categoria:', err);
+      res.status(500).json({ error: 'Não foi possível excluir a categoria.' });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      products: listStoreProductsFromDb(),
+      categories: listStoreCategoriesFromDb(),
+    });
   });
 
   // =====================================================================

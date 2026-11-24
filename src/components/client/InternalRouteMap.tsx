@@ -33,11 +33,11 @@ import {
   X,
 } from 'lucide-react';
 
-export const FIXED_ZUNET_DESTINATION = {
-  name: 'ZUNET Centro',
-  address: 'Praça Getúlio Vargas, 210, Centro, Balsas - MA',
-  query: 'Praça Getúlio Vargas, 210, Centro, Balsas - MA, Brasil',
-} as const;
+interface RouteDestination {
+  name: string;
+  address: string;
+  query: string;
+}
 
 type SupportedTravelMode = 'DRIVING' | 'TWO_WHEELER' | 'WALKING';
 
@@ -140,6 +140,7 @@ function renderManeuverIcon(maneuver: string, isPrimary = false) {
 
 interface RouteMapControllerProps {
   origin: google.maps.LatLngLiteral | string | null;
+  destination: RouteDestination;
   travelMode: SupportedTravelMode;
   recenterSignal: number;
   onDestinationResolved: (coords: google.maps.LatLngLiteral) => void;
@@ -150,6 +151,7 @@ interface RouteMapControllerProps {
 
 function RouteMapController({
   origin,
+  destination,
   travelMode,
   recenterSignal,
   onDestinationResolved,
@@ -164,18 +166,17 @@ function RouteMapController({
   const polylinesRef = useRef<google.maps.Polyline[]>([]);
   const viewportRef = useRef<google.maps.LatLngBounds | null>(null);
   const destinationCoordsRef = useRef<google.maps.LatLngLiteral | null>(null);
-  const resolvedDestOnceRef = useRef(false);
+  const resolvedDestQueryRef = useRef<string | null>(null);
 
-  // Resolve fixed destination coordinates via Places API (New) SearchByText
-  // so no coordinates are ever hardcoded from memory.
+  // Resolve store destination coordinates via Places API (New) SearchByText
   useEffect(() => {
-    if (!placesLib || !map || resolvedDestOnceRef.current) return;
+    if (!placesLib || !map || resolvedDestQueryRef.current === destination.query) return;
     let cancelled = false;
 
     const resolveDestination = async () => {
       try {
         const { places } = await placesLib.Place.searchByText({
-          textQuery: FIXED_ZUNET_DESTINATION.query,
+          textQuery: destination.query,
           fields: ['location', 'displayName', 'formattedAddress'],
           language: 'pt-BR',
           region: 'BR',
@@ -185,7 +186,7 @@ function RouteMapController({
         const firstPlace = places?.[0];
         const coords = extractLatLngLiteral(firstPlace?.location);
         if (coords) {
-          resolvedDestOnceRef.current = true;
+          resolvedDestQueryRef.current = destination.query;
           destinationCoordsRef.current = coords;
           onDestinationResolved(coords);
           if (!viewportRef.current) {
@@ -205,7 +206,7 @@ function RouteMapController({
     return () => {
       cancelled = true;
     };
-  }, [placesLib, map, onDestinationResolved]);
+  }, [placesLib, map, destination.query, onDestinationResolved]);
 
   // Compute and render the route via modern Maps JS SDK Route.computeRoutes()
   useEffect(() => {
@@ -233,7 +234,7 @@ function RouteMapController({
 
     const request: google.maps.routes.ComputeRoutesRequest = {
       origin,
-      destination: FIXED_ZUNET_DESTINATION.query,
+      destination: destination.query,
       travelMode: travelMode as google.maps.TravelModeString,
       language: 'pt-BR',
       region: 'BR',
@@ -257,7 +258,7 @@ function RouteMapController({
         if (!primaryRoute) {
           onRouteComputed(null);
           onRouteError(
-            'Não foi possível encontrar um trajeto entre a origem informada e a ZUNET Centro.'
+            `Não foi possível encontrar um trajeto entre a origem informada e ${destination.name}.`
           );
           return;
         }
@@ -301,7 +302,7 @@ function RouteMapController({
             instruction:
               s.instructions?.trim() ||
               (idx === rawSteps.length - 1
-                ? `Chegada em ${FIXED_ZUNET_DESTINATION.name}`
+                ? `Chegada em ${destination.name}`
                 : 'Siga em frente pelo trajeto indicado'),
             maneuver: s.maneuver ?? 'STRAIGHT',
             distanceText:
@@ -345,6 +346,8 @@ function RouteMapController({
     routesLib,
     map,
     origin,
+    destination.name,
+    destination.query,
     travelMode,
     onDestinationResolved,
     onRouteComputed,
@@ -395,7 +398,22 @@ function MapsLoadingOverlay() {
   );
 }
 
-export function InternalRouteMap({ onClose }: { onClose: () => void }) {
+export function InternalRouteMap({
+  onClose,
+  destinationName = 'Loja selecionada',
+  destinationAddress = 'Balsas - MA',
+  destinationCity = 'Balsas - MA',
+}: {
+  onClose: () => void;
+  destinationName?: string;
+  destinationAddress?: string;
+  destinationCity?: string;
+}) {
+  const destination: RouteDestination = {
+    name: destinationName.trim() || 'Loja selecionada',
+    address: destinationAddress.trim() || destinationCity.trim() || 'Balsas - MA',
+    query: `${destinationAddress.trim() ? `${destinationAddress.trim()}, ` : ''}${destinationCity.trim() || 'Balsas - MA'}, Brasil`,
+  };
   const [mapsApiKey, setMapsApiKey] = useState<string>(
     () => (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() ?? ''
   );
@@ -602,9 +620,9 @@ export function InternalRouteMap({ onClose }: { onClose: () => void }) {
           <p className="text-[11.5px] text-[#52525B] mt-1 leading-snug">
             Destino:{' '}
             <strong className="text-[#09090B] font-semibold">
-              {FIXED_ZUNET_DESTINATION.name}
+              {destination.name}
             </strong>{' '}
-            — {FIXED_ZUNET_DESTINATION.address}
+            — {destination.address}
           </p>
         </div>
 
@@ -739,8 +757,7 @@ export function InternalRouteMap({ onClose }: { onClose: () => void }) {
               Serviço de mapas indisponível no momento
             </p>
             <p className="text-[11.5px] text-[#52525B] mt-1 max-w-[280px]">
-              Destino fixo: {FIXED_ZUNET_DESTINATION.name} —{' '}
-              {FIXED_ZUNET_DESTINATION.address}.
+              Destino: {destination.name} — {destination.address}.
             </p>
           </div>
         ) : (
@@ -763,6 +780,7 @@ export function InternalRouteMap({ onClose }: { onClose: () => void }) {
             >
               <RouteMapController
                 origin={activeOrigin}
+                destination={destination}
                 travelMode={travelMode}
                 recenterSignal={recenterSignal}
                 onDestinationResolved={handleDestinationResolved}
@@ -786,15 +804,15 @@ export function InternalRouteMap({ onClose }: { onClose: () => void }) {
                 </AdvancedMarker>
               )}
 
-              {/* Marcador do destino fixo: ZUNET Centro */}
+              {/* Marcador do destino da loja */}
               {destMarkerCoords && (
                 <AdvancedMarker
                   position={destMarkerCoords}
-                  title={`${FIXED_ZUNET_DESTINATION.name} — ${FIXED_ZUNET_DESTINATION.address}`}
+                  title={`${destination.name} — ${destination.address}`}
                 >
                   <div className="flex flex-col items-center">
                     <span className="px-2 py-0.5 rounded-full bg-[#A62632] text-[#FFFFFF] text-[10px] font-bold shadow-sm mb-1 whitespace-nowrap">
-                      {FIXED_ZUNET_DESTINATION.name}
+                      {destination.name}
                     </span>
                     <div className="w-7 h-7 rounded-full bg-[#A62632] border-2 border-[#FFFFFF] shadow-md flex items-center justify-center text-[#FFFFFF]">
                       <MapPin size={14} strokeWidth={2.4} />

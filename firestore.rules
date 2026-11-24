@@ -1,0 +1,706 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================
+    // GLOBAL SAFETY NET (Default Deny)
+    // =========================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================
+    // GLOBAL PRIMITIVES
+    // =========================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidShortId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'kaciomtplay@gmail.com' ||
+        request.auth.token.email == 'kaciomt@gmail.com'
+      );
+    }
+
+    // =========================================================
+    // VALIDATION BLUEPRINTS (Anti-Update-Gap)
+    // =========================================================
+    function isValidUserPublicProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'cityId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'role', 'cityId', 'storeId', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.role in ['cliente', 'lojista', 'admin'] &&
+        isValidShortId(data.cityId) &&
+        (!('storeId' in data) || isValidId(data.storeId)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'phone', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'phone', 'neighborhood', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 32 &&
+        (!('neighborhood' in data) || (data.neighborhood is string && data.neighborhood.size() <= 80)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCityDoc(data, cityId) {
+      return data.keys().hasAll(['id', 'name', 'uf', 'available', 'lat', 'lng', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'uf', 'available', 'lat', 'lng', 'updatedAt']) &&
+        isValidShortId(data.id) &&
+        data.id == cityId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.uf is string && data.uf.size() == 2 && data.uf.matches('^[A-Z]{2}$') &&
+        data.available is bool &&
+        data.lat is number &&
+        data.lng is number &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStoreDoc(data, storeId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'ownerName', 'name', 'initials', 'neighborhood',
+          'city', 'categoryLabel', 'status', 'plan', 'verified', 'isOpen',
+          'freeDelivery', 'distanceKm', 'etaText', 'reviewCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'ownerName', 'name', 'initials', 'neighborhood',
+          'city', 'categoryLabel', 'status', 'plan', 'verified', 'isOpen',
+          'freeDelivery', 'distanceKm', 'etaText', 'reviewCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == storeId &&
+        isValidId(data.ownerId) &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4 &&
+        data.neighborhood is string && data.neighborhood.size() >= 1 && data.neighborhood.size() <= 80 &&
+        data.city is string && data.city.size() >= 2 && data.city.size() <= 80 &&
+        data.categoryLabel is string && data.categoryLabel.size() >= 2 && data.categoryLabel.size() <= 120 &&
+        data.status in ['ativa', 'em_analise', 'pausada', 'recusada'] &&
+        data.plan in ['gratis', 'destaque', 'profissional', 'business'] &&
+        data.verified is bool &&
+        data.isOpen is bool &&
+        data.freeDelivery is bool &&
+        data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 500 &&
+        data.etaText is string && data.etaText.size() >= 1 && data.etaText.size() <= 40 &&
+        data.reviewCount is number && data.reviewCount >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStorePrivateInfo(data) {
+      return data.keys().hasAll(['ownerId', 'document', 'whatsapp', 'address', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'document', 'whatsapp', 'address', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.document is string && data.document.size() >= 4 && data.document.size() <= 32 &&
+        data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 32 &&
+        data.address is string && data.address.size() >= 3 && data.address.size() <= 180 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidServiceDoc(data, storeId, serviceId) {
+      return data.keys().hasAll([
+          'id', 'storeId', 'ownerId', 'name', 'category', 'deviceModel',
+          'price', 'estimatedTime', 'warrantyDays', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'storeId', 'ownerId', 'name', 'category', 'deviceModel',
+          'price', 'estimatedTime', 'warrantyDays', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == serviceId &&
+        isValidId(data.storeId) &&
+        data.storeId == storeId &&
+        isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.category in ['Tela', 'Bateria', 'Reparos', 'Acessórios', 'iPhone', 'Samsung'] &&
+        data.deviceModel is string && data.deviceModel.size() >= 1 && data.deviceModel.size() <= 100 &&
+        data.price is number && data.price >= 0 && data.price <= 100000 &&
+        data.estimatedTime is string && data.estimatedTime.size() >= 1 && data.estimatedTime.size() <= 40 &&
+        data.warrantyDays is number && data.warrantyDays >= 0 && data.warrantyDays <= 3650 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProductDoc(data, storeId, productId) {
+      return data.keys().hasAll([
+          'id', 'storeId', 'ownerId', 'name', 'category', 'specs', 'condition',
+          'price', 'warrantyLabel', 'stockQuantity', 'inStock', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'storeId', 'ownerId', 'name', 'category', 'specs', 'description',
+          'condition', 'price', 'warrantyLabel', 'imageUrl', 'stockQuantity',
+          'inStock', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == productId &&
+        isValidId(data.storeId) &&
+        data.storeId == storeId &&
+        isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.specs is string && data.specs.size() <= 160 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 600)) &&
+        data.condition in ['Novo', 'Lacrado', 'Seminovo'] &&
+        data.price is number && data.price >= 0 && data.price <= 200000 &&
+        data.warrantyLabel is string && data.warrantyLabel.size() >= 1 && data.warrantyLabel.size() <= 80 &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        data.stockQuantity is number && data.stockQuantity >= 0 && data.stockQuantity <= 100000 &&
+        data.inStock is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrderDoc(data, orderId) {
+      return data.keys().hasAll([
+          'id', 'code', 'clientId', 'clientName', 'storeId', 'storeOwnerId',
+          'storeName', 'serviceId', 'serviceName', 'deviceModel', 'deliveryMode',
+          'paymentMethod', 'status', 'total', 'estimatedTime', 'warrantyDays',
+          'internalNotes', 'reviewed', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'code', 'clientId', 'clientName', 'storeId', 'storeOwnerId',
+          'storeName', 'serviceId', 'serviceName', 'deviceModel', 'deliveryMode',
+          'paymentMethod', 'status', 'total', 'estimatedTime', 'warrantyDays',
+          'internalNotes', 'reviewed', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == orderId &&
+        data.code is string && data.code.size() >= 2 && data.code.size() <= 24 &&
+        isValidId(data.clientId) &&
+        data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 100 &&
+        isValidId(data.storeId) &&
+        isValidId(data.storeOwnerId) &&
+        data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 100 &&
+        isValidId(data.serviceId) &&
+        data.serviceName is string && data.serviceName.size() >= 1 && data.serviceName.size() <= 140 &&
+        data.deviceModel is string && data.deviceModel.size() >= 1 && data.deviceModel.size() <= 100 &&
+        data.deliveryMode in ['retirada', 'entrega'] &&
+        data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 60 &&
+        data.status in ['recebido', 'diagnostico', 'em_reparo', 'pronto', 'entregue', 'cancelado'] &&
+        data.total is number && data.total >= 0 && data.total <= 200000 &&
+        data.estimatedTime is string && data.estimatedTime.size() >= 1 && data.estimatedTime.size() <= 40 &&
+        data.warrantyDays is number && data.warrantyDays >= 0 && data.warrantyDays <= 3650 &&
+        data.internalNotes is string && data.internalNotes.size() <= 500 &&
+        data.reviewed is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReviewDoc(data, reviewId) {
+      return data.keys().hasAll([
+          'id', 'orderId', 'storeId', 'clientId', 'clientName', 'rating', 'comment', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'orderId', 'storeId', 'clientId', 'clientName', 'rating', 'comment', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == reviewId &&
+        isValidId(data.orderId) &&
+        isValidId(data.storeId) &&
+        isValidId(data.clientId) &&
+        data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 100 &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.comment is string && data.comment.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBannerDoc(data, bannerId) {
+      return data.keys().hasAll([
+          'id', 'title', 'subtitle', 'ctaText', 'linkUrl', 'imageUrl',
+          'active', 'position', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'subtitle', 'ctaText', 'linkUrl', 'imageUrl',
+          'active', 'position', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidShortId(data.id) &&
+        data.id == bannerId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.subtitle is string && data.subtitle.size() <= 200 &&
+        data.ctaText is string && data.ctaText.size() <= 50 &&
+        data.linkUrl is string && data.linkUrl.size() <= 300 &&
+        data.imageUrl is string && data.imageUrl.size() <= 500 &&
+        data.active is bool &&
+        data.position in [1, 2, 3] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================
+    // USERS & ISOLATED PII
+    // =========================================================
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserPublicProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (isOwner(userId) && incoming().role == 'cliente' && !('storeId' in incoming())) ||
+          isAdmin()
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserPublicProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'cityId', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidShortId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if false;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          docId == 'info' &&
+          isValidUserPrivateInfo(incoming(), userId) &&
+          incoming().updatedAt == request.time &&
+          (isOwner(userId) || isAdmin());
+
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          docId == 'info' &&
+          isValidUserPrivateInfo(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'neighborhood', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isValidId(userId) && isValidShortId(docId) && isAdmin();
+      }
+    }
+
+    // =========================================================
+    // ADMINS (Trusted RBAC Table)
+    // =========================================================
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(userId) &&
+        isValidAdminRecord(incoming(), userId) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // =========================================================
+    // CITIES
+    // =========================================================
+    match /cities/{cityId} {
+      allow get: if isValidShortId(cityId) && (existing().available == true || isAdmin());
+      allow list: if resource.data.available == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidShortId(cityId) &&
+        isValidCityDoc(incoming(), cityId) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidShortId(cityId) &&
+        isValidCityDoc(incoming(), cityId) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'uf', 'available', 'lat', 'lng', 'updatedAt']);
+
+      allow delete: if isValidShortId(cityId) && isAdmin();
+    }
+
+    // =========================================================
+    // STORES & SUBCOLLECTIONS (Master Gate)
+    // =========================================================
+    match /stores/{storeId} {
+      allow get: if isValidId(storeId) && (
+        existing().status == 'ativa' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if resource.data.status == 'ativa' ||
+        (isSignedIn() && resource.data.ownerId == request.auth.uid) ||
+        isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(storeId) &&
+        isValidStoreDoc(incoming(), storeId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().ownerId == request.auth.uid &&
+            incoming().status == 'em_analise' &&
+            incoming().plan == 'gratis' &&
+            incoming().verified == false &&
+            incoming().reviewCount == 0
+          )
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(storeId) &&
+        isValidStoreDoc(incoming(), storeId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().status == existing().status &&
+            incoming().plan == existing().plan &&
+            incoming().verified == existing().verified &&
+            incoming().reviewCount == existing().reviewCount &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'initials', 'neighborhood', 'categoryLabel',
+              'isOpen', 'freeDelivery', 'etaText', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(storeId) && isAdmin();
+
+      // Store Isolated PII (Master Gate)
+      match /private/{docId} {
+        allow get: if isValidId(storeId) &&
+          docId == 'contact' &&
+          (
+            isAdmin() ||
+            (
+              isSignedIn() &&
+              exists(/databases/$(database)/documents/stores/$(storeId)) &&
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid
+            )
+          );
+        allow list: if false;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(storeId) &&
+          docId == 'contact' &&
+          isValidStorePrivateInfo(incoming()) &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/stores/$(storeId)) &&
+          (
+            isAdmin() ||
+            (
+              incoming().ownerId == request.auth.uid &&
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid
+            )
+          );
+
+        allow update: if isVerifiedUser() &&
+          isValidId(storeId) &&
+          docId == 'contact' &&
+          isValidStorePrivateInfo(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/stores/$(storeId)) &&
+          (
+            isAdmin() ||
+            (
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['document', 'whatsapp', 'address', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isValidId(storeId) && isValidShortId(docId) && isAdmin();
+      }
+
+      // Store Services (Master Gate)
+      match /services/{serviceId} {
+        allow get: if isValidId(storeId) && isValidId(serviceId) && (
+          existing().active == true ||
+          (isSignedIn() && existing().ownerId == request.auth.uid) ||
+          isAdmin()
+        );
+        allow list: if resource.data.active == true ||
+          (isSignedIn() && resource.data.ownerId == request.auth.uid) ||
+          isAdmin();
+
+        allow create: if isVerifiedUser() &&
+          isValidId(storeId) &&
+          isValidId(serviceId) &&
+          isValidServiceDoc(incoming(), storeId, serviceId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/stores/$(storeId)) &&
+          (
+            isAdmin() ||
+            (
+              incoming().ownerId == request.auth.uid &&
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid
+            )
+          );
+
+        allow update: if isVerifiedUser() &&
+          isValidId(storeId) &&
+          isValidId(serviceId) &&
+          isValidServiceDoc(incoming(), storeId, serviceId) &&
+          incoming().id == existing().id &&
+          incoming().storeId == existing().storeId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/stores/$(storeId)) &&
+          (
+            isAdmin() ||
+            (
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'category', 'deviceModel', 'price',
+                'estimatedTime', 'warrantyDays', 'active', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isVerifiedUser() &&
+          isValidId(storeId) &&
+          isValidId(serviceId) &&
+          exists(/databases/$(database)/documents/stores/$(storeId)) &&
+          (
+            isAdmin() ||
+            get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid
+          );
+      }
+
+      // Store Products (Master Gate)
+      match /products/{productId} {
+        allow get: if isValidId(storeId) && isValidId(productId) && (
+          existing().inStock == true ||
+          (isSignedIn() && existing().ownerId == request.auth.uid) ||
+          isAdmin()
+        );
+        allow list: if resource.data.inStock == true ||
+          (isSignedIn() && resource.data.ownerId == request.auth.uid) ||
+          isAdmin();
+
+        allow create: if isVerifiedUser() &&
+          isValidId(storeId) &&
+          isValidId(productId) &&
+          isValidProductDoc(incoming(), storeId, productId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/stores/$(storeId)) &&
+          (
+            isAdmin() ||
+            (
+              incoming().ownerId == request.auth.uid &&
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid
+            )
+          );
+
+        allow update: if isVerifiedUser() &&
+          isValidId(storeId) &&
+          isValidId(productId) &&
+          isValidProductDoc(incoming(), storeId, productId) &&
+          incoming().id == existing().id &&
+          incoming().storeId == existing().storeId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/stores/$(storeId)) &&
+          (
+            isAdmin() ||
+            (
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'category', 'specs', 'description', 'condition',
+                'price', 'warrantyLabel', 'imageUrl', 'stockQuantity', 'inStock', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isVerifiedUser() &&
+          isValidId(storeId) &&
+          isValidId(productId) &&
+          exists(/databases/$(database)/documents/stores/$(storeId)) &&
+          (
+            isAdmin() ||
+            get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid
+          );
+      }
+    }
+
+    function isValidOrderStatusTransition(fromStatus, toStatus) {
+      return toStatus == fromStatus ||
+        toStatus == 'cancelado' ||
+        (fromStatus == 'recebido' && toStatus == 'diagnostico') ||
+        (fromStatus == 'diagnostico' && toStatus == 'em_reparo') ||
+        (fromStatus == 'em_reparo' && toStatus == 'pronto') ||
+        (fromStatus == 'pronto' && toStatus == 'entregue');
+    }
+
+    // =========================================================
+    // ORDERS (Action-Based Updates + Terminal State Locking)
+    // =========================================================
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        (isSignedIn() && (existing().clientId == request.auth.uid || existing().storeOwnerId == request.auth.uid)) ||
+        isAdmin()
+      );
+      allow list: if (isSignedIn() && (
+        resource.data.clientId == request.auth.uid ||
+        resource.data.storeOwnerId == request.auth.uid
+      )) || isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrderDoc(incoming(), orderId) &&
+        incoming().clientId == request.auth.uid &&
+        incoming().status == 'recebido' &&
+        incoming().reviewed == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/stores/$(incoming().storeId)) &&
+        get(/databases/$(database)/documents/stores/$(incoming().storeId)).data.ownerId == incoming().storeOwnerId;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrderDoc(incoming(), orderId) &&
+        incoming().id == existing().id &&
+        incoming().code == existing().code &&
+        incoming().clientId == existing().clientId &&
+        incoming().storeId == existing().storeId &&
+        incoming().storeOwnerId == existing().storeOwnerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          // Action 1: Store Owner progresses active (non-terminal) order step-by-step or updates notes
+          (
+            existing().storeOwnerId == request.auth.uid &&
+            existing().status != 'entregue' &&
+            existing().status != 'cancelado' &&
+            isValidOrderStatusTransition(existing().status, incoming().status) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'internalNotes', 'updatedAt'])
+          ) ||
+          // Action 2: Client cancels order only while still in initial 'recebido' state
+          (
+            existing().clientId == request.auth.uid &&
+            existing().status == 'recebido' &&
+            incoming().status == 'cancelado' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Action 3: Client marks delivered order as reviewed once
+          (
+            existing().clientId == request.auth.uid &&
+            existing().status == 'entregue' &&
+            existing().reviewed == false &&
+            incoming().reviewed == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['reviewed', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // =========================================================
+    // REVIEWS
+    // =========================================================
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if resource.data.rating >= 1 && resource.data.rating <= 5;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(reviewId) &&
+        isValidReviewDoc(incoming(), reviewId) &&
+        incoming().clientId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/orders/$(incoming().orderId)) &&
+        get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.clientId == request.auth.uid &&
+        get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.storeId == incoming().storeId &&
+        get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.status == 'entregue';
+
+      allow update: if false;
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    // =========================================================
+    // BANNERS (Admin Managed)
+    // =========================================================
+    match /banners/{bannerId} {
+      allow get: if isValidShortId(bannerId) && (existing().active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidShortId(bannerId) &&
+        isValidBannerDoc(incoming(), bannerId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidShortId(bannerId) &&
+        isValidBannerDoc(incoming(), bannerId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subtitle', 'ctaText', 'linkUrl', 'imageUrl', 'active', 'position', 'updatedAt'
+        ]);
+
+      allow delete: if isValidShortId(bannerId) && isAdmin();
+    }
+  }
+}

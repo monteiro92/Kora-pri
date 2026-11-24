@@ -639,7 +639,7 @@ export function ReviewPlaqueGenerator({
                 maxLength={24}
                 value={storeName}
                 onChange={(e) => setStoreName(e.target.value)}
-                placeholder="Ex.: Balsas Tech"
+                placeholder="Ex.: Nome da sua loja"
                 className="w-full h-[46px] mt-1 px-3 rounded-[12px] border border-[#D5D8DF] bg-white text-[14px] font-semibold text-[#16181D] outline-none focus:border-[var(--brand)]"
               />
             </label>

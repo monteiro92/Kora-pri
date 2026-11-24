@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
-  ArrowRight,
-  ChevronDown,
+  CreditCard,
+  Eye,
+  EyeOff,
+  Home,
   Loader2,
   Lock,
   Mail,
   MapPin,
   Phone,
-  Shield,
   Store as StoreIcon,
   User,
 } from 'lucide-react';
@@ -20,12 +21,14 @@ import {
   MasterAuthStatus,
   setupMasterAdminPassword,
 } from '../services/bannersApi';
+import { formatCpf, formatPhone, isValidCpfDigits } from '../utils/format';
 import { KoraLogo, MobileShell } from './BrandUI';
 
 export type AuthPortalHint = 'geral' | 'cliente' | 'loja' | 'mestre';
 
 interface AuthScreenProps {
   portalHint?: AuthPortalHint;
+  initialView?: 'login' | 'signup';
   activeOtherRoleLabel?: string | null;
   onBackToActiveRole?: () => void;
   onStartStoreRegistration: () => void;
@@ -36,6 +39,7 @@ interface AuthScreenProps {
 
 export function AuthScreen({
   portalHint = 'geral',
+  initialView = 'login',
   activeOtherRoleLabel = null,
   onBackToActiveRole,
   onStartStoreRegistration,
@@ -45,35 +49,38 @@ export function AuthScreen({
 }: AuthScreenProps) {
   const {
     state,
+    currentUser,
     selectedCity,
     login,
+    loginWithGoogle,
     completeMasterAdminLogin,
     registerClient,
     requestPasswordReset,
     enterGuestMode,
   } = useKora();
 
-  const [view, setView] = useState<'login' | 'signup' | 'reset'>('login');
+  const [view, setView] = useState<'login' | 'signup' | 'reset'>(initialView);
 
   // Campos
   const [name, setName] = useState('');
+  const [cpf, setCpf] = useState('');
+  const [neighborhood, setNeighborhood] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState(
-    portalHint === 'mestre'
-      ? 'kaciomt@gmail.com'
-      : portalHint === 'loja'
-      ? 'lojista@zunet.com.br'
-      : ''
+    portalHint === 'mestre' ? 'kaciomt@gmail.com' : ''
   );
-  const [password, setPassword] = useState(
-    portalHint === 'loja' ? '12345678' : ''
-  );
+  const [password, setPassword] = useState('');
   const [confirmMasterPassword, setConfirmMasterPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
+  const [showConfirmMasterPassword, setShowConfirmMasterPassword] = useState(false);
   const [masterAuthStatus, setMasterAuthStatus] = useState<MasterAuthStatus | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Erros por campo + erro geral
   const [nameError, setNameError] = useState<string | null>(null);
+  const [cpfError, setCpfError] = useState<string | null>(null);
+  const [neighborhoodError, setNeighborhoodError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
@@ -84,11 +91,6 @@ export function AuthScreen({
   const [resetError, setResetError] = useState<string | null>(null);
   const [resetSuccess, setResetSuccess] = useState<string | null>(null);
 
-  // Exemplos recolhíveis
-  const [showDemoAccounts, setShowDemoAccounts] = useState(
-    portalHint === 'mestre' || portalHint === 'loja'
-  );
-
   const isMestrePortal = portalHint === 'mestre';
   const isLojaPortal = portalHint === 'loja';
   const isClientEntry = !isMestrePortal && !isLojaPortal;
@@ -96,7 +98,6 @@ export function AuthScreen({
   const authorizedMasterEmails = masterAuthStatus?.authorizedEmails?.length
     ? masterAuthStatus.authorizedEmails.map((e) => e.toLowerCase())
     : ['kaciomt@gmail.com', 'admin@zunet.com.br'];
-  const primaryMasterEmail = authorizedMasterEmails[0] ?? 'kaciomt@gmail.com';
   const normalizedEmailInput = email.trim().toLowerCase();
   const isAuthorizedMasterInput = authorizedMasterEmails.includes(normalizedEmailInput);
   const isEnteringMasterAccount = isMestrePortal || isAuthorizedMasterInput;
@@ -121,6 +122,8 @@ export function AuthScreen({
 
   const clearErrors = () => {
     setNameError(null);
+    setCpfError(null);
+    setNeighborhoodError(null);
     setPhoneError(null);
     setEmailError(null);
     setPasswordError(null);
@@ -205,7 +208,7 @@ export function AuthScreen({
           );
         } else {
           setFormError(
-            err instanceof Error ? err.message : 'Credenciais MASTER ADMIN inválidas.'
+            err instanceof Error ? err.message : 'Senha incorreta.'
           );
         }
       } finally {
@@ -253,11 +256,23 @@ export function AuthScreen({
 
     let hasError = false;
     const trimmedName = name.trim();
+    const formattedCpf = formatCpf(cpf);
+    const trimmedNeighborhood = neighborhood.trim();
     const trimmedEmail = email.trim();
-    const trimmedPhone = phone.trim();
+    const formattedPhone = formatPhone(phone);
 
     if (!trimmedName) {
       setNameError('Informe seu nome completo.');
+      hasError = true;
+    }
+
+    if (!isValidCpfDigits(formattedCpf)) {
+      setCpfError('Informe um CPF válido com 11 dígitos.');
+      hasError = true;
+    }
+
+    if (!trimmedNeighborhood) {
+      setNeighborhoodError('Informe o seu bairro.');
       hasError = true;
     }
 
@@ -269,7 +284,7 @@ export function AuthScreen({
       hasError = true;
     }
 
-    if (!trimmedPhone || trimmedPhone.replace(/\D/g, '').length < 10) {
+    if (!formattedPhone || formattedPhone.replace(/\D/g, '').length < 10) {
       setPhoneError('Informe um celular válido com DDD.');
       hasError = true;
     }
@@ -286,8 +301,10 @@ export function AuthScreen({
 
     const res = registerClient({
       name: trimmedName,
+      cpf: formattedCpf,
+      neighborhood: trimmedNeighborhood,
       email: trimmedEmail,
-      phone: trimmedPhone,
+      phone: formattedPhone,
       password,
     });
 
@@ -321,19 +338,6 @@ export function AuthScreen({
     );
   };
 
-  const quickLogin = (demoEmail: string, targetPath: string) => {
-    clearErrors();
-    setEmail(demoEmail);
-    setPassword('12345678');
-    const res = login(demoEmail, '12345678');
-    if (!res.ok) {
-      setFormError(res.error ?? 'Não foi possível entrar nesta conta.');
-      return;
-    }
-    if (onNavigatePortal) {
-      onNavigatePortal(targetPath);
-    }
-  };
 
   const handleGuestClick = () => {
     enterGuestMode();
@@ -341,6 +345,35 @@ export function AuthScreen({
       onContinueAsGuest();
     } else if (onNavigatePortal) {
       onNavigatePortal('/');
+    }
+  };
+
+  const handleGoHome = () => {
+    if (currentUser?.role === 'cliente') {
+      if (onContinueAsGuest) {
+        onContinueAsGuest();
+      } else if (onNavigatePortal) {
+        onNavigatePortal('/');
+      }
+      return;
+    }
+    handleGuestClick();
+  };
+
+  const handleGoogleLogin = async () => {
+    clearErrors();
+    setSubmitting(true);
+    try {
+      const res = await loginWithGoogle();
+      if (!res.ok) {
+        if (res.error) setFormError(res.error);
+        return;
+      }
+      if (onNavigatePortal) {
+        onNavigatePortal('/');
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -352,28 +385,39 @@ export function AuthScreen({
     <MobileShell>
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FAFAFB]">
         <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-5 pb-8">
-          {/* Topo com logo pequeno e cidade escolhida */}
-          <div className="flex items-center justify-between min-h-[44px]">
+          {/* Topo com logo pequeno, cidade escolhida e botão Início */}
+          <div className="flex items-center justify-between gap-2 min-h-[44px]">
             <KoraLogo
               size="sm"
               suffix={
                 isMestrePortal ? 'mestre' : isLojaPortal ? 'loja' : undefined
               }
             />
-            {isClientEntry && onChangeCity ? (
+            <div className="flex items-center gap-1.5 shrink-0">
+              {isClientEntry && onChangeCity ? (
+                <button
+                  type="button"
+                  onClick={onChangeCity}
+                  className="h-[40px] px-3 rounded-full border border-[#E3E4E8] bg-white hover:bg-[#F8F8F9] flex items-center gap-1.5 text-[12.5px] font-semibold text-[#16181D] transition-colors"
+                >
+                  <MapPin size={14} className="text-[var(--brand)] shrink-0" />
+                  <span>{cityLabel}</span>
+                </button>
+              ) : (
+                <span className="text-[12px] font-semibold text-[#5F6368] px-1">
+                  {cityLabel}
+                </span>
+              )}
               <button
                 type="button"
-                onClick={onChangeCity}
-                className="h-[44px] px-3 rounded-[22px] border border-[#E3E4E8] bg-white flex items-center gap-1.5 text-[13px] font-semibold text-[#16181D]"
+                onClick={handleGoHome}
+                aria-label="Ir para o início do app"
+                className="h-[40px] px-3 rounded-full border border-[#E3E4E8] bg-white hover:bg-[#F8F8F9] flex items-center gap-1.5 text-[12.5px] font-semibold text-[#16181D] transition-colors shrink-0"
               >
-                <MapPin size={14} className="text-[var(--brand)] shrink-0" />
-                <span>{cityLabel}</span>
+                <Home size={14} className="text-[var(--brand)] shrink-0" />
+                <span>Início</span>
               </button>
-            ) : (
-              <span className="text-[12px] font-semibold text-[#5F6368]">
-                {cityLabel}
-              </span>
-            )}
+            </div>
           </div>
 
           {activeOtherRoleLabel && onBackToActiveRole && (
@@ -481,7 +525,7 @@ export function AuthScreen({
                 Criar conta gratuita
               </h1>
               <p className="text-[14px] text-[#4B5563] mt-1 leading-relaxed">
-                100% gratuito para clientes, sem mensalidade ou taxa de cadastro. Busque lojas, peça orçamentos e fale direto com assistências.
+                Cadastro automático para clientes em {cityLabel}, sem aprovação manual, mesmo com 0 lojas cadastradas.
               </p>
 
               <form onSubmit={handleSignupSubmit} className="mt-4 space-y-3" noValidate>
@@ -557,6 +601,83 @@ export function AuthScreen({
 
                 <div>
                   <label
+                    htmlFor="signup-cpf"
+                    className="block text-[13px] font-semibold text-[#16181D]"
+                  >
+                    CPF
+                  </label>
+                  <div className="relative mt-1.5">
+                    <CreditCard
+                      size={18}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5F6368]"
+                    />
+                    <input
+                      id="signup-cpf"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={14}
+                      value={cpf}
+                      onChange={(e) => {
+                        setCpf(formatCpf(e.target.value));
+                        setCpfError(null);
+                      }}
+                      placeholder="000.000.000-00"
+                      className={`w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
+                        cpfError
+                          ? 'border-[#C42A44]'
+                          : 'border-[#D5D8DF] focus:border-[var(--brand)]'
+                      }`}
+                    />
+                  </div>
+                  {cpfError && (
+                    <p className="mt-1 text-[12px] font-medium text-[#A8203A]">
+                      {cpfError}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="signup-neighborhood"
+                    className="block text-[13px] font-semibold text-[#16181D]"
+                  >
+                    Bairro
+                  </label>
+                  <div className="relative mt-1.5">
+                    <MapPin
+                      size={18}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5F6368]"
+                    />
+                    <input
+                      id="signup-neighborhood"
+                      type="text"
+                      required
+                      autoComplete="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      value={neighborhood}
+                      onChange={(e) => {
+                        setNeighborhood(e.target.value);
+                        setNeighborhoodError(null);
+                      }}
+                      placeholder="Digite o seu bairro"
+                      className={`w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
+                        neighborhoodError
+                          ? 'border-[#C42A44]'
+                          : 'border-[#D5D8DF] focus:border-[var(--brand)]'
+                      }`}
+                    />
+                  </div>
+                  {neighborhoodError && (
+                    <p className="mt-1 text-[12px] font-medium text-[#A8203A]">
+                      {neighborhoodError}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
                     htmlFor="signup-phone"
                     className="block text-[13px] font-semibold text-[#16181D]"
                   >
@@ -570,9 +691,11 @@ export function AuthScreen({
                     <input
                       id="signup-phone"
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={15}
                       value={phone}
                       onChange={(e) => {
-                        setPhone(e.target.value);
+                        setPhone(formatPhone(e.target.value));
                         setPhoneError(null);
                       }}
                       placeholder="(99) 99999-9999"
@@ -604,19 +727,28 @@ export function AuthScreen({
                     />
                     <input
                       id="signup-password"
-                      type="password"
+                      type={showSignupPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => {
                         setPassword(e.target.value);
                         setPasswordError(null);
                       }}
                       placeholder="Mínimo de 8 caracteres"
-                      className={`w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
+                      className={`w-full h-[48px] pl-10 pr-12 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
                         passwordError
                           ? 'border-[#C42A44]'
                           : 'border-[#D5D8DF] focus:border-[var(--brand)]'
                       }`}
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowSignupPassword((prev) => !prev)}
+                      aria-label={showSignupPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                      aria-pressed={showSignupPassword}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 w-[42px] h-[42px] rounded-lg flex items-center justify-center text-[#5F6368] hover:text-[#16181D] active:bg-[#F3F4F6] transition-colors"
+                    >
+                      {showSignupPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
                   </div>
                   {passwordError && (
                     <p className="mt-1 text-[12px] font-medium text-[#A8203A]">
@@ -704,7 +836,7 @@ export function AuthScreen({
                     />
                     <input
                       id="login-password"
-                      type="password"
+                      type={showLoginPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => {
                         setPassword(e.target.value);
@@ -712,12 +844,21 @@ export function AuthScreen({
                         setFormError(null);
                       }}
                       placeholder="Digite sua senha"
-                      className={`w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
+                      className={`w-full h-[48px] pl-10 pr-12 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
                         passwordError
                           ? 'border-[#C42A44]'
                           : 'border-[#D5D8DF] focus:border-[var(--brand)]'
                       }`}
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPassword((prev) => !prev)}
+                      aria-label={showLoginPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                      aria-pressed={showLoginPassword}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 w-[42px] h-[42px] rounded-lg flex items-center justify-center text-[#5F6368] hover:text-[#16181D] active:bg-[#F3F4F6] transition-colors"
+                    >
+                      {showLoginPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
                   </div>
                   {passwordError && (
                     <p className="mt-1 text-[12px] font-medium text-[#A8203A]">
@@ -745,7 +886,7 @@ export function AuthScreen({
                         />
                         <input
                           id="login-confirm-master-password"
-                          type="password"
+                          type={showConfirmMasterPassword ? 'text' : 'password'}
                           value={confirmMasterPassword}
                           onChange={(e) => {
                             setConfirmMasterPassword(e.target.value);
@@ -753,8 +894,17 @@ export function AuthScreen({
                             setFormError(null);
                           }}
                           placeholder="Repita a senha escolhida"
-                          className="w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border border-[#D5D8DF] focus:border-[var(--brand)] bg-white text-[15px] text-[#16181D] outline-none"
+                          className="w-full h-[48px] pl-10 pr-12 rounded-[12px] border border-[#D5D8DF] focus:border-[var(--brand)] bg-white text-[15px] text-[#16181D] outline-none"
                         />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmMasterPassword((prev) => !prev)}
+                          aria-label={showConfirmMasterPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                          aria-pressed={showConfirmMasterPassword}
+                          className="absolute right-1 top-1/2 -translate-y-1/2 w-[42px] h-[42px] rounded-lg flex items-center justify-center text-[#5F6368] hover:text-[#16181D] active:bg-[#F3F4F6] transition-colors"
+                        >
+                          {showConfirmMasterPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -810,6 +960,34 @@ export function AuthScreen({
                     <div className="flex-1 h-px bg-[#E3E4E8]" />
                   </div>
 
+                  {/* Login com Google (Firebase Auth) */}
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={handleGoogleLogin}
+                    className="w-full h-[50px] mb-2.5 rounded-[14px] border border-[#D5D8DF] bg-white hover:bg-[#F8F8F9] disabled:opacity-60 text-[#16181D] text-[15px] font-bold transition-colors flex items-center justify-center gap-2.5"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="#4285F4"
+                        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                      />
+                    </svg>
+                    <span>Continuar com Google</span>
+                  </button>
+
                   {/* Botão secundário Criar conta */}
                   <button
                     type="button"
@@ -832,116 +1010,6 @@ export function AuthScreen({
                   </button>
                 </>
               )}
-
-              {/* Contas de exemplo claramente marcadas */}
-              <div className="mt-4 shrink-0 bg-white border border-[#E3E4E8] rounded-[14px] overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setShowDemoAccounts((v) => !v)}
-                  className="w-full min-h-[46px] px-3.5 flex items-center justify-between text-left"
-                >
-                  <span className="text-[12px] font-bold text-[#5F6368]">
-                    Contas de exemplo (senha: 12345678)
-                  </span>
-                  <ChevronDown
-                    size={16}
-                    className={`text-[#5F6368] transition-transform ${
-                      showDemoAccounts ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-
-                {showDemoAccounts && (
-                  <div className="px-3 pb-3 space-y-2 border-t border-[#E4E4E7] pt-2.5">
-                    <button
-                      type="button"
-                      onClick={() => quickLogin('cliente@zunet.com.br', '/')}
-                      className={`w-full min-h-[46px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-colors ${
-                        isClientEntry
-                          ? 'border-[#09090B] bg-[#09090B] text-[#FFFFFF]'
-                          : 'border-[#E4E4E7] bg-[#F8F8F9] text-[#09090B]'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="text-[13px] font-bold truncate">
-                          Cliente · Mariana Costa (exemplo)
-                        </div>
-                        <div
-                          className={`text-[12px] truncate ${
-                            isClientEntry ? 'text-[#FFFFFF]/75' : 'text-[#52525B]'
-                          }`}
-                        >
-                          cliente@zunet.com.br
-                        </div>
-                      </div>
-                      <ArrowRight size={16} className="shrink-0" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => quickLogin('lojista@zunet.com.br', '/loja')}
-                      className={`w-full min-h-[46px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-colors ${
-                        isLojaPortal
-                          ? 'border-[#09090B] bg-[#09090B] text-[#FFFFFF]'
-                          : 'border-[#E4E4E7] bg-[#F8F8F9] text-[#09090B]'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="text-[13px] font-bold truncate">
-                          Lojista · ZUNET Centro (/loja)
-                        </div>
-                        <div
-                          className={`text-[12px] truncate ${
-                            isLojaPortal ? 'text-[#FFFFFF]/75' : 'text-[#52525B]'
-                          }`}
-                        >
-                          lojista@zunet.com.br
-                        </div>
-                      </div>
-                      <ArrowRight size={16} className="shrink-0" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        clearErrors();
-                        setEmail(primaryMasterEmail);
-                        setPassword('');
-                        setConfirmMasterPassword('');
-                        const input = document.getElementById('login-password');
-                        if (input instanceof HTMLInputElement) input.focus();
-                      }}
-                      className={`w-full min-h-[46px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-colors ${
-                        isMestrePortal
-                          ? 'border-[#09090B] bg-[#09090B] text-[#FFFFFF]'
-                          : 'border-[#E4E4E7] bg-[#F8F8F9] text-[#09090B]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Shield
-                          size={16}
-                          className={
-                            isMestrePortal ? 'text-[#FDF2F3]' : 'text-[#A62632]'
-                          }
-                        />
-                        <div className="min-w-0">
-                          <div className="text-[13px] font-bold truncate">
-                            Admin mestre (/mestre · /admin)
-                          </div>
-                          <div
-                            className={`text-[12px] truncate ${
-                              isMestrePortal ? 'text-[#FFFFFF]/75' : 'text-[#52525B]'
-                            }`}
-                          >
-                            {primaryMasterEmail} · senha do servidor
-                          </div>
-                        </div>
-                      </div>
-                      <ArrowRight size={16} className="shrink-0" />
-                    </button>
-                  </div>
-                )}
-              </div>
             </>
           )}
         </div>

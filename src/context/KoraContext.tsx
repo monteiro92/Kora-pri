@@ -36,6 +36,7 @@ import {
   StoreDocuments,
   StoreHours,
   StoreProduct,
+  StoreProductCategoryItem,
   StoreStatus,
   SupportTicket,
   UserAccount,
@@ -48,6 +49,29 @@ import {
   verifyMasterAdminSession,
 } from '../services/bannersApi';
 import { fetchPublicStoreRotation, syncAdminRotationStores } from '../services/rotationApi';
+import {
+  createStoreCategoryApi,
+  createStoreProductApi,
+  deleteStoreCategoryApi,
+  deleteStoreProductApi,
+  fetchStoreProductsApi,
+  patchStoreProductApi,
+  PatchStoreProductPayload,
+  updateStoreProductApi,
+  UpsertStoreProductPayload,
+} from '../services/storeProductsApi';
+import { onAuthStateChanged, signInWithPopup, signOut, User as FirebaseUser } from 'firebase/auth';
+import { auth, googleProvider } from '../firebase';
+import {
+  saveOrderToFirestore,
+  saveReviewToFirestore,
+  saveServiceToFirestore,
+  saveStoreToFirestore,
+  subscribeActiveStoresFromFirestore,
+  subscribeClientOrdersFromFirestore,
+  syncUserProfileToFirestore,
+  updateOrderStatusInFirestore,
+} from '../services/firestoreSync';
 import { formatNowTime, getInitials, NEXT_ORDER_STATUS } from '../utils/format';
 
 const STORAGE_KEY = 'zunet_app_state_v1';
@@ -72,10 +96,84 @@ interface KoraState {
   selectedNeighborhood: string;
 }
 
+const DEMO_USER_IDS = new Set([
+  'user-cliente-1',
+  'user-lojista-1',
+  'user-lojista-2',
+  'user-lojista-3',
+  'user-lojista-4',
+  'user-lojista-5',
+  'user-lojista-6',
+  'user-cliente-externo-1',
+  'user-cliente-externo-2',
+]);
+
+const DEMO_STORE_IDS = new Set([
+  'store-kora-centro',
+  'store-inforcell-balsas',
+  'store-tecnobalsas',
+  'store-balsas-tech',
+  'store-icell-balsas',
+  'store-smartfix-pro',
+]);
+
+const DEMO_SERVICE_IDS = new Set([
+  'srv-1',
+  'srv-2',
+  'srv-3',
+  'srv-4',
+  'srv-5',
+  'srv-6',
+  'srv-7',
+  'srv-8',
+  'srv-9',
+  'srv-10',
+  'srv-11',
+  'srv-12',
+  'srv-13',
+  'srv-14',
+  'srv-15',
+  'srv-16',
+  'srv-17',
+]);
+
+const DEMO_ORDER_IDS = new Set([
+  'ord-4040',
+  'ord-4039',
+  'ord-4038',
+  'ord-4037',
+  'ord-4035',
+  'ord-4032',
+  'ord-4021',
+  'ord-4018',
+  'ord-3984',
+  'ord-4025',
+  'ord-4026',
+]);
+
+const DEMO_REVIEW_IDS = new Set(['rev-1', 'rev-2']);
+
+const DEMO_NOTIFICATION_IDS = new Set([
+  'not-4039',
+  'not-4040',
+  'not-4037',
+  'not-4038',
+  'not-1',
+  'not-2',
+  'not-3',
+  'not-4',
+]);
+
+const DEMO_INVOICE_IDS = new Set(['inv-1', 'inv-2', 'inv-3']);
+
+const DEMO_TICKET_IDS = new Set(['tkt-1']);
+
+const DEMO_CART_IDS = new Set(['cart-seed-s23']);
+
 const DEFAULT_STATE: KoraState = {
   cities: INITIAL_CITIES,
   selectedCityId: 'city-balsas-ma',
-  guestMode: false,
+  guestMode: true,
   users: INITIAL_USERS,
   stores: INITIAL_STORES,
   services: INITIAL_SERVICES,
@@ -87,9 +185,9 @@ const DEFAULT_STATE: KoraState = {
   addons: INITIAL_ADDONS,
   banner: INITIAL_BANNER,
   tickets: INITIAL_TICKETS,
-  currentUserId: 'user-cliente-1',
+  currentUserId: null,
   cart: INITIAL_CART_ITEMS,
-  selectedNeighborhood: 'Centro',
+  selectedNeighborhood: '',
 };
 
 function loadState(): KoraState {
@@ -101,17 +199,28 @@ function loadState(): KoraState {
     const parsed = JSON.parse(raw) as Partial<KoraState> | null;
     if (!parsed || typeof parsed !== 'object') return DEFAULT_STATE;
 
-    const users =
-      Array.isArray(parsed.users) && parsed.users.length > 0
-        ? parsed.users
-        : DEFAULT_STATE.users;
+    // Preserva usuários reais e contas administrativas; remove apenas contas DEMO conhecidas
+    const rawUsers = Array.isArray(parsed.users) ? parsed.users : [];
+    const cleanedUsers = rawUsers.filter((u) => u && !DEMO_USER_IDS.has(u.id));
+    const hasAdminAccount = cleanedUsers.some((u) => u.role === 'admin');
+    const users = hasAdminAccount
+      ? cleanedUsers
+      : [...cleanedUsers, ...DEFAULT_STATE.users];
+
+    const LEGACY_SEED_CITY_IDS = new Set([
+      'city-imperatriz-ma',
+      'city-sao-luis-ma',
+      'city-carolina-ma',
+      'city-riachao-ma',
+      'city-caxias-ma',
+    ]);
 
     const rawCities =
       Array.isArray(parsed.cities) && parsed.cities.length > 0
-        ? parsed.cities
+        ? parsed.cities.filter((c) => c && !LEGACY_SEED_CITY_IDS.has(c.id))
         : DEFAULT_STATE.cities;
 
-    const cities = rawCities.map((c) => {
+    const normalizedCities = rawCities.map((c) => {
       const normName = c.name
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
@@ -120,8 +229,13 @@ function loadState(): KoraState {
       const isBalsas =
         c.id === 'city-balsas-ma' ||
         (normName === 'balsas' && c.uf.toUpperCase() === 'MA');
-      return isBalsas ? { ...c, available: true } : { ...c, available: false };
+      return isBalsas ? { ...c, available: true } : { ...c, available: Boolean(c.available) };
     });
+
+    const hasBalsas = normalizedCities.some((c) => c.id === 'city-balsas-ma');
+    const cities = hasBalsas
+      ? normalizedCities
+      : [...DEFAULT_STATE.cities, ...normalizedCities];
 
     const validCityId =
       typeof parsed.selectedCityId === 'string' &&
@@ -142,53 +256,20 @@ function loadState(): KoraState {
       return 'gratis';
     };
 
-    const seedStoreById = new Map(DEFAULT_STATE.stores.map((s) => [s.id, s]));
-    const rawStores = Array.isArray(parsed.stores)
-      ? parsed.stores
-      : DEFAULT_STATE.stores;
+    // Preserva lojas reais cadastradas; remove apenas lojas DEMO conhecidas
+    const rawStores = Array.isArray(parsed.stores) ? parsed.stores : [];
+    const stores: Store[] = rawStores
+      .filter((s) => s && !DEMO_STORE_IDS.has(s.id))
+      .map((store) => ({
+        ...store,
+        plan: normalizePlanId(store.plan),
+      }));
 
-    const migratedStores: Store[] = rawStores.map((store) => {
-      const seed = seedStoreById.get(store.id);
-      const nextPlan = normalizePlanId(store.plan);
-      if (seed) {
-        return {
-          ...store,
-          name: store.id === 'store-tecnobalsas' && store.name === 'TecnoBalsas Cell' ? seed.name : store.name,
-          initials: store.id === 'store-tecnobalsas' && store.initials === 'TB' ? seed.initials : store.initials,
-          plan: nextPlan,
-          verified:
-            store.id === 'store-balsas-tech' && !store.verified
-              ? seed.verified
-              : store.verified,
-          logoUrl: store.logoUrl ?? seed.logoUrl,
-          emblemColor: store.emblemColor ?? seed.emblemColor,
-          emblemIcon: store.emblemIcon ?? seed.emblemIcon,
-          highlightTag: store.highlightTag !== undefined ? store.highlightTag : seed.highlightTag,
-          minServiceLabel: store.minServiceLabel ?? seed.minServiceLabel,
-          rating:
-            store.id === 'store-balsas-tech' && store.rating === 4.7
-              ? seed.rating
-              : store.rating ?? seed.rating,
-          reviewCount: store.reviewCount || seed.reviewCount,
-        };
-      }
-      return { ...store, plan: nextPlan };
-    });
-
-    const inforcellSeed = seedStoreById.get('store-inforcell-balsas');
-    const stores =
-      inforcellSeed && !migratedStores.some((s) => s.id === inforcellSeed.id)
-        ? [migratedStores[0], inforcellSeed, ...migratedStores.slice(1)].filter(Boolean)
-        : migratedStores;
-
-    const rawServices = Array.isArray(parsed.services)
-      ? parsed.services
-      : DEFAULT_STATE.services;
-    const existingServiceIds = new Set(rawServices.map((s) => s.id));
-    const missingSeedServices = DEFAULT_STATE.services.filter(
-      (s) => !existingServiceIds.has(s.id) && (s.storeId === 'store-inforcell-balsas' || s.storeId === 'store-tecnobalsas')
+    // Preserva serviços reais; remove serviços DEMO ou vinculados a lojas DEMO
+    const rawServices = Array.isArray(parsed.services) ? parsed.services : [];
+    const services: ServiceItem[] = rawServices.filter(
+      (s) => s && !DEMO_SERVICE_IDS.has(s.id) && !DEMO_STORE_IDS.has(s.storeId)
     );
-    const services = [...rawServices, ...missingSeedServices];
 
     const hasNewPlans =
       Array.isArray(parsed.plans) &&
@@ -203,65 +284,87 @@ function loadState(): KoraState {
         ? parsed.addons
         : DEFAULT_STATE.addons;
 
-    const invoices = (Array.isArray(parsed.invoices)
-      ? parsed.invoices
-      : DEFAULT_STATE.invoices
-    ).map((inv) => ({
-      ...inv,
-      plan: normalizePlanId(inv.plan),
-    }));
+    const rawInvoices = Array.isArray(parsed.invoices) ? parsed.invoices : [];
+    const invoices = rawInvoices
+      .filter((inv) => inv && !DEMO_INVOICE_IDS.has(inv.id) && !DEMO_STORE_IDS.has(inv.storeId))
+      .map((inv) => ({
+        ...inv,
+        plan: normalizePlanId(inv.plan),
+      }));
 
     const rawNotifications = Array.isArray(parsed.notifications)
       ? parsed.notifications
-      : DEFAULT_STATE.notifications;
-
-    const hasUpgradedNotifications = rawNotifications.some(
-      (n) => n.id === 'not-4039'
+      : [];
+    const notifications: NotificationItem[] = rawNotifications.filter(
+      (n) =>
+        n &&
+        !DEMO_NOTIFICATION_IDS.has(n.id) &&
+        !DEMO_USER_IDS.has(n.userId) &&
+        !(n.orderId && DEMO_ORDER_IDS.has(n.orderId))
     );
-    const legacySeedIds = new Set(['not-1', 'not-2', 'not-3', 'not-4']);
-    const notifications: NotificationItem[] = hasUpgradedNotifications
-      ? rawNotifications
-      : [
-          ...rawNotifications.filter((n) => !legacySeedIds.has(n.id)),
-          ...DEFAULT_STATE.notifications,
-        ];
 
-    const rawOrders = Array.isArray(parsed.orders)
-      ? parsed.orders
-      : DEFAULT_STATE.orders;
-    const hasUpgradedOrders = rawOrders.some((o) => o.id === 'ord-4040');
-    const existingOrderIds = new Set(rawOrders.map((o) => o.id));
-    const orders: Order[] = hasUpgradedOrders
-      ? rawOrders
-      : [
-          ...DEFAULT_STATE.orders.filter((o) => !existingOrderIds.has(o.id)),
-          ...rawOrders,
-        ];
+    const rawOrders = Array.isArray(parsed.orders) ? parsed.orders : [];
+    const orders: Order[] = rawOrders.filter(
+      (o) =>
+        o &&
+        !DEMO_ORDER_IDS.has(o.id) &&
+        !DEMO_STORE_IDS.has(o.storeId) &&
+        !DEMO_USER_IDS.has(o.clientId)
+    );
 
-    const rawCart = Array.isArray(parsed.cart) ? parsed.cart : DEFAULT_STATE.cart;
-    const cart =
-      !hasUpgradedOrders && rawCart.length === 0 ? DEFAULT_STATE.cart : rawCart;
+    const rawReviews = Array.isArray(parsed.reviews) ? parsed.reviews : [];
+    const reviews: Review[] = rawReviews.filter(
+      (r) =>
+        r &&
+        !DEMO_REVIEW_IDS.has(r.id) &&
+        !DEMO_STORE_IDS.has(r.storeId) &&
+        !DEMO_USER_IDS.has(r.clientId)
+    );
+
+    const rawTickets = Array.isArray(parsed.tickets) ? parsed.tickets : [];
+    const tickets: SupportTicket[] = rawTickets.filter(
+      (t) => t && !DEMO_TICKET_IDS.has(t.id) && !DEMO_USER_IDS.has(t.userId)
+    );
+
+    const rawCart = Array.isArray(parsed.cart) ? parsed.cart : [];
+    const cart: CartItem[] = rawCart.filter(
+      (c) => c && !DEMO_CART_IDS.has(c.id) && !DEMO_STORE_IDS.has(c.storeId)
+    );
+
+    const parsedCurrentUserId =
+      typeof parsed.currentUserId === 'string' &&
+      !DEMO_USER_IDS.has(parsed.currentUserId) &&
+      users.some((u) => u.id === parsed.currentUserId)
+        ? parsed.currentUserId
+        : null;
+
+    const guestMode = parsedCurrentUserId ? false : true;
+
+    const isDemoPromoBanner =
+      parsed.banner?.title === 'Receba hoje, entrega grátis' &&
+      parsed.banner?.subtitle === 'Nas lojas participantes ou retire fácil';
 
     return {
       ...DEFAULT_STATE,
       ...parsed,
       cities,
       selectedCityId: validCityId,
-      guestMode: Boolean(parsed.guestMode),
+      currentUserId: parsedCurrentUserId,
+      guestMode,
       users,
       stores,
       services,
       orders,
-      reviews: Array.isArray(parsed.reviews) ? parsed.reviews : DEFAULT_STATE.reviews,
+      reviews,
       notifications,
       invoices,
       plans,
       addons,
       banner:
-        parsed.banner && typeof parsed.banner === 'object'
+        parsed.banner && typeof parsed.banner === 'object' && !isDemoPromoBanner
           ? { ...DEFAULT_STATE.banner, ...parsed.banner }
           : DEFAULT_STATE.banner,
-      tickets: Array.isArray(parsed.tickets) ? parsed.tickets : DEFAULT_STATE.tickets,
+      tickets,
       cart,
       selectedNeighborhood:
         typeof parsed.selectedNeighborhood === 'string' &&
@@ -285,8 +388,8 @@ export interface RegisterStoreInput {
   address: string;
   neighborhood: string;
   offerings: string[];
-  documents: StoreDocuments;
-  hours: StoreHours;
+  documents?: StoreDocuments;
+  hours?: StoreHours;
   plan: PlanId;
 }
 
@@ -309,11 +412,16 @@ interface KoraContextValue {
   exitGuestMode: () => void;
   requestPasswordReset: (email: string) => { ok: boolean; error?: string };
   login: (email: string, password: string) => { ok: boolean; error?: string };
+  loginWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
+  firebaseUser: FirebaseUser | null;
+  firebaseAuthReady: boolean;
   logout: () => void;
   registerClient: (input: {
     name: string;
     email: string;
     phone: string;
+    cpf?: string;
+    neighborhood?: string;
     password: string;
   }) => { ok: boolean; error?: string };
   registerStore: (input: RegisterStoreInput) => { ok: boolean; error?: string };
@@ -405,6 +513,37 @@ interface KoraContextValue {
   refreshPublicBanners: () => Promise<void>;
   storeRotation: PublicRotationPayload | null;
   refreshStoreRotation: (city?: string) => Promise<PublicRotationPayload | null>;
+  storeProducts: StoreProduct[];
+  storeCategories: StoreProductCategoryItem[];
+  storeProductsLoaded: boolean;
+  getProductsForStoreLive: (
+    storeId: string,
+    options?: { includeOutOfStock?: boolean }
+  ) => StoreProduct[];
+  refreshStoreProducts: () => Promise<void>;
+  createStoreProduct: (
+    payload: UpsertStoreProductPayload
+  ) => Promise<{ ok: boolean; product?: StoreProduct; error?: string }>;
+  updateStoreProduct: (
+    productId: string,
+    payload: UpsertStoreProductPayload
+  ) => Promise<{ ok: boolean; product?: StoreProduct; error?: string }>;
+  patchStoreProduct: (
+    productId: string,
+    payload: PatchStoreProductPayload
+  ) => Promise<{ ok: boolean; product?: StoreProduct; error?: string }>;
+  deleteStoreProduct: (
+    productId: string,
+    storeId: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  addStoreCategory: (
+    storeId: string,
+    name: string
+  ) => Promise<{ ok: boolean; category?: StoreProductCategoryItem; error?: string }>;
+  deleteStoreCategory: (
+    categoryId: string,
+    storeId: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   masterAdminToken: string | null;
   masterSessionChecked: boolean;
   setMasterAdminToken: (token: string | null) => void;
@@ -421,9 +560,291 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
   const [publicBanners, setPublicBanners] = useState<HomeBanner[]>([]);
   const [publicBannersLoaded, setPublicBannersLoaded] = useState(false);
   const [storeRotation, setStoreRotation] = useState<PublicRotationPayload | null>(null);
+  const [storeProducts, setStoreProducts] = useState<StoreProduct[]>([]);
+  const [storeCategories, setStoreCategories] = useState<StoreProductCategoryItem[]>([]);
+  const [storeProductsLoaded, setStoreProductsLoaded] = useState(false);
   // Bearer token mantido exclusivamente em memória JS/React (nunca em localStorage/sessionStorage)
   const [masterAdminToken, setMasterAdminToken] = useState<string | null>(null);
   const [masterSessionChecked, setMasterSessionChecked] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [firebaseAuthReady, setFirebaseAuthReady] = useState(false);
+
+  const upsertFirebaseUserIntoState = useCallback(
+    (
+      fbUser: FirebaseUser,
+      synced?: { displayName?: string; phone?: string; cityId?: string; role?: 'cliente' | 'lojista' | 'admin'; storeId?: string }
+    ) => {
+      const uid = fbUser.uid;
+      const email = (fbUser.email ?? `${uid}@google.local`).trim().toLowerCase();
+      const name = (synced?.displayName || fbUser.displayName || email.split('@')[0] || 'Cliente ZUNET').trim();
+      const phone = (synced?.phone ?? fbUser.phoneNumber ?? '').trim();
+      const chosenCityId = synced?.cityId || 'city-balsas-ma';
+
+      setState((prev) => {
+        const existingByUid = prev.users.find((u) => u.id === uid);
+        const existingByEmail = prev.users.find((u) => u.email.toLowerCase() === email);
+        const matched = existingByUid ?? existingByEmail;
+
+        if (matched) {
+          return {
+            ...prev,
+            currentUserId: matched.id,
+            guestMode: false,
+            selectedCityId: prev.selectedCityId ?? matched.cityId ?? chosenCityId,
+            users: prev.users.map((u) =>
+              u.id === matched.id
+                ? {
+                    ...u,
+                    name: name || u.name,
+                    phone: phone || u.phone,
+                    cityId: u.cityId ?? chosenCityId,
+                  }
+                : u
+            ),
+          };
+        }
+
+        const newUser: UserAccount = {
+          id: uid,
+          role: synced?.role ?? 'cliente',
+          name,
+          email,
+          phone,
+          password: '',
+          cityId: chosenCityId,
+          storeId: synced?.storeId,
+          favoriteStoreIds: [],
+          addresses: [],
+          paymentMethods: ['Pix (instantâneo)', 'Cartão na retirada/entrega'],
+          createdAt: new Date().toISOString(),
+        };
+
+        return {
+          ...prev,
+          users: [...prev.users, newUser],
+          currentUserId: newUser.id,
+          guestMode: false,
+          selectedCityId: chosenCityId,
+        };
+      });
+    },
+    []
+  );
+
+  // Firebase Auth listener + real-time profile sync
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (fbUser) => {
+      setFirebaseUser(fbUser);
+      setFirebaseAuthReady(true);
+      if (fbUser) {
+        void syncUserProfileToFirestore(fbUser)
+          .then((synced) => {
+            upsertFirebaseUserIntoState(fbUser, synced);
+          })
+          .catch(() => {
+            upsertFirebaseUserIntoState(fbUser);
+          });
+      }
+    });
+    return () => unsub();
+  }, [upsertFirebaseUserIntoState]);
+
+  // Firestore real-time listeners (ativos após inicialização de auth)
+  useEffect(() => {
+    if (!firebaseAuthReady) return;
+    const unsubStores = subscribeActiveStoresFromFirestore(
+      (remoteStores) => {
+        if (remoteStores.length === 0) return;
+        setState((prev) => {
+          const existingIds = new Set(prev.stores.map((s) => s.id));
+          const merged = prev.stores.map((localStore) => {
+            const remote = remoteStores.find((r) => r.id === localStore.id);
+            return remote ? { ...localStore, ...remote } : localStore;
+          });
+          for (const remote of remoteStores) {
+            if (!existingIds.has(remote.id)) {
+              merged.push(remote);
+            }
+          }
+          return { ...prev, stores: merged };
+        });
+      },
+      () => {
+        // Keep local state resilient if Firestore read is unavailable
+      }
+    );
+    return () => unsubStores();
+  }, [firebaseAuthReady]);
+
+  useEffect(() => {
+    if (!firebaseAuthReady || !firebaseUser) return;
+    const unsubOrders = subscribeClientOrdersFromFirestore(
+      firebaseUser.uid,
+      (remoteOrders) => {
+        if (remoteOrders.length === 0) return;
+        setState((prev) => {
+          const byId = new Map(prev.orders.map((o) => [o.id, o]));
+          for (const remote of remoteOrders) {
+            const existing = byId.get(remote.id);
+            byId.set(remote.id, existing ? { ...existing, ...remote } : remote);
+          }
+          return { ...prev, orders: Array.from(byId.values()) };
+        });
+      },
+      () => {
+        // Keep local state resilient if Firestore read fails
+      }
+    );
+    return () => unsubOrders();
+  }, [firebaseAuthReady, firebaseUser]);
+
+  const hydrateStoreProducts = useCallback((list: StoreProduct[]): StoreProduct[] => {
+    const seen = new Set<string>();
+    const deduped: StoreProduct[] = [];
+    for (const item of list) {
+      if (!item || !item.id || seen.has(item.id)) continue;
+      seen.add(item.id);
+      deduped.push({
+        ...item,
+        description: item.description || item.specs || '',
+        specs: item.specs || item.description || '',
+        stockQuantity:
+          typeof item.stockQuantity === 'number'
+            ? Math.max(0, item.stockQuantity)
+            : item.inStock
+            ? 1
+            : 0,
+        imageUrl: item.imageUrl || undefined,
+      });
+    }
+    return deduped;
+  }, []);
+
+  const refreshStoreProducts = useCallback(async () => {
+    try {
+      const data = await fetchStoreProductsApi(undefined, true);
+      if (Array.isArray(data.products)) {
+        setStoreProducts(hydrateStoreProducts(data.products));
+      }
+      if (Array.isArray(data.categories)) {
+        setStoreCategories(data.categories);
+      }
+    } catch {
+      // Keep last known products on transient network error
+    } finally {
+      setStoreProductsLoaded(true);
+    }
+  }, [hydrateStoreProducts]);
+
+  const getProductsForStoreLive = useCallback(
+    (storeId: string, options?: { includeOutOfStock?: boolean }): StoreProduct[] => {
+      const includeOutOfStock = Boolean(options?.includeOutOfStock);
+      return storeProducts.filter((p) => {
+        if (p.storeId !== storeId) return false;
+        if (includeOutOfStock) return true;
+        return p.inStock && (p.stockQuantity ?? 1) > 0;
+      });
+    },
+    [storeProducts]
+  );
+
+  const createStoreProduct = useCallback(
+    async (payload: UpsertStoreProductPayload) => {
+      try {
+        const res = await createStoreProductApi(payload);
+        setStoreProducts(hydrateStoreProducts(res.products));
+        setStoreCategories(res.categories);
+        return { ok: true, product: res.product };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Não foi possível cadastrar o produto.',
+        };
+      }
+    },
+    [hydrateStoreProducts]
+  );
+
+  const updateStoreProduct = useCallback(
+    async (productId: string, payload: UpsertStoreProductPayload) => {
+      try {
+        const res = await updateStoreProductApi(productId, payload);
+        setStoreProducts(hydrateStoreProducts(res.products));
+        setStoreCategories(res.categories);
+        return { ok: true, product: res.product };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Não foi possível atualizar o produto.',
+        };
+      }
+    },
+    [hydrateStoreProducts]
+  );
+
+  const patchStoreProduct = useCallback(
+    async (productId: string, payload: PatchStoreProductPayload) => {
+      try {
+        const res = await patchStoreProductApi(productId, payload);
+        setStoreProducts(hydrateStoreProducts(res.products));
+        setStoreCategories(res.categories);
+        return { ok: true, product: res.product };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Não foi possível atualizar o produto.',
+        };
+      }
+    },
+    [hydrateStoreProducts]
+  );
+
+  const deleteStoreProduct = useCallback(
+    async (productId: string, storeId: string) => {
+      try {
+        const res = await deleteStoreProductApi(productId, storeId);
+        setStoreProducts(hydrateStoreProducts(res.products));
+        setStoreCategories(res.categories);
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Não foi possível excluir o produto.',
+        };
+      }
+    },
+    [hydrateStoreProducts]
+  );
+
+  const addStoreCategory = useCallback(async (storeId: string, name: string) => {
+    try {
+      const res = await createStoreCategoryApi(storeId, name);
+      setStoreCategories(res.categories);
+      return { ok: true, category: res.category };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Não foi possível criar a categoria.',
+      };
+    }
+  }, []);
+
+  const deleteStoreCategory = useCallback(
+    async (categoryId: string, storeId: string) => {
+      try {
+        const res = await deleteStoreCategoryApi(categoryId, storeId);
+        setStoreProducts(hydrateStoreProducts(res.products));
+        setStoreCategories(res.categories);
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Não foi possível excluir a categoria.',
+        };
+      }
+    },
+    [hydrateStoreProducts]
+  );
 
   useEffect(() => {
     let active = true;
@@ -471,6 +892,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void refreshPublicBanners();
     void refreshStoreRotation();
+    void refreshStoreProducts();
 
     const unsubscribe = subscribeToBannerUpdates(
       (nextBanners) => {
@@ -485,6 +907,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         void refreshPublicBanners();
+        void refreshStoreProducts();
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
@@ -493,7 +916,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       unsubscribe();
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [refreshPublicBanners, refreshStoreRotation]);
+  }, [refreshPublicBanners, refreshStoreRotation, refreshStoreProducts]);
 
   useEffect(() => {
     if (!masterAdminToken) return;
@@ -613,29 +1036,67 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const loginWithGoogle = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      const fbUser = result.user;
+      try {
+        const synced = await syncUserProfileToFirestore(fbUser, {
+          cityId: state.selectedCityId ?? 'city-balsas-ma',
+        });
+        upsertFirebaseUserIntoState(fbUser, synced);
+      } catch {
+        upsertFirebaseUserIntoState(fbUser);
+      }
+      return { ok: true };
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return { ok: false, error: 'Login com Google cancelado.' };
+      }
+      if (code === 'auth/popup-blocked') {
+        return { ok: false, error: 'Pop-up bloqueado pelo navegador. Libere pop-ups para entrar com Google.' };
+      }
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Não foi possível entrar com o Google.',
+      };
+    }
+  }, [state.selectedCityId, upsertFirebaseUserIntoState]);
+
   const logout = () => {
     setMasterAdminToken(null);
     void logoutMasterAdmin();
+    void signOut(auth).catch(() => {
+      // ignore firebase signout error
+    });
     setState((prev) => ({ ...prev, currentUserId: null, guestMode: false }));
   };
 
+  // Cadastro automático de clientes em Balsas - MA, sem aprovação manual, mesmo com 0 lojas.
   const registerClient = (input: {
     name: string;
     email: string;
     phone: string;
+    cpf?: string;
+    neighborhood?: string;
     password: string;
   }) => {
     const normalized = input.email.trim().toLowerCase();
     if (state.users.some((u) => u.email.toLowerCase() === normalized)) {
       return { ok: false, error: 'Já existe uma conta com este e-mail.' };
     }
-    const chosenCityId = state.selectedCityId ?? 'city-balsas-ma';
+    const balsasCity = state.cities.find((c) => c.id === 'city-balsas-ma' && c.available);
+    const chosenCityId = balsasCity?.id ?? state.selectedCityId ?? 'city-balsas-ma';
+    const trimmedNeighborhood = input.neighborhood?.trim() ?? '';
     const newUser: UserAccount = {
       id: `user-${Date.now()}`,
       role: 'cliente',
       name: input.name.trim(),
       email: normalized,
       phone: input.phone.trim(),
+      cpf: input.cpf?.trim() || undefined,
+      neighborhood: trimmedNeighborhood || undefined,
       password: input.password,
       cityId: chosenCityId,
       favoriteStoreIds: [],
@@ -649,6 +1110,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       currentUserId: newUser.id,
       guestMode: false,
       selectedCityId: chosenCityId,
+      selectedNeighborhood: trimmedNeighborhood,
       cart: [],
     }));
     return { ok: true };
@@ -700,8 +1162,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       etaText: '35–50 min',
       rating: null,
       reviewCount: 0,
-      hours: input.hours,
-      documents: input.documents,
+      hours: input.hours ?? {
+        weekdaysStart: '08:00',
+        weekdaysEnd: '18:00',
+        saturdayStart: '08:00',
+        saturdayEnd: '12:00',
+      },
+      ...(input.documents ? { documents: input.documents } : {}),
       createdAt: nowIso,
     };
 
@@ -729,6 +1196,12 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       invoices: newInvoices,
       currentUserId: userId,
     }));
+
+    if (firebaseUser) {
+      void saveStoreToFirestore(newStore, firebaseUser.uid).catch(() => {
+        // Structured error already logged by handleFirestoreError
+      });
+    }
 
     return { ok: true };
   };
@@ -765,6 +1238,15 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
           : u
       ),
     }));
+    if (firebaseUser) {
+      void syncUserProfileToFirestore(firebaseUser, {
+        displayName: patch.name.trim(),
+        phone: patch.phone.trim(),
+        cityId: state.selectedCityId ?? 'city-balsas-ma',
+      }).catch(() => {
+        // Error already logged in structured JSON format by handleFirestoreError
+      });
+    }
   };
 
   const addClientAddress = (address: Omit<UserAddress, 'id'>) => {
@@ -966,6 +1448,17 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       cart: [],
     }));
 
+    if (firebaseUser) {
+      for (const ord of createdOrders) {
+        const targetStore = state.stores.find((s) => s.id === ord.storeId);
+        void saveOrderToFirestore(ord, firebaseUser.uid, targetStore?.ownerId ?? firebaseUser.uid).catch(
+          () => {
+            // Structured error already logged by handleFirestoreError
+          }
+        );
+      }
+    }
+
     return createdOrders;
   };
 
@@ -1042,6 +1535,14 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       orders: [newOrder, ...prev.orders],
       notifications: [newNotification, ...prev.notifications],
     }));
+
+    if (firebaseUser) {
+      void saveOrderToFirestore(newOrder, firebaseUser.uid, store.ownerId || firebaseUser.uid).catch(
+        () => {
+          // Structured error already logged by handleFirestoreError
+        }
+      );
+    }
 
     return newOrder;
   };
@@ -1163,6 +1664,12 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       notifications: [newNotif, ...prev.notifications],
     }));
 
+    if (firebaseUser) {
+      void updateOrderStatusInFirestore(orderId, nextStatus, order.internalNotes).catch(() => {
+        // Structured error already logged by handleFirestoreError
+      });
+    }
+
     return { ok: true };
   };
 
@@ -1263,6 +1770,12 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       comment: input.comment.trim(),
       createdAt: new Date().toISOString(),
     };
+
+    if (firebaseUser) {
+      void saveReviewToFirestore(newReview, firebaseUser.uid).catch(() => {
+        // Structured error already logged by handleFirestoreError
+      });
+    }
 
     setState((prev) => {
       const updatedReviews = [newReview, ...prev.reviews];
@@ -1371,6 +1884,11 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       active: true,
     };
     setState((prev) => ({ ...prev, services: [newSrv, ...prev.services] }));
+    if (firebaseUser) {
+      void saveServiceToFirestore(newSrv, firebaseUser.uid).catch(() => {
+        // Structured error already logged by handleFirestoreError
+      });
+    }
   };
 
   const updateService = (serviceId: string, patch: Partial<ServiceItem>) => {
@@ -1684,6 +2202,9 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         exitGuestMode,
         requestPasswordReset,
         login,
+        loginWithGoogle,
+        firebaseUser,
+        firebaseAuthReady,
         logout,
         registerClient,
         registerStore,
@@ -1731,6 +2252,17 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         refreshPublicBanners,
         storeRotation,
         refreshStoreRotation,
+        storeProducts,
+        storeCategories,
+        storeProductsLoaded,
+        getProductsForStoreLive,
+        refreshStoreProducts,
+        createStoreProduct,
+        updateStoreProduct,
+        patchStoreProduct,
+        deleteStoreProduct,
+        addStoreCategory,
+        deleteStoreCategory,
         masterAdminToken,
         masterSessionChecked,
         setMasterAdminToken,

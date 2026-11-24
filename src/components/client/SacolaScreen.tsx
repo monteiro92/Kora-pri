@@ -183,6 +183,7 @@ export function SacolaScreen({
   const {
     state,
     currentUser,
+    storeProducts,
     removeFromCart,
     restoreCartItem,
     checkoutCart,
@@ -264,7 +265,7 @@ export function SacolaScreen({
 
   const deliverySummaryText =
     deliveryMode === 'retirada'
-      ? `Retirar na loja (${primaryStore?.name ?? 'Balsas Tech'} — Centro, ${cityName} - MA)`
+      ? `Retirar na loja (${primaryStore?.name ?? 'Loja selecionada'} — ${primaryStore?.neighborhood ?? 'Centro'}, ${cityName} - MA)`
       : `Entrega em ${selectedDeliveryOption.label}, ${cityName} - MA (${selectedDeliveryOption.feeLabel})`;
 
   const whatsappMessage = useMemo(() => {
@@ -275,7 +276,7 @@ export function SacolaScreen({
     });
 
     const lines = [
-      `Olá, ${primaryStore?.name ?? 'Balsas Tech'}! Vim pela ZUNET e quero confirmar meu pedido:`,
+      `Olá, ${primaryStore?.name ?? 'Loja selecionada'}! Vim pela ZUNET e quero confirmar meu pedido:`,
       '',
       ...itemLines,
       '',
@@ -407,7 +408,7 @@ export function SacolaScreen({
     setWhatsappSheetOpen(true);
   };
 
-  const handleConfirmWhatsAppOrder = () => {
+  const handleConfirmWhatsAppOrder = (openedWhatsApp = true) => {
     playNotificationSound('success', soundMuted);
     if (currentUser && state.cart.length > 0) {
       checkoutCart({
@@ -426,10 +427,18 @@ export function SacolaScreen({
       setLastRemovedItem(null);
       setWhatsappSheetOpen(false);
       setBagSubTab('pedidos');
-      onShowToast('Pedido registrado! Abrindo WhatsApp da loja...');
-    } else {
+      onShowToast(
+        openedWhatsApp
+          ? 'Pedido registrado! Abrindo WhatsApp da loja...'
+          : 'Pedido registrado em Meus pedidos com sucesso.'
+      );
+    } else if (openedWhatsApp) {
       setWhatsappSheetOpen(false);
       onShowToast('Abrindo WhatsApp da loja para confirmar seu pedido...');
+    } else {
+      setWhatsappSheetOpen(false);
+      onShowToast('Entre na sua conta para registrar o pedido em Meus pedidos.');
+      onGoToAuth();
     }
   };
 
@@ -609,7 +618,7 @@ export function SacolaScreen({
                         {/* Selo da loja */}
                         <div className="flex items-center gap-1.5 flex-wrap text-[12.5px] mt-0.5">
                           <span className="font-bold text-[#111111]">
-                            {store?.name ?? 'Balsas Tech'}
+                            {store?.name ?? 'Loja selecionada'}
                           </span>
                           <span className="inline-flex items-center gap-0.5 font-semibold text-[#111111] tabular-nums">
                             <span>{ratingLabel}</span>
@@ -933,7 +942,7 @@ export function SacolaScreen({
                   <p className="text-[12px] text-[#6B7280] text-center mt-2 leading-snug">
                     Você será redirecionado para confirmar com a{' '}
                     <strong className="font-semibold text-[#111111]">
-                      {primaryStore?.name ?? 'Balsas Tech'}
+                      {primaryStore?.name ?? 'Loja selecionada'}
                     </strong>
                   </p>
                 </div>
@@ -1061,7 +1070,8 @@ export function SacolaScreen({
               <div className="space-y-3">
                 {filteredOrders.map((ord) => {
                   const meta = getOrderVisualMeta(ord.status, ord.deliveryMode);
-                  const thumb = getProductThumbnail(ord.serviceId, ord.serviceName);
+                  const liveProductImg = storeProducts.find((p) => p.id === ord.serviceId)?.imageUrl;
+                  const thumb = liveProductImg || getProductThumbnail(ord.serviceId, ord.serviceName);
                   const isRepair =
                     ord.serviceName.toLowerCase().includes('troca') ||
                     ord.serviceName.toLowerCase().includes('reparo');
@@ -1226,7 +1236,7 @@ export function SacolaScreen({
                     Confirmação rápida
                   </div>
                   <h2 className="text-[17px] font-extrabold text-[#111111] tracking-[-0.3px]">
-                    Enviar pedido para {primaryStore?.name ?? 'Balsas Tech'}
+                    Enviar pedido para {primaryStore?.name ?? 'Loja selecionada'}
                   </h2>
                 </div>
               </div>
@@ -1268,7 +1278,7 @@ export function SacolaScreen({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={handleConfirmWhatsAppOrder}
+                onClick={() => handleConfirmWhatsAppOrder(true)}
                 className="w-full h-[52px] rounded-xl bg-[#10B981] hover:bg-[#059669] active:scale-[0.985] text-[#FFFFFF] text-[15px] font-bold flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(16,185,129,0.26)] transition-all"
               >
                 <WhatsAppIcon size={19} />
@@ -1277,11 +1287,15 @@ export function SacolaScreen({
 
               <button
                 type="button"
-                onClick={handleConfirmWhatsAppOrder}
+                onClick={() => handleConfirmWhatsAppOrder(false)}
                 className="w-full h-[44px] rounded-xl bg-[#FFFFFF] hover:bg-[#F8F9FA] border border-[#E5E7EB] text-[#111111] text-[13.5px] font-bold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
               >
                 <Check size={15} strokeWidth={2.4} className="text-[#10B981]" />
-                <span>Registrar em Meus pedidos ({clientOrders.length + 1})</span>
+                <span>
+                  {isGuest
+                    ? 'Entrar para registrar em Meus pedidos'
+                    : `Registrar em Meus pedidos (${clientOrders.length + 1})`}
+                </span>
               </button>
             </div>
           </div>
@@ -1294,10 +1308,13 @@ export function SacolaScreen({
           trackingOrder.status,
           trackingOrder.deliveryMode
         );
-        const thumb = getProductThumbnail(
-          trackingOrder.serviceId,
-          trackingOrder.serviceName
-        );
+        const liveTrackingImg = storeProducts.find((p) => p.id === trackingOrder.serviceId)?.imageUrl;
+        const thumb =
+          liveTrackingImg ||
+          getProductThumbnail(
+            trackingOrder.serviceId,
+            trackingOrder.serviceName
+          );
         const waUrl = buildOrderWhatsAppUrl(trackingOrder);
         const isDelivered = trackingOrder.status === 'entregue';
         const isInProgress =

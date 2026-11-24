@@ -24,6 +24,7 @@ import { PlanAddon, PlanConfig, PlanId, Store, StoreStatus } from '../../types';
 import {
   formatBRL,
   formatBRLCents,
+  formatCpfOrCnpj,
   formatShortDate,
   getPlanLabel,
   getStoreStatusLabel,
@@ -369,7 +370,10 @@ export function MasterAdminApp({
               {currentUser?.name}
             </div>
             <div className="text-[11px] text-[#B8BCC6] truncate">
-              {state.cities.filter((c) => c.available).length} cidades ativas
+              {(() => {
+                const count = state.cities.filter((c) => c.available).length;
+                return `${count} ${count === 1 ? 'cidade ativa' : 'cidades ativas'}`;
+              })()}
             </div>
           </div>
           <button
@@ -890,14 +894,16 @@ export function MasterAdminApp({
                             <div className="font-bold truncate">{label}</div>
                             <div className="text-[12px] text-[#5F6368]">
                               {city.available
-                                ? 'Visível para escolha no app'
+                                ? 'Cidade ativa · Cadastro automático de clientes'
                                 : 'Exibida como Em breve'}
                             </div>
                           </div>
                         </div>
 
                         <div className="tabular-nums font-semibold">
-                          {storesInCity} {storesInCity === 1 ? 'loja' : 'lojas'}
+                          {storesInCity > 0
+                            ? `${storesInCity} ${storesInCity === 1 ? 'loja' : 'lojas'}`
+                            : 'Lojas disponíveis: Em breve'}
                         </div>
 
                         <div>
@@ -1668,8 +1674,12 @@ export function MasterAdminApp({
                 <span className="text-[13px] font-semibold">CNPJ ou CPF</span>
                 <input
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={18}
                   value={newDoc}
-                  onChange={(e) => setNewDoc(e.target.value)}
+                  onChange={(e) => setNewDoc(formatCpfOrCnpj(e.target.value))}
+                  placeholder="000.000.000-00 ou CNPJ"
                   className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
                 />
               </label>
