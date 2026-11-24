@@ -1909,9 +1909,21 @@ async function createServer() {
     });
   }
 
-  app.listen(PORT, HOST, () => {
-    console.log(`ZUNET server rodando em http://${HOST}:${PORT} (${IS_PROD ? 'prod' : 'dev'})`);
-  });
+  const rawPort = process.env.PORT;
+  const listenTarget =
+    rawPort && !/^\d+$/.test(String(rawPort).trim())
+      ? String(rawPort).trim()
+      : PORT;
+
+  if (typeof listenTarget === 'string') {
+    app.listen(listenTarget, () => {
+      console.log(`ZUNET server rodando em socket ${listenTarget} (${IS_PROD ? 'prod' : 'dev'})`);
+    });
+  } else {
+    app.listen(listenTarget, HOST, () => {
+      console.log(`ZUNET server rodando em http://${HOST}:${listenTarget} (${IS_PROD ? 'prod' : 'dev'})`);
+    });
+  }
 }
 
 void createServer();

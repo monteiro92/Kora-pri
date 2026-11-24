@@ -3,12 +3,12 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "main": "server.ts",
+  "main": "server.js",
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
     "preview": "vite preview",
-    "start": "NODE_ENV=production node server.ts",
+    "start": "NODE_ENV=production node server.js",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit"
   },
