@@ -137,7 +137,7 @@ export function SplashScreen({
 
     return () => {
       window.clearTimeout(finishTimer);
-      if (themeMeta && previousThemeColor !== null) {
+      if (themeMeta && previousThemeColor != null) {
         themeMeta.setAttribute('content', previousThemeColor);
       }
     };

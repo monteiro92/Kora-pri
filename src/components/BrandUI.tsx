@@ -254,7 +254,7 @@ export function MobileShell({
   bgClassName?: string;
 }) {
   return (
-    <div className={`w-full h-dvh ${bgClassName} flex justify-center overflow-hidden`}>
+    <div className={`w-full h-[var(--zunet-app-height,100dvh)] ${bgClassName} flex justify-center overflow-hidden`}>
       <div
         className={`w-full max-w-[480px] h-full ${bgClassName} relative flex flex-col overflow-hidden`}
       >

@@ -532,6 +532,66 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const syncIosStandaloneHeight = () => {
+      const isIOS =
+        /iP(hone|ad|od)/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isStandalone =
+        (window.navigator as Navigator & { standalone?: boolean }).standalone === true ||
+        window.matchMedia('(display-mode: standalone)').matches;
+
+      if (!isIOS || !isStandalone) {
+        document.documentElement.style.removeProperty('--zunet-app-height');
+        return;
+      }
+
+      const isLandscape = window.innerWidth > window.innerHeight;
+      const expectedWidth = isLandscape
+        ? Math.max(window.screen.width, window.screen.height)
+        : Math.min(window.screen.width, window.screen.height);
+      const physicalHeight = isLandscape
+        ? Math.min(window.screen.width, window.screen.height)
+        : Math.max(window.screen.width, window.screen.height);
+
+      // Corrige o bug do WebKit em PWA standalone (black-translucent + viewport-fit=cover)
+      // que encurta 100dvh/innerHeight em ~59-96px e deixa espaço branco abaixo da barra inferior.
+      if (Math.abs(window.innerWidth - expectedWidth) <= 4 && physicalHeight > 0) {
+        const diff = physicalHeight - window.innerHeight;
+        if (diff >= 0 && diff <= 160) {
+          document.documentElement.style.setProperty('--zunet-app-height', `${physicalHeight}px`);
+          return;
+        }
+      }
+      document.documentElement.style.removeProperty('--zunet-app-height');
+    };
+
+    let focusOutTimer: number | undefined;
+    const handleFocusOut = () => {
+      window.clearTimeout(focusOutTimer);
+      focusOutTimer = window.setTimeout(() => {
+        window.scrollTo(0, 0);
+        syncIosStandaloneHeight();
+      }, 60);
+    };
+
+    syncIosStandaloneHeight();
+    window.addEventListener('resize', syncIosStandaloneHeight);
+    window.addEventListener('orientationchange', syncIosStandaloneHeight);
+    window.addEventListener('pageshow', syncIosStandaloneHeight);
+    window.addEventListener('focusout', handleFocusOut);
+    window.visualViewport?.addEventListener('resize', syncIosStandaloneHeight);
+
+    return () => {
+      window.clearTimeout(focusOutTimer);
+      window.removeEventListener('resize', syncIosStandaloneHeight);
+      window.removeEventListener('orientationchange', syncIosStandaloneHeight);
+      window.removeEventListener('pageshow', syncIosStandaloneHeight);
+      window.removeEventListener('focusout', handleFocusOut);
+      window.visualViewport?.removeEventListener('resize', syncIosStandaloneHeight);
+    };
+  }, []);
+
   return (
     <KoraErrorBoundary>
       {mapsQuotaExceeded && (

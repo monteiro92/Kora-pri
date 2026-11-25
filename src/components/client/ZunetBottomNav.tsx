@@ -17,8 +17,7 @@ export function ZunetBottomNav({
   return (
     <nav
       aria-label="Navegação principal"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-gray-200 bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.05)]"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      className="relative shrink-0 z-40 w-full border-t border-gray-200 bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.05)] pb-[max(0px,calc(env(safe-area-inset-bottom,0px)-10px))]"
     >
       <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-end">
         {/* Aba 1: Início */}
