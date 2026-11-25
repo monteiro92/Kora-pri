@@ -70,6 +70,8 @@ class KoraErrorBoundary extends React.Component<
   }
 }
 
+const INITIAL_SPLASH_SESSION_KEY = 'zunet_initial_splash_seen_v1';
+
 function shouldShowInitialSplash(path: string): boolean {
   if (
     path.startsWith('/mestre') ||
@@ -84,7 +86,16 @@ function shouldShowInitialSplash(path: string): boolean {
   ) {
     return false;
   }
-  return true;
+
+  // A rota explícita permite rever a abertura mesmo após ela já ter sido exibida.
+  if (path === '/splash') return true;
+
+  try {
+    return window.sessionStorage.getItem(INITIAL_SPLASH_SESSION_KEY) !== '1';
+  } catch {
+    // Se o armazenamento estiver bloqueado, mantém a experiência de abertura.
+    return true;
+  }
 }
 
 function KoraRouter() {
@@ -101,14 +112,6 @@ function KoraRouter() {
     shouldShowInitialSplash(readRoutePath())
   );
   const [pickingCityFromApp, setPickingCityFromApp] = useState(false);
-
-  useEffect(() => {
-    if (!showSplash) return;
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    document.documentElement.style.background = '#1C0A0B';
-    document.body.style.background = '#1C0A0B';
-    if (themeMeta) themeMeta.setAttribute('content', '#7A1D1D');
-  }, [showSplash]);
 
   useEffect(() => {
     const syncRoute = () => {
@@ -137,6 +140,11 @@ function KoraRouter() {
   }, []);
 
   const handleSplashFinish = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(INITIAL_SPLASH_SESSION_KEY, '1');
+    } catch {
+      // A splash continua funcionando mesmo se o armazenamento estiver indisponível.
+    }
     setShowSplash(false);
 
     if (routePath === '/splash') {
