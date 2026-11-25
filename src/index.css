@@ -24,7 +24,7 @@
 
   html,
   body {
-    background-color: #B91C1C;
+    background: linear-gradient(to bottom, #B91C1C 0%, #B91C1C 50%, #FFFFFF 50%, #FFFFFF 100%);
     overflow-x: hidden;
     overscroll-behavior: none;
     width: 100%;

@@ -105,8 +105,8 @@ function KoraRouter() {
   useEffect(() => {
     if (!showSplash) return;
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    document.documentElement.style.backgroundColor = '#1C0A0B';
-    document.body.style.backgroundColor = '#1C0A0B';
+    document.documentElement.style.background = '#1C0A0B';
+    document.body.style.background = '#1C0A0B';
     if (themeMeta) themeMeta.setAttribute('content', '#7A1D1D');
   }, [showSplash]);
 

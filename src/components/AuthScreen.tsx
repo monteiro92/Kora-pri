@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  ChevronLeft,
   CreditCard,
   Eye,
   EyeOff,
-  Home,
   Loader2,
   Lock,
   Mail,
@@ -385,39 +385,23 @@ export function AuthScreen({
     <MobileShell bgClassName="bg-white">
       <div className="flex-1 min-h-dvh flex flex-col overflow-hidden bg-white pt-[env(safe-area-inset-top)]">
         <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-8">
-          {/* Topo com logo pequeno, cidade escolhida e botão Início */}
-          <div className="flex items-center justify-between gap-2 min-h-[44px]">
+          {/* Topo com botão voltar à esquerda e logo ZUNET centralizado */}
+          <div className="flex items-center justify-between h-[44px]">
+            <button
+              type="button"
+              onClick={handleGoHome}
+              aria-label="Voltar para o início"
+              className="w-[44px] h-[44px] -ml-2.5 flex items-center justify-center text-[#16181D]"
+            >
+              <ChevronLeft size={22} strokeWidth={2} />
+            </button>
             <KoraLogo
-              size="sm"
+              size="md"
               suffix={
                 isMestrePortal ? 'mestre' : isLojaPortal ? 'loja' : undefined
               }
             />
-            <div className="flex items-center gap-1.5 shrink-0">
-              {isClientEntry && onChangeCity ? (
-                <button
-                  type="button"
-                  onClick={onChangeCity}
-                  className="h-[40px] px-3 rounded-full border border-[#E3E4E8] bg-white hover:bg-[#F8F8F9] flex items-center gap-1.5 text-[12.5px] font-semibold text-[#16181D] transition-colors"
-                >
-                  <MapPin size={14} className="text-[var(--brand)] shrink-0" />
-                  <span>{cityLabel}</span>
-                </button>
-              ) : (
-                <span className="text-[12px] font-semibold text-[#5F6368] px-1">
-                  {cityLabel}
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={handleGoHome}
-                aria-label="Ir para o início do app"
-                className="h-[40px] px-3 rounded-full border border-[#E3E4E8] bg-white hover:bg-[#F8F8F9] flex items-center gap-1.5 text-[12.5px] font-semibold text-[#16181D] transition-colors shrink-0"
-              >
-                <Home size={14} className="text-[var(--brand)] shrink-0" />
-                <span>Início</span>
-              </button>
-            </div>
+            <div className="w-[34px]" />
           </div>
 
           {activeOtherRoleLabel && onBackToActiveRole && (
@@ -775,14 +759,14 @@ export function AuthScreen({
                   ? 'Acesso Admin mestre'
                   : isLojaPortal
                   ? 'Acesso Painel da loja'
-                  : 'Entre ou crie sua conta'}
+                  : 'Entre ou crie sua conta gratuitamente.'}
               </h1>
               <p className="text-[14px] text-[#4B5563] mt-1 leading-relaxed">
                 {isMestrePortal
                   ? 'Entre com e-mail e senha de administrador mestre para gerenciar lojas, aprovações e cobranças.'
                   : isLojaPortal
                   ? 'Entre com e-mail e senha da sua loja para gerenciar pedidos e catálogo.'
-                  : 'Acesso 100% gratuito para clientes, sem mensalidade ou taxas. Busque lojas, peça orçamentos e acompanhe reparos.'}
+                  : 'Clientes não pagam mensalidade nem taxas. Encontre lojas, solicite orçamentos e acompanhe seus reparos em um só lugar.'}
               </p>
 
               <form onSubmit={handleLoginSubmit} className="mt-5 space-y-3" noValidate>

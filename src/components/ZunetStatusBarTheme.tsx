@@ -9,9 +9,16 @@ export function ZunetStatusBarTheme({ isCrimsonHeader }: StatusBarThemeProps) {
     const color = isCrimsonHeader ? '#B91C1C' : '#FFFFFF';
     const barStyle = isCrimsonHeader ? 'black-translucent' : 'default';
 
-    // Atualiza o fundo do html e body para eliminar qualquer faixa indesejada
-    document.documentElement.style.backgroundColor = color;
-    document.body.style.backgroundColor = color;
+    if (isCrimsonHeader) {
+      // Metade superior vermelha (barra de status) + metade inferior branca (safe-area do fundo)
+      document.documentElement.style.background =
+        'linear-gradient(to bottom, #B91C1C 0%, #B91C1C 50%, #FFFFFF 50%, #FFFFFF 100%)';
+      document.body.style.background =
+        'linear-gradient(to bottom, #B91C1C 0%, #B91C1C 50%, #FFFFFF 50%, #FFFFFF 100%)';
+    } else {
+      document.documentElement.style.background = '#FFFFFF';
+      document.body.style.background = '#FFFFFF';
+    }
 
     // Atualiza a meta theme-color
     let themeMeta = document.querySelector('meta[name="theme-color"]');
