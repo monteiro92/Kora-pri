@@ -137,6 +137,9 @@ function KoraRouter() {
       window.location.hash = normalized;
     }
     setRoutePath(normalized);
+    if (normalized === '/splash') {
+      setShowSplash(true);
+    }
   }, []);
 
   const handleSplashFinish = useCallback(() => {
