@@ -8,6 +8,7 @@ import { PlansPage } from './components/PlansPage';
 import { StoreAdminApp } from './components/store/StoreAdminApp';
 import { StoreRegistration } from './components/StoreRegistration';
 import { OfflineIndicator } from './components/PWAInstallButton';
+import { ZunetStatusBarTheme } from './components/ZunetStatusBarTheme';
 import { KoraProvider, useKora } from './context/KoraContext';
 
 function normalizePath(raw: string): string {
@@ -102,16 +103,11 @@ function KoraRouter() {
   const [pickingCityFromApp, setPickingCityFromApp] = useState(false);
 
   useEffect(() => {
+    if (!showSplash) return;
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (showSplash) {
-      document.documentElement.style.backgroundColor = '#1C0A0B';
-      document.body.style.backgroundColor = '#1C0A0B';
-      if (themeMeta) themeMeta.setAttribute('content', '#7A1D1D');
-    } else {
-      document.documentElement.style.backgroundColor = '#B91C1C';
-      document.body.style.backgroundColor = '#B91C1C';
-      if (themeMeta) themeMeta.setAttribute('content', '#B91C1C');
-    }
+    document.documentElement.style.backgroundColor = '#1C0A0B';
+    document.body.style.backgroundColor = '#1C0A0B';
+    if (themeMeta) themeMeta.setAttribute('content', '#7A1D1D');
   }, [showSplash]);
 
   useEffect(() => {
@@ -174,8 +170,9 @@ function KoraRouter() {
     navigate('/login');
   };
 
-  const renderWithSplashOverlay = (screen: React.ReactNode) => (
+  const renderWithSplashOverlay = (screen: React.ReactNode, manageWhiteStatusBar = true) => (
     <>
+      {manageWhiteStatusBar && !showSplash && <ZunetStatusBarTheme isCrimsonHeader={false} />}
       {screen}
       {showSplash && (
         <SplashScreen
@@ -207,11 +204,14 @@ function KoraRouter() {
         ? '/loja'
         : '/';
     return (
-      <PlansPage
-        onBack={() => navigate(backPath)}
-        onStartStoreRegistration={() => navigate('/cadastro')}
-        currentStoreId={currentUser?.storeId}
-      />
+      <>
+        <ZunetStatusBarTheme isCrimsonHeader={false} />
+        <PlansPage
+          onBack={() => navigate(backPath)}
+          onStartStoreRegistration={() => navigate('/cadastro')}
+          currentStoreId={currentUser?.storeId}
+        />
+      </>
     );
   }
 
@@ -221,10 +221,13 @@ function KoraRouter() {
 
   if (isRegistration) {
     return (
-      <StoreRegistration
-        onBack={() => navigate(currentUser ? '/' : '/login')}
-        onComplete={() => navigate('/loja')}
-      />
+      <>
+        <ZunetStatusBarTheme isCrimsonHeader={false} />
+        <StoreRegistration
+          onBack={() => navigate(currentUser ? '/' : '/login')}
+          onComplete={() => navigate('/loja')}
+        />
+      </>
     );
   }
 
@@ -298,10 +301,13 @@ function KoraRouter() {
   if (wantsMestre) {
     if (currentUser?.role === 'admin' && masterAdminToken) {
       return (
-        <MasterAdminApp
-          onLogout={handleLogout}
-          onOpenPlans={() => navigate('/planos')}
-        />
+        <>
+          <ZunetStatusBarTheme isCrimsonHeader={false} />
+          <MasterAdminApp
+            onLogout={handleLogout}
+            onOpenPlans={() => navigate('/planos')}
+          />
+        </>
       );
     }
     if (currentUser?.role === 'admin' && !masterSessionChecked) {
@@ -312,20 +318,23 @@ function KoraRouter() {
       );
     }
     return (
-      <AuthScreen
-        key="portal-mestre"
-        portalHint="mestre"
-        activeOtherRoleLabel={
-          currentUser?.role === 'admin' ? null : activeRoleLabel
-        }
-        onBackToActiveRole={
-          currentUser && currentUser.role !== 'admin'
-            ? () => navigate(activeRolePath)
-            : undefined
-        }
-        onStartStoreRegistration={() => navigate('/cadastro')}
-        onNavigatePortal={navigate}
-      />
+      <>
+        <ZunetStatusBarTheme isCrimsonHeader={false} />
+        <AuthScreen
+          key="portal-mestre"
+          portalHint="mestre"
+          activeOtherRoleLabel={
+            currentUser?.role === 'admin' ? null : activeRoleLabel
+          }
+          onBackToActiveRole={
+            currentUser && currentUser.role !== 'admin'
+              ? () => navigate(activeRolePath)
+              : undefined
+          }
+          onStartStoreRegistration={() => navigate('/cadastro')}
+          onNavigatePortal={navigate}
+        />
+      </>
     );
   }
 
@@ -333,23 +342,29 @@ function KoraRouter() {
   if (wantsLoja) {
     if (currentUser?.role === 'lojista') {
       return (
-        <StoreAdminApp
-          onLogout={handleLogout}
-          onOpenPlans={() => navigate('/planos')}
-        />
+        <>
+          <ZunetStatusBarTheme isCrimsonHeader={false} />
+          <StoreAdminApp
+            onLogout={handleLogout}
+            onOpenPlans={() => navigate('/planos')}
+          />
+        </>
       );
     }
     return (
-      <AuthScreen
-        key="portal-loja"
-        portalHint="loja"
-        activeOtherRoleLabel={activeRoleLabel}
-        onBackToActiveRole={
-          currentUser ? () => navigate(activeRolePath) : undefined
-        }
-        onStartStoreRegistration={() => navigate('/cadastro')}
-        onNavigatePortal={navigate}
-      />
+      <>
+        <ZunetStatusBarTheme isCrimsonHeader={false} />
+        <AuthScreen
+          key="portal-loja"
+          portalHint="loja"
+          activeOtherRoleLabel={activeRoleLabel}
+          onBackToActiveRole={
+            currentUser ? () => navigate(activeRolePath) : undefined
+          }
+          onStartStoreRegistration={() => navigate('/cadastro')}
+          onNavigatePortal={navigate}
+        />
+      </>
     );
   }
 
@@ -383,7 +398,9 @@ function KoraRouter() {
           onLogout={handleLogout}
           onOpenCitySelect={() => setPickingCityFromApp(true)}
           onRequireAuth={() => navigate('/login')}
-        />
+          suppressStatusBarTheme={showSplash}
+        />,
+        false
       );
     }
 
@@ -419,10 +436,13 @@ function KoraRouter() {
   if (currentUser?.role === 'admin') {
     if (masterAdminToken) {
       return (
-        <MasterAdminApp
-          onLogout={handleLogout}
-          onOpenPlans={() => navigate('/planos')}
-        />
+        <>
+          <ZunetStatusBarTheme isCrimsonHeader={false} />
+          <MasterAdminApp
+            onLogout={handleLogout}
+            onOpenPlans={() => navigate('/planos')}
+          />
+        </>
       );
     }
     if (!masterSessionChecked) {
@@ -433,20 +453,26 @@ function KoraRouter() {
       );
     }
     return (
-      <AuthScreen
-        key="portal-mestre-fallback"
-        portalHint="mestre"
-        onStartStoreRegistration={() => navigate('/cadastro')}
-        onNavigatePortal={navigate}
-      />
+      <>
+        <ZunetStatusBarTheme isCrimsonHeader={false} />
+        <AuthScreen
+          key="portal-mestre-fallback"
+          portalHint="mestre"
+          onStartStoreRegistration={() => navigate('/cadastro')}
+          onNavigatePortal={navigate}
+        />
+      </>
     );
   }
   if (currentUser?.role === 'lojista') {
     return (
-      <StoreAdminApp
-        onLogout={handleLogout}
-        onOpenPlans={() => navigate('/planos')}
-      />
+      <>
+        <ZunetStatusBarTheme isCrimsonHeader={false} />
+        <StoreAdminApp
+          onLogout={handleLogout}
+          onOpenPlans={() => navigate('/planos')}
+        />
+      </>
     );
   }
   if (currentUser?.role === 'cliente' || state.guestMode) {
@@ -457,7 +483,9 @@ function KoraRouter() {
         onLogout={handleLogout}
         onOpenCitySelect={() => setPickingCityFromApp(true)}
         onRequireAuth={() => navigate('/login')}
-      />
+        suppressStatusBarTheme={showSplash}
+      />,
+      false
     );
   }
 

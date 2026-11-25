@@ -57,6 +57,7 @@ import { SacolaScreen } from './SacolaScreen';
 import { ZunetBottomNav } from './ZunetBottomNav';
 import { PhraseAction, ZunetLocationTicker } from '../ZunetLocationTicker';
 import { PWAInstallButton } from '../PWAInstallButton';
+import { ZunetStatusBarTheme } from '../ZunetStatusBarTheme';
 
 type ClientTab = 'inicio' | 'busca' | 'sacola' | 'perfil';
 type HomeFilter = 'todos' | 'proximos' | 'avaliados' | 'menor_preco' | 'entrega_gratis';
@@ -76,12 +77,14 @@ export function ClientApp({
   onOpenCitySelect,
   onRequireAuth,
   onStartClientSignup,
+  suppressStatusBarTheme = false,
 }: {
   onStartStoreRegistration: () => void;
   onLogout?: () => void;
   onOpenCitySelect?: () => void;
   onRequireAuth?: () => void;
   onStartClientSignup?: () => void;
+  suppressStatusBarTheme?: boolean;
 }) {
   const {
     state,
@@ -476,6 +479,18 @@ export function ClientApp({
         }
       }
 
+      // Garante que lojas ativas locais/demo ainda não sincronizadas no rodízio também apareçam
+      for (const st of filteredStores) {
+        if (premiumSeen.has(st.id) || freeSeen.has(st.id)) continue;
+        if (st.plan !== 'gratis') {
+          premiumSeen.add(st.id);
+          premiumList.push(st);
+        } else {
+          freeSeen.add(st.id);
+          freeList.push(st);
+        }
+      }
+
       return {
         premiumStores: sortWithinTier(premiumList),
         freeStores: sortWithinTier(freeList),
@@ -771,6 +786,7 @@ export function ClientApp({
   if (notificationsOpen) {
     return (
       <MobileShell bgClassName="bg-[#F8F9FA]">
+        {!suppressStatusBarTheme && <ZunetStatusBarTheme isCrimsonHeader={false} />}
         <NotificationsScreen
           onBack={() => setNotificationsOpen(false)}
           onOpenOrder={(orderId) => {
@@ -799,6 +815,7 @@ export function ClientApp({
   if (reviewOrder) {
     return (
       <MobileShell>
+        {!suppressStatusBarTheme && <ZunetStatusBarTheme isCrimsonHeader={false} />}
         <ReviewOrderScreen
           order={reviewOrder}
           onBack={() => setReviewOrderId(null)}
@@ -815,6 +832,7 @@ export function ClientApp({
   if (trackOrder) {
     return (
       <MobileShell>
+        {!suppressStatusBarTheme && <ZunetStatusBarTheme isCrimsonHeader={false} />}
         <TrackOrderScreen
           order={trackOrder}
           onBack={() => setTrackOrderId(null)}
@@ -830,6 +848,7 @@ export function ClientApp({
   if (openStore) {
     return (
       <MobileShell>
+        {!suppressStatusBarTheme && <ZunetStatusBarTheme isCrimsonHeader={false} />}
         <StoreDetailScreen
           store={openStore}
           initialTab={
@@ -888,6 +907,7 @@ export function ClientApp({
   if (profileSubView) {
     return (
       <MobileShell>
+        {!suppressStatusBarTheme && <ZunetStatusBarTheme isCrimsonHeader={false} />}
         <ProfileSubScreen
           view={profileSubView}
           onBack={() => setProfileSubView(null)}
@@ -929,6 +949,9 @@ export function ClientApp({
 
   return (
     <MobileShell>
+      {!suppressStatusBarTheme && (
+        <ZunetStatusBarTheme isCrimsonHeader={tab === 'inicio'} />
+      )}
       {/* ===================== ABA INÍCIO ===================== */}
       {tab === 'inicio' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FFFFFF]">
@@ -1531,15 +1554,19 @@ export function ClientApp({
 
       {/* ===================== ABA PERFIL ===================== */}
       {tab === 'perfil' && (
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-[max(16px,env(safe-area-inset-top))] pb-6 bg-[#F8F8F9]">
-          <div className="flex items-center justify-between h-[44px]">
-            <h1 className="text-[22px] font-extrabold tracking-[-0.5px] text-[#09090B]">
-              Perfil
-            </h1>
-            <span className="text-[12px] font-semibold text-[#52525B]">
-              zunet.com.br
-            </span>
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-white">
+          <div className="bg-white px-4 pt-[max(14px,env(safe-area-inset-top))] pb-3 border-b border-[#E4E4E7] shrink-0">
+            <div className="flex items-center justify-between h-[44px]">
+              <h1 className="text-[22px] font-extrabold tracking-[-0.5px] text-[#09090B]">
+                Perfil
+              </h1>
+              <span className="text-[12px] font-semibold text-[#52525B]">
+                zunet.com.br
+              </span>
+            </div>
           </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-3 pb-6 bg-[#F8F8F9]">
 
           {isGuest ? (
             <>
@@ -1718,6 +1745,7 @@ export function ClientApp({
               </button>
             </>
           )}
+          </div>
         </div>
       )}
 

@@ -123,8 +123,8 @@ export function ZunetLocationTicker({
         animating ? 'opacity-0 -translate-y-1' : 'opacity-100 translate-y-0'
       }`}
     >
-      <IconComponent className="w-3.5 h-3.5 text-[#B91C1C] shrink-0" />
-      <span className="text-[11.5px] font-semibold text-[#7F1D1D] truncate leading-none">
+      <IconComponent className="w-3.5 h-3.5 text-[#991B1B] shrink-0" />
+      <span className="text-[11px] font-semibold text-[#991B1B] truncate leading-none">
         {current.text}
       </span>
     </span>
@@ -135,7 +135,7 @@ export function ZunetLocationTicker({
       <button
         type="button"
         onClick={() => onAction(current.action)}
-        className="max-w-[205px] min-w-0 py-0.5 bg-transparent border-0 hover:opacity-80 active:scale-[0.98] transition-all inline-flex items-center justify-end overflow-hidden shrink-0"
+        className="max-w-[205px] min-w-0 py-0.5 bg-transparent border-0 text-[11px] font-semibold text-[#991B1B] hover:opacity-80 active:scale-[0.98] transition-all inline-flex items-center justify-end overflow-hidden shrink-0"
       >
         {content}
       </button>
@@ -143,7 +143,7 @@ export function ZunetLocationTicker({
   }
 
   return (
-    <div className="max-w-[205px] min-w-0 py-0.5 bg-transparent border-0 inline-flex items-center justify-end overflow-hidden shrink-0">
+    <div className="max-w-[205px] min-w-0 py-0.5 bg-transparent border-0 text-[11px] font-semibold text-[#991B1B] inline-flex items-center justify-end overflow-hidden shrink-0">
       {content}
     </div>
   );

@@ -676,8 +676,8 @@ export function TrackOrderScreen({
   );
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F8F9] relative">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-5 pb-28">
+    <div className="flex-1 min-h-dvh flex flex-col overflow-hidden bg-white pt-[env(safe-area-inset-top)] relative">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-28 bg-[#F8F8F9]">
         <div className="flex items-center h-[44px]">
           <button
             type="button"
@@ -894,8 +894,8 @@ export function ReviewOrderScreen({
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F8F9] relative">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-5 pb-28">
+    <div className="flex-1 min-h-dvh flex flex-col overflow-hidden bg-white pt-[env(safe-area-inset-top)] relative">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-28 bg-[#F8F8F9]">
         <div className="flex items-center h-[44px]">
           <button
             type="button"
@@ -1066,8 +1066,8 @@ export function ProfileSubScreen({
   );
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F8F9]">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-5 pb-8">
+    <div className="flex-1 min-h-dvh flex flex-col overflow-hidden bg-white pt-[env(safe-area-inset-top)]">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-8 bg-[#F8F8F9]">
         <div className="flex items-center h-[44px]">
           <button
             type="button"

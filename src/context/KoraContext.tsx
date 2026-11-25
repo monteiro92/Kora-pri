@@ -13,6 +13,7 @@ import {
   INITIAL_STORES,
   INITIAL_TICKETS,
   INITIAL_USERS,
+  getProductsForStore,
 } from '../utils/seedData';
 import {
   CartItem,
@@ -266,20 +267,24 @@ function loadState(): KoraState {
       return 'gratis';
     };
 
-    // Preserva lojas reais cadastradas; remove apenas lojas DEMO conhecidas
+    // Preserva lojas reais cadastradas; ativa lojas de demonstração quando vazio
     const rawStores = Array.isArray(parsed.stores) ? parsed.stores : [];
-    const stores: Store[] = rawStores
+    const cleanedStores: Store[] = rawStores
       .filter((s) => s && !DEMO_STORE_IDS.has(s.id))
       .map((store) => ({
         ...store,
         plan: normalizePlanId(store.plan),
       }));
+    const stores: Store[] =
+      cleanedStores.length > 0 ? cleanedStores : DEFAULT_STATE.stores;
 
-    // Preserva serviços reais; remove serviços DEMO ou vinculados a lojas DEMO
+    // Preserva serviços reais; carrega serviços de demonstração quando vazio
     const rawServices = Array.isArray(parsed.services) ? parsed.services : [];
-    const services: ServiceItem[] = rawServices.filter(
+    const cleanedServices: ServiceItem[] = rawServices.filter(
       (s) => s && !DEMO_SERVICE_IDS.has(s.id) && !DEMO_STORE_IDS.has(s.storeId)
     );
+    const services: ServiceItem[] =
+      cleanedServices.length > 0 ? cleanedServices : DEFAULT_STATE.services;
 
     const hasNewPlans =
       Array.isArray(parsed.plans) &&
@@ -323,13 +328,15 @@ function loadState(): KoraState {
     );
 
     const rawReviews = Array.isArray(parsed.reviews) ? parsed.reviews : [];
-    const reviews: Review[] = rawReviews.filter(
+    const cleanedReviews: Review[] = rawReviews.filter(
       (r) =>
         r &&
         !DEMO_REVIEW_IDS.has(r.id) &&
         !DEMO_STORE_IDS.has(r.storeId) &&
         !DEMO_USER_IDS.has(r.clientId)
     );
+    const reviews: Review[] =
+      cleanedReviews.length > 0 ? cleanedReviews : DEFAULT_STATE.reviews;
 
     const rawTickets = Array.isArray(parsed.tickets) ? parsed.tickets : [];
     const tickets: SupportTicket[] = rawTickets.filter(
@@ -763,11 +770,15 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
   const getProductsForStoreLive = useCallback(
     (storeId: string, options?: { includeOutOfStock?: boolean }): StoreProduct[] => {
       const includeOutOfStock = Boolean(options?.includeOutOfStock);
-      return storeProducts.filter((p) => {
+      const liveForStore = storeProducts.filter((p) => {
         if (p.storeId !== storeId) return false;
         if (includeOutOfStock) return true;
         return p.inStock && (p.stockQuantity ?? 1) > 0;
       });
+      if (liveForStore.length > 0) return liveForStore;
+      return getProductsForStore(storeId).filter((p) =>
+        includeOutOfStock ? true : p.inStock && (p.stockQuantity ?? 1) > 0
+      );
     },
     [storeProducts]
   );

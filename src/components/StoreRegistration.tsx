@@ -135,8 +135,9 @@ export function StoreRegistration({
       : null;
 
   return (
-    <MobileShell>
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-5 pb-32">
+    <MobileShell bgClassName="bg-white">
+      <div className="flex-1 min-h-dvh bg-white pt-[env(safe-area-inset-top)] flex flex-col overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-32">
         <div className="flex items-center justify-between h-[44px]">
           <button
             type="button"
@@ -387,6 +388,7 @@ export function StoreRegistration({
             {error}
           </div>
         )}
+        </div>
       </div>
 
       {/* Rodapé fixo */}

@@ -382,9 +382,9 @@ export function AuthScreen({
     : 'Balsas - MA';
 
   return (
-    <MobileShell>
-      <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FAFAFB]">
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-5 pb-8">
+    <MobileShell bgClassName="bg-white">
+      <div className="flex-1 min-h-dvh flex flex-col overflow-hidden bg-white pt-[env(safe-area-inset-top)]">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-8">
           {/* Topo com logo pequeno, cidade escolhida e botão Início */}
           <div className="flex items-center justify-between gap-2 min-h-[44px]">
             <KoraLogo

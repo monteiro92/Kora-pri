@@ -1,8 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <rect width="1024" height="1024" rx="220" fill="#FFFFFF" />
-  <g transform="translate(99.58 87.88) scale(0.585)" fill="#A32D3C">
+  <defs>
+    <linearGradient id="zunet-crimson" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#B91C1C" />
+      <stop offset="100%" stop-color="#991B1B" />
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="220" fill="url(#zunet-crimson)" />
+  <g transform="translate(186.29 177.05) scale(0.462)" fill="#FFFFFF">
     <path d="M430,730 L480,662 Q520,615 593,606 L1205,606 Q1250,610 1255,655 Q1255,690 1215,725 L768,1020 L1221,1022 Q1190,1070 1150,1110 Q1080,1170 990,1176 L313,1175 L838,730 Z" />
-    <path d="M575,550 C575,380 660,297 792,297 C925,297 1005,380 1005,550" fill="none" stroke="#A32D3C" stroke-width="64" stroke-linecap="round" />
+    <path d="M575,550 C575,380 660,297 792,297 C925,297 1005,380 1005,550" fill="none" stroke="#FFFFFF" stroke-width="64" stroke-linecap="round" />
     <rect x="629" y="481" width="319" height="34" />
     <path d="M320,730 L333,730 Q350,700 375,640 Q395,590 405,560 Q420,530 470,516 L522,516 L524,480 L470,480 Q400,485 372,530 Q360,560 320,730 Z" />
     <path d="M1052,481 L1095,481 Q1160,485 1190,530 L1213,564 L1160,564 Q1140,520 1055,517 Z" />
