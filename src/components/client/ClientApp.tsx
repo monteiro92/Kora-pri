@@ -56,6 +56,7 @@ import {
 import { SacolaScreen } from './SacolaScreen';
 import { ZunetBottomNav } from './ZunetBottomNav';
 import { PhraseAction, ZunetLocationTicker } from '../ZunetLocationTicker';
+import { PWAInstallButton } from '../PWAInstallButton';
 
 type ClientTab = 'inicio' | 'busca' | 'sacola' | 'perfil';
 type HomeFilter = 'todos' | 'proximos' | 'avaliados' | 'menor_preco' | 'entrega_gratis';
@@ -2322,6 +2323,10 @@ export function ClientApp({
                 <StoreIcon size={18} />
                 <span>Quero vender na ZUNET</span>
               </button>
+
+              <div className="pt-1">
+                <PWAInstallButton onInstalled={() => setMenuDrawerOpen(false)} />
+              </div>
             </nav>
 
             {currentUser && (

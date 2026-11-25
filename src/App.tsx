@@ -7,6 +7,7 @@ import { SplashScreen } from './components/onboarding/SplashScreen';
 import { PlansPage } from './components/PlansPage';
 import { StoreAdminApp } from './components/store/StoreAdminApp';
 import { StoreRegistration } from './components/StoreRegistration';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { KoraProvider, useKora } from './context/KoraContext';
 
 function normalizePath(raw: string): string {
@@ -512,6 +513,7 @@ export default function App() {
       )}
       <KoraProvider>
         <KoraRouter />
+        <OfflineIndicator />
       </KoraProvider>
     </KoraErrorBoundary>
   );
