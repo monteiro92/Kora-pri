@@ -53,10 +53,10 @@ export function ZunetBottomNav({
           <button
             type="button"
             onClick={onQuickAction}
-            aria-label="Pedir orçamento"
-            className="-mt-6 w-14 h-14 rounded-full bg-[#991B1B] hover:bg-[#7F1D1D] text-white flex items-center justify-center ring-4 ring-white shadow-lg shadow-red-950/30 active:scale-95 transition-all"
+            aria-label="Solicitar orçamento rápido"
+            className="w-14 h-14 -mt-6 rounded-full bg-gradient-to-b from-[#B91C1C] to-[#991B1B] hover:from-[#DC2626] hover:to-[#991B1B] text-white ring-4 ring-white shadow-lg shadow-red-950/35 flex items-center justify-center transition-all duration-150 active:scale-90"
           >
-            <Plus className="w-7 h-7" strokeWidth={2.5} />
+            <Plus className="w-7 h-7 stroke-[2.5]" />
           </button>
         </div>
 

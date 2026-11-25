@@ -56,6 +56,7 @@ import {
 } from './ClientSubScreens';
 import { SacolaScreen } from './SacolaScreen';
 import { ZunetBottomNav } from './ZunetBottomNav';
+import { ZunetScrollHeader } from './ZunetScrollHeader';
 import { PhraseAction, ZunetLocationTicker } from '../ZunetLocationTicker';
 import { PWAInstallButton } from '../PWAInstallButton';
 import { ZunetStatusBarTheme } from '../ZunetStatusBarTheme';
@@ -65,11 +66,11 @@ type HomeFilter = 'todos' | 'proximos' | 'avaliados' | 'menor_preco' | 'entrega_
 type HomeCategory = ServiceCategory | 'Loja';
 
 const CATEGORIES: { id: HomeCategory; label: string; icon: React.ReactNode }[] = [
-  { id: 'Loja', label: 'Loja', icon: <StoreIcon size={21} strokeWidth={1.85} /> },
-  { id: 'Tela', label: 'Tela', icon: <Smartphone size={21} strokeWidth={1.85} /> },
-  { id: 'Bateria', label: 'Bateria', icon: <BatteryCharging size={21} strokeWidth={1.85} /> },
-  { id: 'Reparos', label: 'Reparos', icon: <Wrench size={21} strokeWidth={1.85} /> },
-  { id: 'Acessórios', label: 'Acessórios', icon: <Headphones size={21} strokeWidth={1.85} /> },
+  { id: 'Loja', label: 'Loja', icon: <StoreIcon className="w-5 h-5 text-[#B91C1C]" strokeWidth={1.9} /> },
+  { id: 'Tela', label: 'Tela', icon: <Smartphone className="w-5 h-5 text-[#B91C1C]" strokeWidth={1.9} /> },
+  { id: 'Bateria', label: 'Bateria', icon: <BatteryCharging className="w-5 h-5 text-[#B91C1C]" strokeWidth={1.9} /> },
+  { id: 'Reparos', label: 'Reparos', icon: <Wrench className="w-5 h-5 text-[#B91C1C]" strokeWidth={1.9} /> },
+  { id: 'Acessórios', label: 'Acessórios', icon: <Headphones className="w-5 h-5 text-[#B91C1C]" strokeWidth={1.9} /> },
 ];
 
 export function ClientApp({
@@ -121,6 +122,7 @@ export function ClientApp({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<HomeCategory | null>(null);
   const [homeFilter, setHomeFilter] = useState<HomeFilter>('todos');
+  const [homeHeaderCompact, setHomeHeaderCompact] = useState(false);
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
@@ -142,6 +144,7 @@ export function ClientApp({
   const lastReportedCycleRef = useRef<string | null>(null);
 
   useEffect(() => {
+    setHomeHeaderCompact(false);
     if (tab === 'inicio') {
       void refreshPublicBanners();
       void refreshStoreRotation(cityLabel);
@@ -947,175 +950,89 @@ export function ClientApp({
       {/* ===================== ABA INÍCIO ===================== */}
       {tab === 'inicio' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FFFFFF]">
-          {/* Header Fixo Vermelho Carmesim #B91C1C */}
-          <header className="bg-[#B91C1C] shrink-0 text-[#FFFFFF] pt-[env(safe-area-inset-top)]">
-            {/* Área superior carmesim (status bar em branco + navegação + busca) */}
-            <div className="px-4 pt-3 pb-3.5">
-              {/* Linha superior: Hambúrguer à esquerda | ZUNET. centralizado | Sino + Sacola à direita */}
-              <div className="relative flex items-center justify-between h-[56px]">
-                <button
-                  type="button"
-                  onClick={() => setMenuDrawerOpen(true)}
-                  aria-label="Abrir menu"
-                  className="w-[46px] h-[46px] -ml-1.5 rounded-full hover:bg-[#FFFFFF]/12 active:bg-[#FFFFFF]/20 transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
-                >
-                  <Menu size={26} strokeWidth={2.1} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedCategory(null);
-                    setHomeFilter('todos');
-                    setSearchQuery('');
-                  }}
-                  aria-label="Início ZUNET"
-                  className="absolute left-1/2 -translate-x-1/2 min-h-[52px] flex items-center justify-center shrink-0"
-                >
-                  <ZunetLogo size="xl" dark showWordmark={false} />
-                </button>
-
-                <div className="flex items-center gap-1 -mr-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!currentUser) {
-                        requestAuth('ver notificações e avisos de pedidos');
-                        return;
-                      }
-                      setNotificationsOpen(true);
-                    }}
-                    aria-label="Notificações"
-                    className="relative w-[46px] h-[46px] rounded-full hover:bg-[#FFFFFF]/12 active:bg-[#FFFFFF]/20 transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
-                  >
-                    <Bell size={24} strokeWidth={2} />
-                    {unreadNotificationsCount > 0 ? (
-                      <span className="absolute top-1.5 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] text-[#FFFFFF] text-[10.5px] font-extrabold tabular-nums flex items-center justify-center ring-[1.5px] ring-[#FFFFFF]">
-                        {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
-                      </span>
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-2.5 right-2.5 w-3 h-3 rounded-full bg-[#EF4444] ring-[1.5px] ring-[#FFFFFF]"
-                      />
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTab('sacola');
-                      setBagSubTab('itens');
-                    }}
-                    aria-label={`Sacola (${sacolaBadgeCount})`}
-                    className="relative w-[46px] h-[46px] rounded-full hover:bg-[#FFFFFF]/12 active:bg-[#FFFFFF]/20 transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
-                  >
-                    <ShoppingBag size={24} strokeWidth={2} />
-                    <span className="absolute top-1.5 right-0.5 min-w-[19px] h-[19px] px-1 rounded-full bg-[#FFFFFF] text-[#B91C1C] text-[11px] font-extrabold tabular-nums flex items-center justify-center shadow-xs">
-                      {sacolaBadgeCount > 99 ? '99+' : sacolaBadgeCount}
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Barra de busca branca arredondada com lupa e leitor QR */}
-              <div className="flex items-center gap-2 h-[44px] mt-2.5 pl-3.5 pr-1.5 rounded-full bg-[#FFFFFF] shadow-[0_2px_10px_rgba(0,0,0,0.12)] focus-within:ring-2 focus-within:ring-[#FFFFFF]/60 transition-all">
-                <Search size={18} strokeWidth={2.1} className="text-[#6B7280] shrink-0" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Buscar loja, produto ou serviço"
-                  aria-label="Buscar loja, produto ou serviço"
-                  className="flex-1 min-w-0 bg-transparent border-0 text-[14px] text-[#111827] placeholder:text-[#6B7280] outline-none"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    aria-label="Limpar busca"
-                    className="w-[34px] h-[34px] rounded-full flex items-center justify-center text-[#6B7280] hover:bg-[#F3F4F6] shrink-0"
-                  >
-                    <X size={16} />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQrCodeInput('');
-                    setQrModalOpen(true);
-                  }}
-                  aria-label="Ler código QR"
-                  className="w-[36px] h-[36px] rounded-full flex items-center justify-center text-[#B91C1C] hover:bg-[#FDF2F2] active:bg-[#FEE2E2] transition-colors shrink-0"
-                >
-                  <ScanQrCode size={19} strokeWidth={2.1} />
-                </button>
-              </div>
-            </div>
-
-            {/* Faixa claro rosada (#FDF2F2) encaixada com bordas superiores arredondadas */}
-            <div className="bg-[#FDF2F2] rounded-t-2xl px-4 pt-2.5 pb-2.5 border-b border-[#F5D0D0]/70 text-[#111827] flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomNeighborhoodInput('');
-                  setCityPickerOpen(true);
-                }}
-                className="flex items-center gap-1.5 min-w-0 text-left group py-0.5"
-              >
-                <MapPin size={15} strokeWidth={2.3} className="text-[#B91C1C] shrink-0" />
-                <span className="text-[13px] font-bold text-[#111827] truncate">
-                  {selectedCity?.name ?? 'Balsas'}
-                </span>
-                <ChevronDown
-                  size={14}
-                  strokeWidth={2.2}
-                  className="text-[#B91C1C] shrink-0 transition-transform group-hover:translate-y-0.5"
-                />
-              </button>
-
+          {/* Header Carmesim que recolhe ao rolar mantendo busca e cidade sempre acessíveis */}
+          <ZunetScrollHeader
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            cityName={selectedCity?.name ?? 'Balsas'}
+            bagCount={sacolaBadgeCount}
+            unreadNotificationsCount={unreadNotificationsCount}
+            compact={homeHeaderCompact}
+            onOpenMenu={() => setMenuDrawerOpen(true)}
+            onLogoClick={() => {
+              setSelectedCategory(null);
+              setHomeFilter('todos');
+              setSearchQuery('');
+              setHomeHeaderCompact(false);
+            }}
+            onOpenNotifications={() => {
+              if (!currentUser) {
+                requestAuth('ver notificações e avisos de pedidos');
+                return;
+              }
+              setNotificationsOpen(true);
+            }}
+            onOpenBag={() => {
+              setTab('sacola');
+              setBagSubTab('itens');
+            }}
+            onOpenQr={() => {
+              setQrCodeInput('');
+              setQrModalOpen(true);
+            }}
+            onOpenCityPicker={() => {
+              setCustomNeighborhoodInput('');
+              setCityPickerOpen(true);
+            }}
+            tickerNode={
               <ZunetLocationTicker
                 phrases={state.tickerPhrases}
                 enabled={state.tickerEnabled}
                 intervalMs={state.tickerIntervalMs}
                 onAction={handleTickerAction}
               />
-            </div>
-          </header>
+            }
+          />
 
-          <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain pt-4 pb-8 bg-[#FFFFFF]">
+          <main
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              const currentY = el.scrollTop;
+              const maxScroll = el.scrollHeight - el.clientHeight;
+              setHomeHeaderCompact((prev) => {
+                if (!prev && currentY > 36 && maxScroll > 90) return true;
+                if (prev && currentY < 14) return false;
+                return prev;
+              });
+            }}
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-8 bg-[#FFFFFF]"
+          >
             {/* Barra de Categorias Rápidas (5 cartões quadrados brancos) */}
-            <div>
-              <div className="flex gap-2.5 px-4 overflow-x-auto no-scrollbar py-0.5">
-                {CATEGORIES.map((cat) => {
-                  const active = selectedCategory === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() =>
-                        setSelectedCategory(active ? null : cat.id)
-                      }
-                      className={`shrink-0 min-w-[82px] px-2.5 h-[80px] rounded-2xl border flex flex-col items-center justify-center gap-1.5 text-[11.5px] whitespace-nowrap transition-all active:scale-[0.96] ${
-                        active
-                          ? 'bg-[#FEF2F2] border-[#FCA5A5] text-[#A61C28] font-bold shadow-[0_1px_4px_rgba(166,28,40,0.08)]'
-                          : 'bg-[#FFFFFF] border-[#F3F4F6] text-[#374151] font-semibold shadow-[0_1px_4px_rgba(17,24,39,0.05)] hover:border-[#FCA5A5]/70'
-                      }`}
-                    >
-                      <span
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
-                          active
-                            ? 'bg-[#A61C28] text-[#FFFFFF]'
-                            : 'bg-[#FEF2F2] text-[#A61C28]'
-                        }`}
-                      >
-                        {cat.icon}
-                      </span>
-                      <span className="leading-none tracking-[-0.1px]">{cat.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="px-4 pt-4 pb-3 flex items-center gap-2.5 overflow-x-auto no-scrollbar">
+              {CATEGORIES.map((cat) => {
+                const selected = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() =>
+                      setSelectedCategory(selected ? null : cat.id)
+                    }
+                    className={`flex flex-col items-center justify-center min-w-[70px] px-2 h-[76px] rounded-2xl border transition-all duration-150 shrink-0 active:scale-[0.97] ${
+                      selected
+                        ? 'bg-[#FFF5F5] border-[#FECACA] text-[#991B1B] shadow-[0_6px_16px_rgba(185,28,28,0.12)]'
+                        : 'bg-white border-gray-100 text-gray-800 shadow-[0_2px_10px_rgba(15,23,42,0.05)] hover:shadow-[0_4px_14px_rgba(15,23,42,0.09)]'
+                    }`}
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-[#FDF2F2] flex items-center justify-center mb-1">
+                      {cat.icon}
+                    </div>
+                    <span className="text-[11px] font-semibold leading-tight whitespace-nowrap">
+                      {cat.label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Carrossel de Banners Promocionais (sincronizado em tempo real com banco de dados — oculto se 0 ativos) */}
