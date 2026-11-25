@@ -383,26 +383,29 @@ export function AuthScreen({
 
   return (
     <MobileShell bgClassName="bg-white">
-      <div className="flex-1 min-h-dvh flex flex-col overflow-hidden bg-white pt-[env(safe-area-inset-top)]">
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-8">
-          {/* Topo com botão voltar à esquerda e logo ZUNET centralizado */}
-          <div className="flex items-center justify-between h-[44px]">
+      <div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-white">
+        {/* Topo fixo com botão voltar à esquerda e logo ZUNET centralizado */}
+        <header className="shrink-0 bg-white pt-[env(safe-area-inset-top)] border-b border-[#F3F4F6] z-20">
+          <div className="flex items-center justify-between h-[64px] px-4">
             <button
               type="button"
               onClick={handleGoHome}
               aria-label="Voltar para o início"
               className="w-[44px] h-[44px] -ml-2.5 flex items-center justify-center text-[#16181D]"
             >
-              <ChevronLeft size={22} strokeWidth={2} />
+              <ChevronLeft size={24} strokeWidth={2} />
             </button>
             <KoraLogo
-              size="md"
+              size="lg"
               suffix={
                 isMestrePortal ? 'mestre' : isLojaPortal ? 'loja' : undefined
               }
             />
             <div className="w-[34px]" />
           </div>
+        </header>
+
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-[calc(32px+env(safe-area-inset-bottom))]">
 
           {activeOtherRoleLabel && onBackToActiveRole && (
             <button

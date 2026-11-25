@@ -1293,15 +1293,12 @@ export function ClientApp({
                     <section aria-label="Lojas Premium">
                       <div className="pb-3 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-6 h-6 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] flex items-center justify-center shrink-0">
-                            <Crown size={13.5} strokeWidth={2.3} />
+                          <span className="inline-flex items-center justify-center shrink-0 text-[#FFA500]">
+                            <Crown size={17} strokeWidth={2.3} className="text-[#FFA500]" />
                           </span>
                           <h2 className="text-[17px] font-extrabold text-[#111827] tracking-[-0.3px] truncate">
-                            Lojas Premium
+                            Lojas
                           </h2>
-                          <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-[11.5px] font-bold tabular-nums shrink-0">
-                            {premiumStores.length}
-                          </span>
                         </div>
                         {(selectedCategory || homeFilter !== 'todos' || searchQuery) && (
                           <button
@@ -1325,18 +1322,10 @@ export function ClientApp({
 
                   {/* 2ª SEÇÃO — LOJAS DISPONÍVEIS / FREE (oculta automaticamente se vazia) */}
                   {freeStores.length > 0 && (
-                    <section aria-label="Lojas disponíveis">
-                      <div className="pb-3 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <h2 className="text-[17px] font-extrabold text-[#111827] tracking-[-0.3px] truncate">
-                            Lojas disponíveis
-                          </h2>
-                          <span className="px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[#374151] text-[11.5px] font-bold tabular-nums shrink-0">
-                            {freeStores.length}
-                          </span>
-                        </div>
-                        {premiumStores.length === 0 &&
-                          (selectedCategory || homeFilter !== 'todos' || searchQuery) && (
+                    <section aria-label="Lojas disponíveis" className={premiumStores.length > 0 ? '-mt-3' : undefined}>
+                      {premiumStores.length === 0 &&
+                        (selectedCategory || homeFilter !== 'todos' || searchQuery) && (
+                          <div className="pb-3 flex items-center justify-end">
                             <button
                               type="button"
                               onClick={() => {
@@ -1348,8 +1337,8 @@ export function ClientApp({
                             >
                               Limpar
                             </button>
-                          )}
-                      </div>
+                          </div>
+                        )}
                       <div className="flex flex-col gap-3">
                         {freeStores.map((st) => renderStoreCard(st, { isPremium: false }))}
                       </div>

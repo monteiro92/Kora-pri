@@ -3,7 +3,12 @@ import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import { BALSAS_NEIGHBORHOODS } from '../utils/seedData';
 import { useKora } from '../context/KoraContext';
 import { PlanId } from '../types';
-import { formatBRLCents, formatCpfOrCnpj } from '../utils/format';
+import {
+  formatBRLCents,
+  formatCpfCnpj,
+  formatPhoneBR,
+  onlyDigits,
+} from '../utils/format';
 import { KoraLogo, MobileShell } from './BrandUI';
 
 interface StoreRegistrationProps {
@@ -72,6 +77,10 @@ export function StoreRegistration({
         setError('Já existe uma conta cadastrada com este e-mail.');
         return;
       }
+      if (onlyDigits(phone).length < 10) {
+        setError('Informe um celular válido com DDD.');
+        return;
+      }
       if (password.length < 8) {
         setError('A senha precisa ter no mínimo 8 caracteres.');
         return;
@@ -85,9 +94,13 @@ export function StoreRegistration({
         setError('Preencha os dados obrigatórios da loja.');
         return;
       }
-      const docDigits = document.replace(/\D/g, '');
+      const docDigits = onlyDigits(document);
       if (docDigits.length !== 11 && docDigits.length !== 14) {
         setError('Informe um CPF válido (11 dígitos) ou CNPJ válido (14 dígitos).');
+        return;
+      }
+      if (onlyDigits(whatsapp).length < 10) {
+        setError('Informe um WhatsApp válido com DDD.');
         return;
       }
       if (offerings.length === 0) {
@@ -200,8 +213,10 @@ export function StoreRegistration({
                 <span className="text-[13px] font-semibold">Celular</span>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  maxLength={15}
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => setPhone(formatPhoneBR(e.target.value))}
                   placeholder="(99) 99999-9999"
                   className="block w-full h-[48px] mt-1.5 px-3.5 rounded-[12px] border border-[#D5D8DF] bg-white text-[15px] text-[#16181D] outline-none focus:border-[var(--brand)]"
                 />
@@ -258,7 +273,7 @@ export function StoreRegistration({
                   autoComplete="off"
                   maxLength={18}
                   value={document}
-                  onChange={(e) => setDocument(formatCpfOrCnpj(e.target.value))}
+                  onChange={(e) => setDocument(formatCpfCnpj(e.target.value))}
                   placeholder="000.000.000-00 ou CNPJ"
                   className="block w-full h-[48px] mt-1.5 px-3.5 rounded-[12px] border border-[#D5D8DF] bg-white text-[15px] text-[#16181D] outline-none focus:border-[var(--brand)]"
                 />
@@ -268,8 +283,10 @@ export function StoreRegistration({
                 <span className="text-[13px] font-semibold">WhatsApp da loja</span>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  maxLength={15}
                   value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
+                  onChange={(e) => setWhatsapp(formatPhoneBR(e.target.value))}
                   placeholder="(99) 99999-9999"
                   className="block w-full h-[48px] mt-1.5 px-3.5 rounded-[12px] border border-[#D5D8DF] bg-white text-[15px] text-[#16181D] outline-none focus:border-[var(--brand)]"
                 />

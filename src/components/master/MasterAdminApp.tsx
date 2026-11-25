@@ -25,7 +25,8 @@ import { PlanAddon, PlanConfig, PlanId, Store, StoreStatus } from '../../types';
 import {
   formatBRL,
   formatBRLCents,
-  formatCpfOrCnpj,
+  formatCpfCnpj,
+  formatPhoneBR,
   formatShortDate,
   getPlanLabel,
   getStoreStatusLabel,
@@ -998,13 +999,13 @@ export function MasterAdminApp({
 
                       <div className="text-[13px] space-y-1.5 text-[#3C4043]">
                         <div>
-                          <strong>CNPJ/CPF:</strong> {st.document}
+                          <strong>CNPJ/CPF:</strong> {formatCpfCnpj(st.document)}
                         </div>
                         <div>
                           <strong>Endereço:</strong> {st.address}
                         </div>
                         <div>
-                          <strong>WhatsApp:</strong> {st.whatsapp}
+                          <strong>WhatsApp:</strong> {formatPhoneBR(st.whatsapp)}
                         </div>
                         <div>
                           <strong>Plano escolhido:</strong>{' '}
@@ -1504,11 +1505,11 @@ export function MasterAdminApp({
             <div className="grid grid-cols-2 gap-3 text-[13px] bg-[#FAFAFB] border border-[#E3E4E8] rounded-[12px] p-3.5">
               <div>
                 <span className="text-[#5F6368] block">CNPJ / CPF</span>
-                <strong>{inspectStore.document}</strong>
+                <strong>{formatCpfCnpj(inspectStore.document)}</strong>
               </div>
               <div>
                 <span className="text-[#5F6368] block">WhatsApp</span>
-                <strong>{inspectStore.whatsapp}</strong>
+                <strong>{formatPhoneBR(inspectStore.whatsapp)}</strong>
               </div>
               <div className="col-span-2">
                 <span className="text-[#5F6368] block">Endereço</span>
@@ -1702,7 +1703,7 @@ export function MasterAdminApp({
                   autoComplete="off"
                   maxLength={18}
                   value={newDoc}
-                  onChange={(e) => setNewDoc(formatCpfOrCnpj(e.target.value))}
+                  onChange={(e) => setNewDoc(formatCpfCnpj(e.target.value))}
                   placeholder="000.000.000-00 ou CNPJ"
                   className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
                 />
@@ -1712,8 +1713,10 @@ export function MasterAdminApp({
                 <span className="text-[13px] font-semibold">WhatsApp</span>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  maxLength={15}
                   value={newWhatsapp}
-                  onChange={(e) => setNewWhatsapp(e.target.value)}
+                  onChange={(e) => setNewWhatsapp(formatPhoneBR(e.target.value))}
                   placeholder="(99) 99999-9999"
                   className="w-full h-[46px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
                 />

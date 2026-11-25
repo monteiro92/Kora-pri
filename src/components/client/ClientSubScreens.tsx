@@ -33,6 +33,7 @@ import {
   buildWhatsAppUrl,
   formatBRL,
   formatInstallment,
+  formatPhoneBR,
   formatShortDate,
   formatShortWarranty,
   getStoreCatalogSummary,
@@ -1033,7 +1034,7 @@ export function ProfileSubScreen({
   } = useKora();
 
   const [editName, setEditName] = useState(currentUser?.name ?? '');
-  const [editPhone, setEditPhone] = useState(currentUser?.phone ?? '');
+  const [editPhone, setEditPhone] = useState(formatPhoneBR(currentUser?.phone ?? ''));
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
   const [addrLabel, setAddrLabel] = useState('Casa');
@@ -1097,8 +1098,11 @@ export function ProfileSubScreen({
               <span className="text-[13px] font-bold text-[#09090B]">Celular / WhatsApp</span>
               <input
                 type="tel"
+                inputMode="numeric"
+                maxLength={15}
                 value={editPhone}
-                onChange={(e) => setEditPhone(e.target.value)}
+                onChange={(e) => setEditPhone(formatPhoneBR(e.target.value))}
+                placeholder="(99) 99999-9999"
                 className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[14.5px] text-[#09090B] outline-none focus:border-[#A62632]"
               />
             </label>

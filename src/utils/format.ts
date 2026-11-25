@@ -218,39 +218,62 @@ export function readImageAsLogoDataUrl(file: File): Promise<string> {
   });
 }
 
-export function formatCpf(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 11);
-  if (digits.length <= 3) return digits;
-  if (digits.length <= 6) return `${digits.slice(0, 3)}.${digits.slice(3)}`;
-  if (digits.length <= 9) {
-    return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
-  }
-  return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+export function onlyDigits(value: string): string {
+  return value.replace(/\D/g, '');
 }
 
-export function isValidCpfDigits(raw: string): boolean {
-  return raw.replace(/\D/g, '').length === 11;
-}
-
-export function formatCpfOrCnpj(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 14);
-  if (digits.length <= 11) {
-    return formatCpf(digits);
-  }
-  if (digits.length <= 12) {
-    return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8)}`;
-  }
-  return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`;
-}
-
-export function formatPhone(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 11);
-  if (digits.length === 0) return '';
-  if (digits.length <= 2) return `(${digits}`;
+/**
+ * Formata telefone brasileiro automaticamente:
+ * 11 dígitos -> (63) 99120-4222
+ * 10 dígitos -> (62) 9929-4322
+ */
+export function formatPhoneBR(value: string): string {
+  const digits = onlyDigits(value).slice(0, 11);
+  if (digits.length <= 2) return digits.length ? `(${digits}` : '';
   if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
   if (digits.length <= 10) {
     return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
   }
-  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`;
 }
+
+/**
+ * Formata CPF: 000.000.000-00
+ */
+export function formatCPF(value: string): string {
+  const digits = onlyDigits(value).slice(0, 11);
+  return digits
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+}
+
+/**
+ * Formata CNPJ: 00.000.000/0000-00
+ */
+export function formatCNPJ(value: string): string {
+  const digits = onlyDigits(value).slice(0, 14);
+  return digits
+    .replace(/^(\d{2})(\d)/, '$1.$2')
+    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1/$2')
+    .replace(/(\d{4})(\d)/, '$1-$2');
+}
+
+/**
+ * Detecta automaticamente CPF (até 11 dígitos) ou CNPJ (12 a 14 dígitos)
+ */
+export function formatCpfCnpj(value: string): string {
+  const digits = onlyDigits(value).slice(0, 14);
+  return digits.length <= 11 ? formatCPF(digits) : formatCNPJ(digits);
+}
+
+export function isValidCpfDigits(raw: string): boolean {
+  return onlyDigits(raw).length === 11;
+}
+
+export const formatCpf = formatCPF;
+export const formatCpfOrCnpj = formatCpfCnpj;
+export const formatPhone = formatPhoneBR;
+
 
