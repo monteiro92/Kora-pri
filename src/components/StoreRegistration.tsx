@@ -160,7 +160,7 @@ export function StoreRegistration({
           >
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
-          <KoraLogo size="md" />
+          <KoraLogo size="md" showWordmark={false} />
           <div className="w-[34px]" />
         </div>
 

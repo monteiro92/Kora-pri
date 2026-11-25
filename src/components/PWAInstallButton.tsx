@@ -52,7 +52,7 @@ export const PWAInstallButton: React.FC<{ onInstalled?: () => void }> = ({
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3">
                   <img
-                    src="/apple-touch-icon.png"
+                    src="/apple-touch-icon.png?v=5"
                     alt="ZUNET"
                     className="w-11 h-11 rounded-xl border border-[#E4E4E7] shrink-0"
                   />

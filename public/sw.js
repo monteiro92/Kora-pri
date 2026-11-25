@@ -1,12 +1,12 @@
-const CACHE_NAME = 'zunet-pwa-v3';
+const CACHE_NAME = 'zunet-pwa-v5';
 const CORE_ASSETS = [
   '/',
-  '/manifest.json',
-  '/favicon.svg',
-  '/apple-touch-icon.png',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/icon-maskable-512.png',
+  '/manifest.json?v=5',
+  '/favicon.svg?v=5',
+  '/apple-touch-icon.png?v=5',
+  '/icon-192.png?v=5',
+  '/icon-512.png?v=5',
+  '/icon-maskable-512.png?v=5',
 ];
 
 self.addEventListener('install', (event) => {

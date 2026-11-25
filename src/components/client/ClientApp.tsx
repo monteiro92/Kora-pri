@@ -37,6 +37,7 @@ import {
   getPlanRank,
   getStoreCatalogSummary,
 } from '../../utils/format';
+import { formatPhoneBR } from '../../utils/masks';
 import {
   EmptyState,
   MobileShell,
@@ -146,18 +147,6 @@ export function ClientApp({
       void refreshStoreRotation(cityLabel);
     }
   }, [tab, cityLabel, refreshPublicBanners, refreshStoreRotation]);
-
-  useEffect(() => {
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (!themeMeta) return;
-    const prev = themeMeta.getAttribute('content') || '#B91C1C';
-    if (tab === 'inicio') {
-      themeMeta.setAttribute('content', '#B91C1C');
-    }
-    return () => {
-      themeMeta.setAttribute('content', prev);
-    };
-  }, [tab]);
 
   useEffect(() => {
     const onFocus = () => {
@@ -316,7 +305,9 @@ export function ClientApp({
   const [quoteDevice, setQuoteDevice] = useState('');
   const [quoteIssue, setQuoteIssue] = useState('');
   const [quoteBudget, setQuoteBudget] = useState('');
+  const [quotePhone, setQuotePhone] = useState(() => formatPhoneBR(currentUser?.phone ?? ''));
   const [quoteDeliveryMode, setQuoteDeliveryMode] = useState<DeliveryMode>('retirada');
+  const [previewEmptyCity, setPreviewEmptyCity] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -350,6 +341,7 @@ export function ClientApp({
 
   // Lojas ativas na cidade selecionada
   const activeStores = useMemo(() => {
+    if (previewEmptyCity) return [];
     const normalizeCity = (val: string) =>
       val
         .normalize('NFD')
@@ -362,7 +354,7 @@ export function ClientApp({
     return state.stores.filter(
       (s) => s.status === 'ativa' && normalizeCity(s.city) === targetCity
     );
-  }, [state.stores, cityLabel]);
+  }, [state.stores, cityLabel, previewEmptyCity]);
 
   const clientOrders = useMemo(
     () => state.orders.filter((o) => o.clientId === currentUser?.id),
@@ -1265,6 +1257,16 @@ export function ClientApp({
                     >
                       Cadastrar minha loja
                     </button>
+
+                    {previewEmptyCity && (
+                      <button
+                        type="button"
+                        onClick={() => setPreviewEmptyCity(false)}
+                        className="w-full h-[38px] text-[12.5px] font-semibold text-[#991B1B] hover:underline"
+                      >
+                        Voltar para lojas ativas em {selectedCity?.name ?? 'Balsas'}
+                      </button>
+                    )}
                   </div>
                 </div>
               ) : premiumStores.length === 0 && freeStores.length === 0 ? (
@@ -1907,8 +1909,24 @@ export function ClientApp({
                   );
                 })}
 
-                <div className="rounded-xl bg-[#F8F8F9] border border-[#E4E4E7] px-3.5 py-2.5 text-[12px] text-[#52525B] leading-relaxed">
-                  <strong className="text-[#09090B]">Balsas - MA:</strong> cadastro automático de clientes, sem aprovação manual, mesmo com 0 lojas.
+                <div className="rounded-xl bg-[#F8F8F9] border border-[#E4E4E7] px-3.5 py-2.5 text-[12px] text-[#52525B] leading-relaxed flex items-center justify-between gap-2">
+                  <span>
+                    <strong className="text-[#09090B]">Estado sem lojas:</strong> visualizar tela &ldquo;Em breve&rdquo;
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreviewEmptyCity((prev) => !prev);
+                      setCityPickerOpen(false);
+                    }}
+                    className={`px-2.5 py-1 rounded-full text-[11.5px] font-bold shrink-0 transition-colors ${
+                      previewEmptyCity
+                        ? 'bg-[#991B1B] text-[#FFFFFF]'
+                        : 'bg-[#FFFFFF] border border-[#D4D4D8] text-[#111827]'
+                    }`}
+                  >
+                    {previewEmptyCity ? 'Ativo' : 'Simular'}
+                  </button>
                 </div>
               </div>
 
@@ -2121,6 +2139,21 @@ export function ClientApp({
                   onChange={(e) => setQuoteIssue(e.target.value)}
                   placeholder="Ex.: Tela trincada, bateria descarregando rápido ou conector"
                   className="w-full mt-1.5 p-3.5 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] focus:border-[#A62632] text-[14.5px] text-[#09090B] placeholder:text-[#52525B] outline-none resize-none"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[13px] font-bold text-[#09090B]">
+                  WhatsApp para retorno
+                </span>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={15}
+                  value={quotePhone}
+                  onChange={(e) => setQuotePhone(formatPhoneBR(e.target.value))}
+                  placeholder="(99) 99999-9999"
+                  className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] focus:border-[#A62632] text-[14.5px] text-[#09090B] placeholder:text-[#52525B] outline-none"
                 />
               </label>
 

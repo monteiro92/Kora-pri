@@ -397,6 +397,7 @@ export function AuthScreen({
             </button>
             <KoraLogo
               size="lg"
+              showWordmark={false}
               suffix={
                 isMestrePortal ? 'mestre' : isLojaPortal ? 'loja' : undefined
               }

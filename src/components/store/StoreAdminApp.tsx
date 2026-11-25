@@ -32,6 +32,7 @@ import {
   ORDER_STEPS,
   readImageAsLogoDataUrl,
 } from '../../utils/format';
+import { formatPhoneBR } from '../../utils/masks';
 import { EmptyState, MobileShell, StoreAvatar } from '../BrandUI';
 import { ReviewPlaqueGenerator } from './ReviewPlaqueGenerator';
 import { StoreLojaSection } from './StoreLojaSection';
@@ -335,6 +336,11 @@ export function StoreAdminApp({
                 <div className="text-[15px] font-bold truncate">
                   {selectedOrder.clientName}
                 </div>
+                {selectedOrder.clientPhone && (
+                  <div className="text-[12.5px] font-medium text-[#374151] mt-0.5 tabular-nums">
+                    {formatPhoneBR(selectedOrder.clientPhone)}
+                  </div>
+                )}
                 <div className="text-[13px] text-[#5F6368] mt-0.5 truncate">
                   {selectedOrder.deliveryMode === 'retirada'
                     ? 'Retirada na loja'

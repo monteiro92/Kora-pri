@@ -135,7 +135,7 @@ export function ZunetLocationTicker({
       <button
         type="button"
         onClick={() => onAction(current.action)}
-        className="max-w-[205px] min-w-0 py-0.5 bg-transparent border-0 text-[11px] font-semibold text-[#991B1B] hover:opacity-80 active:scale-[0.98] transition-all inline-flex items-center justify-end overflow-hidden shrink-0"
+        className="max-w-[205px] min-w-0 bg-white border border-red-100 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#991B1B] hover:bg-[#FFF5F5] active:scale-[0.98] transition-all inline-flex items-center justify-end overflow-hidden shrink-0 shadow-[0_1px_2px_rgba(153,27,27,0.06)]"
       >
         {content}
       </button>
@@ -143,7 +143,7 @@ export function ZunetLocationTicker({
   }
 
   return (
-    <div className="max-w-[205px] min-w-0 py-0.5 bg-transparent border-0 text-[11px] font-semibold text-[#991B1B] inline-flex items-center justify-end overflow-hidden shrink-0">
+    <div className="max-w-[205px] min-w-0 bg-white border border-red-100 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#991B1B] inline-flex items-center justify-end overflow-hidden shrink-0 shadow-[0_1px_2px_rgba(153,27,27,0.06)]">
       {content}
     </div>
   );
