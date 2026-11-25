@@ -525,7 +525,7 @@ export function SacolaScreen({
       </header>
 
       {/* Conteúdo Rolável */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-6">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
         {bagSubTab === 'itens' ? (
           state.cart.length === 0 ? (
             <div className="mt-4 bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-6 text-center">

@@ -1083,7 +1083,7 @@ export function ClientApp({
             </div>
           </header>
 
-          <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain pt-4 pb-6 bg-[#FFFFFF]">
+          <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain pt-4 pb-[calc(96px+env(safe-area-inset-bottom,0px))] bg-[#FFFFFF]">
             {/* Barra de Categorias Rápidas (5 cartões quadrados brancos) */}
             <div>
               <div className="flex gap-2.5 px-4 overflow-x-auto no-scrollbar py-0.5">
@@ -1413,7 +1413,7 @@ export function ClientApp({
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-6 space-y-5">
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-[calc(96px+env(safe-area-inset-bottom,0px))] space-y-5">
             {(selectedCategory === 'Loja' || (matchingProducts.length > 0 && (Boolean(searchQuery.trim()) || selectedCategory === 'Acessórios'))) && (
               <div>
                 <div className="text-[14px] font-bold text-[#09090B] mb-2.5">
@@ -1557,7 +1557,7 @@ export function ClientApp({
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-3 pb-6 bg-[#F8F8F9]">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-3 pb-[calc(96px+env(safe-area-inset-bottom,0px))] bg-[#F8F8F9]">
 
           {isGuest ? (
             <>
