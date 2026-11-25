@@ -8,14 +8,20 @@ export function ZunetLogo({
   showWordmark = true,
   suffix,
 }: {
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   dark?: boolean;
   allBrand?: boolean;
   showWordmark?: boolean;
   suffix?: string;
 }) {
   const iconHeightClass =
-    size === 'lg' ? 'h-[34px]' : size === 'sm' ? 'h-[26px]' : 'h-[30px]';
+    size === 'xl'
+      ? 'h-[46px]'
+      : size === 'lg'
+      ? 'h-[34px]'
+      : size === 'sm'
+      ? 'h-[26px]'
+      : 'h-[30px]';
   const wordClass =
     size === 'lg'
       ? 'text-[26px] tracking-[-0.9px]'

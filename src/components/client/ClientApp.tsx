@@ -54,6 +54,8 @@ import {
   TrackOrderScreen,
 } from './ClientSubScreens';
 import { SacolaScreen } from './SacolaScreen';
+import { ZunetBottomNav } from './ZunetBottomNav';
+import { PhraseAction, ZunetLocationTicker } from '../ZunetLocationTicker';
 
 type ClientTab = 'inicio' | 'busca' | 'sacola' | 'perfil';
 type HomeFilter = 'todos' | 'proximos' | 'avaliados' | 'menor_preco' | 'entrega_gratis';
@@ -117,6 +119,7 @@ export function ClientApp({
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [quickQuoteSheetOpen, setQuickQuoteSheetOpen] = useState(false);
   const [qrCodeInput, setQrCodeInput] = useState('');
   const [customNeighborhoodInput, setCustomNeighborhoodInput] = useState('');
   const [comingSoonCityLabel, setComingSoonCityLabel] = useState<string | null>(null);
@@ -143,7 +146,7 @@ export function ClientApp({
   useEffect(() => {
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (!themeMeta) return;
-    const prev = themeMeta.getAttribute('content') || '#0D0204';
+    const prev = themeMeta.getAttribute('content') || '#B91C1C';
     if (tab === 'inicio') {
       themeMeta.setAttribute('content', '#B91C1C');
     }
@@ -901,24 +904,46 @@ export function ClientApp({
     currentUser?.addresses?.find((a) => a.isDefault) ??
     currentUser?.addresses?.[0];
 
+  const handleOpenQuickQuote = () => {
+    if (activeStores.length === 1) {
+      const st = activeStores[0];
+      setQuoteStore(st);
+      setQuoteServiceId(null);
+      setQuoteDevice('');
+      setQuoteIssue('');
+      setQuoteBudget('');
+      setQuoteDeliveryMode(st.freeDelivery ? 'entrega' : 'retirada');
+      return;
+    }
+    setQuickQuoteSheetOpen(true);
+  };
+
+  const handleTickerAction = (action: PhraseAction) => {
+    if (action === 'quote') {
+      handleOpenQuickQuote();
+    } else if (action === 'register_store') {
+      onStartStoreRegistration();
+    }
+  };
+
   return (
     <MobileShell>
       {/* ===================== ABA INÍCIO ===================== */}
       {tab === 'inicio' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FFFFFF]">
           {/* Header Fixo Vermelho Carmesim #B91C1C */}
-          <header className="bg-[#B91C1C] shrink-0 text-[#FFFFFF]">
+          <header className="bg-[#B91C1C] shrink-0 text-[#FFFFFF] pt-[env(safe-area-inset-top)]">
             {/* Área superior carmesim (status bar em branco + navegação + busca) */}
-            <div className="px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3.5">
+            <div className="px-4 pt-3 pb-3.5">
               {/* Linha superior: Hambúrguer à esquerda | ZUNET. centralizado | Sino + Sacola à direita */}
-              <div className="relative flex items-center justify-between h-[44px]">
+              <div className="relative flex items-center justify-between h-[56px]">
                 <button
                   type="button"
                   onClick={() => setMenuDrawerOpen(true)}
                   aria-label="Abrir menu"
-                  className="w-[40px] h-[40px] -ml-1.5 rounded-full hover:bg-[#FFFFFF]/12 active:bg-[#FFFFFF]/20 transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
+                  className="w-[46px] h-[46px] -ml-1.5 rounded-full hover:bg-[#FFFFFF]/12 active:bg-[#FFFFFF]/20 transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
                 >
-                  <Menu size={22} strokeWidth={2.1} />
+                  <Menu size={26} strokeWidth={2.1} />
                 </button>
 
                 <button
@@ -929,12 +954,12 @@ export function ClientApp({
                     setSearchQuery('');
                   }}
                   aria-label="Início ZUNET"
-                  className="absolute left-1/2 -translate-x-1/2 min-h-[44px] flex items-center justify-center shrink-0"
+                  className="absolute left-1/2 -translate-x-1/2 min-h-[52px] flex items-center justify-center shrink-0"
                 >
-                  <ZunetLogo size="lg" dark showWordmark={false} />
+                  <ZunetLogo size="xl" dark showWordmark={false} />
                 </button>
 
-                <div className="flex items-center gap-0.5 -mr-1.5 shrink-0">
+                <div className="flex items-center gap-1 -mr-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => {
@@ -945,17 +970,17 @@ export function ClientApp({
                       setNotificationsOpen(true);
                     }}
                     aria-label="Notificações"
-                    className="relative w-[40px] h-[40px] rounded-full hover:bg-[#FFFFFF]/12 active:bg-[#FFFFFF]/20 transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
+                    className="relative w-[46px] h-[46px] rounded-full hover:bg-[#FFFFFF]/12 active:bg-[#FFFFFF]/20 transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
                   >
-                    <Bell size={20} strokeWidth={2} />
+                    <Bell size={24} strokeWidth={2} />
                     {unreadNotificationsCount > 0 ? (
-                      <span className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#EF4444] text-[#FFFFFF] text-[9.5px] font-extrabold tabular-nums flex items-center justify-center ring-[1.5px] ring-[#FFFFFF]">
+                      <span className="absolute top-1.5 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] text-[#FFFFFF] text-[10.5px] font-extrabold tabular-nums flex items-center justify-center ring-[1.5px] ring-[#FFFFFF]">
                         {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                       </span>
                     ) : (
                       <span
                         aria-hidden="true"
-                        className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-[#EF4444] ring-[1.5px] ring-[#FFFFFF]"
+                        className="absolute top-2.5 right-2.5 w-3 h-3 rounded-full bg-[#EF4444] ring-[1.5px] ring-[#FFFFFF]"
                       />
                     )}
                   </button>
@@ -967,10 +992,10 @@ export function ClientApp({
                       setBagSubTab('itens');
                     }}
                     aria-label={`Sacola (${sacolaBadgeCount})`}
-                    className="relative w-[40px] h-[40px] rounded-full hover:bg-[#FFFFFF]/12 active:bg-[#FFFFFF]/20 transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
+                    className="relative w-[46px] h-[46px] rounded-full hover:bg-[#FFFFFF]/12 active:bg-[#FFFFFF]/20 transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
                   >
-                    <ShoppingBag size={20} strokeWidth={2} />
-                    <span className="absolute top-1 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#FFFFFF] text-[#B91C1C] text-[10px] font-extrabold tabular-nums flex items-center justify-center shadow-xs">
+                    <ShoppingBag size={24} strokeWidth={2} />
+                    <span className="absolute top-1.5 right-0.5 min-w-[19px] h-[19px] px-1 rounded-full bg-[#FFFFFF] text-[#B91C1C] text-[11px] font-extrabold tabular-nums flex items-center justify-center shadow-xs">
                       {sacolaBadgeCount > 99 ? '99+' : sacolaBadgeCount}
                     </span>
                   </button>
@@ -1013,14 +1038,14 @@ export function ClientApp({
             </div>
 
             {/* Faixa claro rosada (#FDF2F2) encaixada com bordas superiores arredondadas */}
-            <div className="bg-[#FDF2F2] rounded-t-2xl px-4 pt-3 pb-3 border-b border-[#F5D0D0]/70 text-[#111827]">
+            <div className="bg-[#FDF2F2] rounded-t-2xl px-4 pt-2.5 pb-2.5 border-b border-[#F5D0D0]/70 text-[#111827] flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setCustomNeighborhoodInput('');
                   setCityPickerOpen(true);
                 }}
-                className="flex items-center gap-1.5 max-w-full text-left group py-0.5"
+                className="flex items-center gap-1.5 min-w-0 text-left group py-0.5"
               >
                 <MapPin size={15} strokeWidth={2.3} className="text-[#B91C1C] shrink-0" />
                 <span className="text-[13px] font-bold text-[#111827] truncate">
@@ -1032,6 +1057,13 @@ export function ClientApp({
                   className="text-[#B91C1C] shrink-0 transition-transform group-hover:translate-y-0.5"
                 />
               </button>
+
+              <ZunetLocationTicker
+                phrases={state.tickerPhrases}
+                enabled={state.tickerEnabled}
+                intervalMs={state.tickerIntervalMs}
+                onAction={handleTickerAction}
+              />
             </div>
           </header>
 
@@ -1148,8 +1180,8 @@ export function ClientApp({
                       onClick={() => setHomeFilter(pill.id)}
                       className={`h-[38px] px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors inline-flex items-center gap-1.5 ${
                         active
-                          ? 'bg-[#111827] text-[#FFFFFF] border border-[#111827]'
-                          : 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#374151] hover:border-[#9CA3AF]'
+                          ? 'bg-[#B91C1C] text-[#FFFFFF] border border-[#B91C1C]'
+                          : 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#374151] hover:border-[#FCA5A5]'
                       }`}
                     >
                       <PillIcon
@@ -1689,60 +1721,12 @@ export function ClientApp({
       )}
 
       {/* ===================== BOTTOM NAVIGATION FIXA ===================== */}
-      <nav
-        aria-label="Navegação principal ZUNET"
-        className="shrink-0 w-full min-h-[68px] pb-[calc(10px+env(safe-area-inset-bottom))] bg-[#FFFFFF] border-t border-[#E4E4E7] flex px-2 pt-1.5 z-30"
-      >
-        {(
-          [
-            {
-              id: 'inicio',
-              label: 'Início',
-              icon: <Home size={21} strokeWidth={1.9} />,
-            },
-            {
-              id: 'busca',
-              label: 'Busca',
-              icon: <Search size={21} strokeWidth={1.9} />,
-            },
-            {
-              id: 'sacola',
-              label: 'Sacola',
-              icon: <ShoppingBag size={21} strokeWidth={1.9} />,
-              badge: sacolaBadgeCount,
-            },
-            {
-              id: 'perfil',
-              label: 'Perfil',
-              icon: <User size={21} strokeWidth={1.9} />,
-            },
-          ] as const
-        ).map((item) => {
-          const active = tab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setTab(item.id);
-              }}
-              className={`relative flex-1 h-[52px] flex flex-col items-center justify-center gap-1 text-[11px] transition-colors ${
-                active
-                  ? 'font-bold text-[#A8242C]'
-                  : 'font-medium text-[#6B7280] hover:text-[#111111]'
-              }`}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-              {'badge' in item && item.badge > 0 && (
-                <span className="absolute top-0.5 left-[calc(50%+8px)] min-w-[18px] h-[18px] px-1 rounded-full bg-[#A8242C] text-[#FFFFFF] text-[10.5px] font-bold flex items-center justify-center tabular-nums ring-2 ring-[#FFFFFF]">
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+      <ZunetBottomNav
+        activeTab={tab}
+        onTabChange={setTab}
+        bagCount={sacolaBadgeCount}
+        onQuickAction={handleOpenQuickQuote}
+      />
 
       {/* ===================== MODAL SELETOR DE CIDADE ===================== */}
       {cityPickerOpen && (
@@ -2426,6 +2410,107 @@ export function ClientApp({
               Buscar código
             </button>
           </form>
+        </div>
+      )}
+
+      {/* ===================== MODAL AÇÃO RÁPIDA: PEDIR ORÇAMENTO ===================== */}
+      {quickQuoteSheetOpen && (
+        <div
+          onClick={() => setQuickQuoteSheetOpen(false)}
+          className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/50 z-50 flex items-end"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-[calc(24px+env(safe-area-inset-bottom))] space-y-3.5 max-h-[80dvh] flex flex-col border-t border-[#E4E4E7]"
+          >
+            <div className="w-10 h-1 rounded-full bg-[#E4E4E7] mx-auto shrink-0" />
+            <div className="flex items-start justify-between gap-2 shrink-0">
+              <div>
+                <div className="text-[17px] font-extrabold text-[#09090B]">
+                  Pedir orçamento
+                </div>
+                <div className="text-[12.5px] text-[#52525B] mt-0.5">
+                  {activeStores.length > 0
+                    ? `Escolha uma loja em ${cityLabel}`
+                    : `${cityLabel} · Lojas disponíveis em breve`}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuickQuoteSheetOpen(false)}
+                aria-label="Fechar"
+                className="w-[40px] h-[40px] -mr-2 -mt-1 flex items-center justify-center text-[#52525B]"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {activeStores.length > 0 ? (
+              <div className="overflow-y-auto overscroll-contain space-y-2 pr-0.5">
+                {activeStores.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => {
+                      setQuickQuoteSheetOpen(false);
+                      setQuoteStore(st);
+                      setQuoteServiceId(null);
+                      setQuoteDevice('');
+                      setQuoteIssue('');
+                      setQuoteBudget('');
+                      setQuoteDeliveryMode(st.freeDelivery ? 'entrega' : 'retirada');
+                    }}
+                    className="w-full p-3 rounded-2xl border border-[#E4E4E7] hover:border-[#991B1B] bg-[#FFFFFF] flex items-center gap-3 text-left transition-colors"
+                  >
+                    <StoreAvatar store={st} size="sm" />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[14px] font-bold text-[#09090B] truncate">
+                        {st.name}
+                      </div>
+                      <div className="text-[12px] text-[#52525B] truncate">
+                        {st.categoryLabel} · {st.etaText}
+                      </div>
+                    </div>
+                    <ChevronRight size={16} className="text-[#991B1B] shrink-0" />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-[13.5px] text-[#52525B] leading-relaxed">
+                  As primeiras lojas e assistências de {cityLabel} estão sendo cadastradas. Assim que estiverem ativas, você poderá solicitar orçamentos direto por aqui.
+                </p>
+                <div className="flex flex-col gap-2">
+                  {!currentUser && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickQuoteSheetOpen(false);
+                        if (onStartClientSignup) {
+                          onStartClientSignup();
+                        } else {
+                          goToAuth();
+                        }
+                      }}
+                      className="w-full h-[46px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] text-[14px] font-bold transition-colors"
+                    >
+                      Criar conta grátis
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickQuoteSheetOpen(false);
+                      onStartStoreRegistration();
+                    }}
+                    className="w-full h-[44px] rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F8F8F9] text-[#09090B] text-[13.5px] font-bold transition-colors"
+                  >
+                    Cadastrar minha loja na ZUNET
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

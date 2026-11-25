@@ -24,6 +24,7 @@
 
   html,
   body {
+    background-color: #B91C1C;
     overflow-x: hidden;
     overscroll-behavior: none;
     width: 100%;
@@ -32,9 +33,12 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  #root {
+    background-color: #FFFFFF;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: var(--bg-surface);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

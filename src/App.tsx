@@ -107,8 +107,8 @@ function KoraRouter() {
       document.body.style.backgroundColor = '#1C0A0B';
       if (themeMeta) themeMeta.setAttribute('content', '#7A1D1D');
     } else {
-      document.documentElement.style.backgroundColor = '#FFFFFF';
-      document.body.style.backgroundColor = '#F8F8F9';
+      document.documentElement.style.backgroundColor = '#B91C1C';
+      document.body.style.backgroundColor = '#B91C1C';
       if (themeMeta) themeMeta.setAttribute('content', '#B91C1C');
     }
   }, [showSplash]);

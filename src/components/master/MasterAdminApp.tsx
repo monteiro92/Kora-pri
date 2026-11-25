@@ -17,6 +17,7 @@ import {
   Upload,
   Wallet,
   X,
+  Zap,
 } from 'lucide-react';
 import { BALSAS_NEIGHBORHOODS } from '../../utils/seedData';
 import { useKora } from '../../context/KoraContext';
@@ -33,6 +34,7 @@ import {
 import { EmptyState, KoraLogo, StoreAvatar, VerifiedBadge } from '../BrandUI';
 import { BannerManagerSection } from './BannerManagerSection';
 import { StoreRotationSection } from './StoreRotationSection';
+import { ZunetAdminTickerManager } from '../ZunetLocationTicker';
 
 type MasterSection =
   | 'visao_geral'
@@ -42,6 +44,7 @@ type MasterSection =
   | 'planos'
   | 'financeiro'
   | 'banners'
+  | 'frases'
   | 'rodizio'
   | 'suporte';
 
@@ -57,6 +60,7 @@ const NAV_ITEMS: {
   { id: 'planos', label: 'Planos e cobrança', icon: CreditCard },
   { id: 'financeiro', label: 'Financeiro', icon: Wallet },
   { id: 'banners', label: 'Gerenciar Banners', icon: ImageIcon },
+  { id: 'frases', label: 'Loop de Frases', icon: Zap },
   { id: 'rodizio', label: 'Rodízio de Lojas', icon: RefreshCw },
   { id: 'suporte', label: 'Suporte', icon: Headset },
 ];
@@ -94,6 +98,9 @@ export function MasterAdminApp({
     refreshStoreRotation,
     masterAdminToken,
     masterResolveTicket,
+    masterUpdateTickerPhrases,
+    masterToggleTickerEnabled,
+    masterUpdateTickerInterval,
   } = useKora();
 
   const handleLogout = onLogout ?? logout;
@@ -1326,6 +1333,23 @@ export function MasterAdminApp({
               onSessionExpired={handleLogout}
               onPublicBannersChanged={refreshPublicBanners}
             />
+          )}
+
+          {/* ===================== SEÇÃO LOOP DE FRASES (TOPO) ===================== */}
+          {section === 'frases' && (
+            <div className="space-y-4">
+              <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+                Loop de Frases (Topo)
+              </h1>
+              <ZunetAdminTickerManager
+                phrases={state.tickerPhrases}
+                enabled={state.tickerEnabled}
+                intervalMs={state.tickerIntervalMs}
+                onChangePhrases={masterUpdateTickerPhrases}
+                onToggleEnabled={masterToggleTickerEnabled}
+                onChangeInterval={masterUpdateTickerInterval}
+              />
+            </div>
           )}
 
           {/* ===================== SEÇÃO RODÍZIO DE LOJAS ===================== */}

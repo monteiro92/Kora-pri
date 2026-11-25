@@ -129,7 +129,8 @@ export function SplashScreen({
       if (themeMeta) {
         themeMeta.setAttribute('content', '#B91C1C');
       }
-      document.body.style.backgroundColor = '#F8F8F9';
+      document.documentElement.style.backgroundColor = '#B91C1C';
+      document.body.style.backgroundColor = '#B91C1C';
     }, Math.max(3800, durationMs - 650));
 
     const finishTimer = window.setTimeout(() => {
@@ -139,7 +140,8 @@ export function SplashScreen({
     return () => {
       window.clearTimeout(restoreThemeTimer);
       window.clearTimeout(finishTimer);
-      document.body.style.backgroundColor = '#F8F8F9';
+      document.documentElement.style.backgroundColor = '#B91C1C';
+      document.body.style.backgroundColor = '#B91C1C';
     };
   }, [onFinish, durationMs]);
 

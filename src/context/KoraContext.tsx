@@ -73,6 +73,10 @@ import {
   updateOrderStatusInFirestore,
 } from '../services/firestoreSync';
 import { formatNowTime, getInitials, NEXT_ORDER_STATUS } from '../utils/format';
+import {
+  INITIAL_TICKER_PHRASES,
+  TickerPhrase,
+} from '../components/ZunetLocationTicker';
 
 const STORAGE_KEY = 'zunet_app_state_v1';
 
@@ -94,6 +98,9 @@ interface KoraState {
   currentUserId: string | null;
   cart: CartItem[];
   selectedNeighborhood: string;
+  tickerPhrases: TickerPhrase[];
+  tickerEnabled: boolean;
+  tickerIntervalMs: number;
 }
 
 const DEMO_USER_IDS = new Set([
@@ -188,6 +195,9 @@ const DEFAULT_STATE: KoraState = {
   currentUserId: null,
   cart: INITIAL_CART_ITEMS,
   selectedNeighborhood: '',
+  tickerPhrases: INITIAL_TICKER_PHRASES,
+  tickerEnabled: true,
+  tickerIntervalMs: 3500,
 };
 
 function loadState(): KoraState {
@@ -371,6 +381,17 @@ function loadState(): KoraState {
         parsed.selectedNeighborhood.trim()
           ? parsed.selectedNeighborhood
           : DEFAULT_STATE.selectedNeighborhood,
+      tickerPhrases: Array.isArray(parsed.tickerPhrases)
+        ? parsed.tickerPhrases
+        : DEFAULT_STATE.tickerPhrases,
+      tickerEnabled:
+        typeof parsed.tickerEnabled === 'boolean'
+          ? parsed.tickerEnabled
+          : DEFAULT_STATE.tickerEnabled,
+      tickerIntervalMs:
+        typeof parsed.tickerIntervalMs === 'number' && parsed.tickerIntervalMs >= 1000
+          ? parsed.tickerIntervalMs
+          : DEFAULT_STATE.tickerIntervalMs,
     };
   } catch {
     return DEFAULT_STATE;
@@ -508,6 +529,9 @@ interface KoraContextValue {
   masterUpdateInvoiceStatus: (invoiceId: string, status: Invoice['status']) => void;
   masterCreateInvoice: (storeId: string, dueDate: string) => void;
   masterUpdateBanner: (banner: PromoBanner) => void;
+  masterUpdateTickerPhrases: (phrases: TickerPhrase[]) => void;
+  masterToggleTickerEnabled: (enabled: boolean) => void;
+  masterUpdateTickerInterval: (intervalMs: number) => void;
   publicBanners: HomeBanner[];
   publicBannersLoaded: boolean;
   refreshPublicBanners: () => Promise<void>;
@@ -934,6 +958,34 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       // ignore storage quota issues
     }
   }, [state]);
+
+  useEffect(() => {
+    const handleStorageSync = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY || !e.newValue) return;
+      try {
+        const parsed = JSON.parse(e.newValue) as Partial<KoraState>;
+        if (!parsed || typeof parsed !== 'object') return;
+        setState((prev) => ({
+          ...prev,
+          tickerPhrases: Array.isArray(parsed.tickerPhrases)
+            ? parsed.tickerPhrases
+            : prev.tickerPhrases,
+          tickerEnabled:
+            typeof parsed.tickerEnabled === 'boolean'
+              ? parsed.tickerEnabled
+              : prev.tickerEnabled,
+          tickerIntervalMs:
+            typeof parsed.tickerIntervalMs === 'number' && parsed.tickerIntervalMs >= 1000
+              ? parsed.tickerIntervalMs
+              : prev.tickerIntervalMs,
+        }));
+      } catch {
+        // ignore invalid storage payload
+      }
+    };
+    window.addEventListener('storage', handleStorageSync);
+    return () => window.removeEventListener('storage', handleStorageSync);
+  }, []);
 
   const currentUser =
     state.users.find((u) => u.id === state.currentUserId) ?? null;
@@ -2161,6 +2213,18 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({ ...prev, banner }));
   };
 
+  const masterUpdateTickerPhrases = (tickerPhrases: TickerPhrase[]) => {
+    setState((prev) => ({ ...prev, tickerPhrases }));
+  };
+
+  const masterToggleTickerEnabled = (tickerEnabled: boolean) => {
+    setState((prev) => ({ ...prev, tickerEnabled }));
+  };
+
+  const masterUpdateTickerInterval = (tickerIntervalMs: number) => {
+    setState((prev) => ({ ...prev, tickerIntervalMs }));
+  };
+
   const createSupportTicket = (subject: string, message: string) => {
     if (!currentUser) return;
     const ticket: SupportTicket = {
@@ -2247,6 +2311,9 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         masterUpdateInvoiceStatus,
         masterCreateInvoice,
         masterUpdateBanner,
+        masterUpdateTickerPhrases,
+        masterToggleTickerEnabled,
+        masterUpdateTickerInterval,
         publicBanners,
         publicBannersLoaded,
         refreshPublicBanners,
