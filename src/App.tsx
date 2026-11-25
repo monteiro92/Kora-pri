@@ -103,13 +103,13 @@ function KoraRouter() {
   useEffect(() => {
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (showSplash) {
-      document.documentElement.style.backgroundColor = '#0D0204';
-      document.body.style.backgroundColor = '#0D0204';
-      if (themeMeta) themeMeta.setAttribute('content', '#0D0204');
+      document.documentElement.style.backgroundColor = '#1C0A0B';
+      document.body.style.backgroundColor = '#1C0A0B';
+      if (themeMeta) themeMeta.setAttribute('content', '#7A1D1D');
     } else {
       document.documentElement.style.backgroundColor = '#FFFFFF';
       document.body.style.backgroundColor = '#F8F8F9';
-      if (themeMeta) themeMeta.setAttribute('content', '#FFFFFF');
+      if (themeMeta) themeMeta.setAttribute('content', '#B91C1C');
     }
   }, [showSplash]);
 
@@ -179,7 +179,7 @@ function KoraRouter() {
       {showSplash && (
         <SplashScreen
           onFinish={handleSplashFinish}
-          durationMs={3200}
+          durationMs={4800}
           cityName={selectedCity?.name ?? 'Balsas'}
         />
       )}
@@ -191,7 +191,7 @@ function KoraRouter() {
     return (
       <SplashScreen
         onFinish={handleSplashFinish}
-        durationMs={3200}
+        durationMs={4800}
         cityName={selectedCity?.name ?? 'Balsas'}
       />
     );

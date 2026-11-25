@@ -931,7 +931,7 @@ export function ClientApp({
                   aria-label="Início ZUNET"
                   className="absolute left-1/2 -translate-x-1/2 min-h-[44px] flex items-center justify-center shrink-0"
                 >
-                  <ZunetLogo size="sm" dark showWordmark />
+                  <ZunetLogo size="lg" dark showWordmark={false} />
                 </button>
 
                 <div className="flex items-center gap-0.5 -mr-1.5 shrink-0">
@@ -1024,7 +1024,7 @@ export function ClientApp({
               >
                 <MapPin size={15} strokeWidth={2.3} className="text-[#B91C1C] shrink-0" />
                 <span className="text-[13px] font-bold text-[#111827] truncate">
-                  {cityLabel} • {activeNeighborhood}
+                  {selectedCity?.name ?? 'Balsas'}
                 </span>
                 <ChevronDown
                   size={14}
