@@ -312,7 +312,7 @@ function KoraRouter() {
     }
     if (currentUser?.role === 'admin' && !masterSessionChecked) {
       return (
-        <div className="min-h-screen w-full flex items-center justify-center bg-[#16181D] text-white text-[14px] font-semibold">
+        <div className="min-h-dvh w-full flex items-center justify-center bg-[#16181D] text-white text-[14px] font-semibold">
           Validando sessão MASTER ADMIN...
         </div>
       );
@@ -447,7 +447,7 @@ function KoraRouter() {
     }
     if (!masterSessionChecked) {
       return (
-        <div className="min-h-screen w-full flex items-center justify-center bg-[#16181D] text-white text-[14px] font-semibold">
+        <div className="min-h-dvh w-full flex items-center justify-center bg-[#16181D] text-white text-[14px] font-semibold">
           Validando sessão MASTER ADMIN...
         </div>
       );
