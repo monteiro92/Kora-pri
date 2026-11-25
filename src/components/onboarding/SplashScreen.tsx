@@ -121,27 +121,25 @@ export function SplashScreen({
 }: SplashScreenProps) {
   useEffect(() => {
     const themeMeta = document.querySelector('meta[name="theme-color"]');
+    const previousThemeColor = themeMeta?.getAttribute('content');
+
     if (themeMeta) {
       themeMeta.setAttribute('content', '#7A1D1D');
     }
 
-    const restoreThemeTimer = window.setTimeout(() => {
-      if (themeMeta) {
-        themeMeta.setAttribute('content', '#B91C1C');
-      }
-      document.documentElement.style.backgroundColor = '#B91C1C';
-      document.body.style.backgroundColor = '#B91C1C';
-    }, Math.max(3800, durationMs - 650));
-
-    const finishTimer = window.setTimeout(() => {
-      onFinish();
-    }, durationMs);
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    const finishTimer = window.setTimeout(
+      onFinish,
+      prefersReducedMotion ? 0 : durationMs
+    );
 
     return () => {
-      window.clearTimeout(restoreThemeTimer);
       window.clearTimeout(finishTimer);
-      document.documentElement.style.backgroundColor = '#B91C1C';
-      document.body.style.backgroundColor = '#B91C1C';
+      if (themeMeta && previousThemeColor !== null) {
+        themeMeta.setAttribute('content', previousThemeColor);
+      }
     };
   }, [onFinish, durationMs]);
 
@@ -150,6 +148,7 @@ export function SplashScreen({
       role="status"
       aria-label="Iniciando ZUNET"
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C0A0B] select-none overflow-hidden zunet-open-overlay"
+      style={{ '--zunet-open-duration': `${durationMs}ms` } as React.CSSProperties}
     >
       {/* Palco full-viewport com gradiente radial carmesim da abertura */}
       <div className="relative w-full h-full zunet-open-stage flex flex-col items-center justify-center overflow-hidden">
