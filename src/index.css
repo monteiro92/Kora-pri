@@ -117,7 +117,7 @@
 .zunet-open-dot-6 { left: 89%; top: 76%; animation-delay: -2.4s; }
 
 .zunet-open-ttl {
-  animation: zunetOpenTitle 4.8s ease both;
+  animation: zunetOpenTitle var(--zunet-open-duration, 4.8s) ease both;
 }
 
 .zunet-open-tile {
@@ -133,7 +133,7 @@
   gap: 10px;
   opacity: 0;
   will-change: transform, opacity;
-  animation: zunetOpenTile 4.8s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: zunetOpenTile var(--zunet-open-duration, 4.8s) cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 .zunet-open-tile-icon {
@@ -168,7 +168,7 @@
   border: 2px solid rgba(255, 255, 255, 0.6);
   opacity: 0;
   will-change: transform, opacity;
-  animation: zunetOpenRing 4.8s ease-out both;
+  animation: zunetOpenRing var(--zunet-open-duration, 4.8s) ease-out both;
 }
 
 .zunet-open-logo {
@@ -180,7 +180,7 @@
   text-align: center;
   opacity: 0;
   will-change: transform, opacity, filter;
-  animation: zunetOpenLogo 4.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: zunetOpenLogo var(--zunet-open-duration, 4.8s) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .zunet-open-wipe {
@@ -189,11 +189,11 @@
   background: #FFF9F8;
   clip-path: circle(0% at 50% 50%);
   will-change: clip-path;
-  animation: zunetOpenWipe 4.8s cubic-bezier(0.6, 0, 0.2, 1) both;
+  animation: zunetOpenWipe var(--zunet-open-duration, 4.8s) cubic-bezier(0.6, 0, 0.2, 1) both;
 }
 
 .zunet-open-overlay {
-  animation: zunetOpenFadeOut 0.45s ease-out 4.35s forwards;
+  animation: zunetOpenFadeOut 0.45s ease-out calc(var(--zunet-open-duration, 4.8s) - 0.45s) forwards;
 }
 
 @keyframes zunetOpenTwinkle {
@@ -296,6 +296,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .zunet-open-overlay,
   .zunet-open-dot,
   .zunet-open-ttl,
   .zunet-open-tile,
