@@ -19,7 +19,7 @@ export function ZunetBottomNav({
       aria-label="Navegação principal"
       className="shrink-0 relative w-full z-30 bg-white border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="max-w-md mx-auto h-[72px] grid grid-cols-5 items-center px-1">
+      <div className="max-w-md mx-auto h-[62px] grid grid-cols-5 items-center px-1">
         {/* Aba 1: Início */}
         <button
           type="button"

@@ -149,7 +149,7 @@ export function StoreRegistration({
 
   return (
     <MobileShell bgClassName="bg-white">
-      <div className="flex-1 min-h-dvh bg-white pt-[env(safe-area-inset-top)] flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 h-full bg-white pt-[env(safe-area-inset-top)] flex flex-col overflow-hidden">
         <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-32">
         <div className="flex items-center justify-between h-[44px]">
           <button
