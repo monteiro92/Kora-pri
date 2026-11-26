@@ -72,8 +72,27 @@ import {
   subscribeClientOrdersFromFirestore,
   syncUserProfileToFirestore,
   updateOrderStatusInFirestore,
+  updateOrderTrackingInFirestore,
 } from '../services/firestoreSync';
+import {
+  logStageWhatsAppDispatch,
+  syncOrderTrackingToServer,
+} from '../services/orderTrackingApi';
+import {
+  ManagedStoreRecord,
+  OperationalAdminRecord,
+  toggleMasterStoreVerifyApi,
+  updateMasterStoreStatusApi,
+} from '../services/rbacApi';
 import { formatNowTime, getInitials, NEXT_ORDER_STATUS } from '../utils/format';
+import {
+  buildInitialOrderWhatsAppMessage,
+  buildOrderTrackingUrl,
+  buildStageChangeWhatsAppMessage,
+  buildWhatsAppLinkWithOptionalPhone,
+  cleanOrderCode,
+  PIN_MAX_ATTEMPTS,
+} from '../utils/whatsappTracking';
 import {
   INITIAL_TICKER_PHRASES,
   TickerPhrase,
@@ -486,7 +505,44 @@ interface KoraContextValue {
     deliveryAddress?: string;
     estimatedTotal?: number;
   }) => Order | null;
-  advanceOrderStatus: (orderId: string, nextStatus: OrderStatus) => { ok: boolean; error?: string };
+  advanceOrderStatus: (
+    orderId: string,
+    nextStatus: OrderStatus
+  ) => {
+    ok: boolean;
+    error?: string;
+    whatsappUrl?: string;
+    whatsappMessage?: string;
+    clientPhone?: string;
+  };
+  ensureOrderPin: (orderId: string) => {
+    ok: boolean;
+    error?: string;
+    pin?: string;
+    trackingUrl?: string;
+    whatsappMessage?: string;
+    whatsappUrl?: string;
+  };
+  verifyOrderPinLocal: (
+    orderCode: string,
+    pin: string,
+    whatsapp: string
+  ) => {
+    ok: boolean;
+    error?: string;
+    order?: Order;
+    cliente_id?: string;
+    expired?: boolean;
+    locked?: boolean;
+    remainingAttempts?: number;
+  };
+  syncLinkedClientToOrder: (params: {
+    orderId: string;
+    clienteId: string;
+    whatsapp: string;
+    clientName: string;
+    storeId: string;
+  }) => void;
   confirmOrderDelivered: (orderId: string) => void;
   sendOrderQuote: (orderId: string, newTotal: number, estimatedDeliveryLabel: string, quoteNote: string) => void;
   updateOrderInternalNotes: (orderId: string, notes: string) => void;
@@ -503,6 +559,22 @@ interface KoraContextValue {
   ) => NotificationItem | null;
   toggleStoreOpen: (storeId: string) => void;
   updateStoreLogo: (storeId: string, logoUrl?: string) => void;
+  updateStoreProfile: (
+    storeId: string,
+    patch: Partial<
+      Pick<
+        Store,
+        | 'name'
+        | 'whatsapp'
+        | 'address'
+        | 'neighborhood'
+        | 'categoryLabel'
+        | 'freeDelivery'
+        | 'hours'
+        | 'etaText'
+      >
+    >
+  ) => void;
   upgradeStorePlan: (storeId: string, plan: PlanId) => void;
   addService: (storeId: string, input: CreateServiceInput) => void;
   updateService: (serviceId: string, patch: Partial<ServiceItem>) => void;
@@ -579,6 +651,24 @@ interface KoraContextValue {
   masterSessionChecked: boolean;
   setMasterAdminToken: (token: string | null) => void;
   completeMasterAdminLogin: (token: string, email?: string) => void;
+  operationalAdminToken: string | null;
+  operationalAdmin: OperationalAdminRecord | null;
+  completeOperationalAdminLogin: (
+    token: string,
+    admin: OperationalAdminRecord
+  ) => void;
+  storeOwnerToken: string | null;
+  completeStoreOwnerLogin: (token: string, store: ManagedStoreRecord) => void;
+  syncManagedStoresIntoState: (managedStores: ManagedStoreRecord[]) => void;
+  completeDemoLogin: (
+    role: 'cliente' | 'lojista' | 'admin',
+    options?: {
+      masterToken?: string;
+      storeToken?: string;
+      storeId?: string;
+      email?: string;
+    }
+  ) => void;
   createSupportTicket: (subject: string, message: string) => void;
   masterResolveTicket: (ticketId: string) => void;
   resetDemoData: () => void;
@@ -594,11 +684,16 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
   const [storeProducts, setStoreProducts] = useState<StoreProduct[]>([]);
   const [storeCategories, setStoreCategories] = useState<StoreProductCategoryItem[]>([]);
   const [storeProductsLoaded, setStoreProductsLoaded] = useState(false);
-  // Bearer token mantido exclusivamente em memória JS/React (nunca em localStorage/sessionStorage)
+  // Bearer tokens mantidos exclusivamente em memória JS/React (nunca em localStorage/sessionStorage)
   const [masterAdminToken, setMasterAdminToken] = useState<string | null>(null);
   const [masterSessionChecked, setMasterSessionChecked] = useState(false);
+  const [operationalAdminToken, setOperationalAdminToken] = useState<string | null>(null);
+  const [operationalAdmin, setOperationalAdmin] = useState<OperationalAdminRecord | null>(null);
+  const [storeOwnerToken, setStoreOwnerToken] = useState<string | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [firebaseAuthReady, setFirebaseAuthReady] = useState(false);
+
+  const activeAuthToken = masterAdminToken || operationalAdminToken || storeOwnerToken;
 
   const upsertFirebaseUserIntoState = useCallback(
     (
@@ -753,7 +848,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
 
   const refreshStoreProducts = useCallback(async () => {
     try {
-      const data = await fetchStoreProductsApi(undefined, true);
+      const data = await fetchStoreProductsApi(undefined, true, activeAuthToken);
       if (Array.isArray(data.products)) {
         setStoreProducts(hydrateStoreProducts(data.products));
       }
@@ -765,7 +860,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setStoreProductsLoaded(true);
     }
-  }, [hydrateStoreProducts]);
+  }, [hydrateStoreProducts, activeAuthToken]);
 
   const getProductsForStoreLive = useCallback(
     (storeId: string, options?: { includeOutOfStock?: boolean }): StoreProduct[] => {
@@ -786,7 +881,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
   const createStoreProduct = useCallback(
     async (payload: UpsertStoreProductPayload) => {
       try {
-        const res = await createStoreProductApi(payload);
+        const res = await createStoreProductApi(payload, activeAuthToken);
         setStoreProducts(hydrateStoreProducts(res.products));
         setStoreCategories(res.categories);
         return { ok: true, product: res.product };
@@ -797,13 +892,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         };
       }
     },
-    [hydrateStoreProducts]
+    [hydrateStoreProducts, activeAuthToken]
   );
 
   const updateStoreProduct = useCallback(
     async (productId: string, payload: UpsertStoreProductPayload) => {
       try {
-        const res = await updateStoreProductApi(productId, payload);
+        const res = await updateStoreProductApi(productId, payload, activeAuthToken);
         setStoreProducts(hydrateStoreProducts(res.products));
         setStoreCategories(res.categories);
         return { ok: true, product: res.product };
@@ -814,13 +909,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         };
       }
     },
-    [hydrateStoreProducts]
+    [hydrateStoreProducts, activeAuthToken]
   );
 
   const patchStoreProduct = useCallback(
     async (productId: string, payload: PatchStoreProductPayload) => {
       try {
-        const res = await patchStoreProductApi(productId, payload);
+        const res = await patchStoreProductApi(productId, payload, activeAuthToken);
         setStoreProducts(hydrateStoreProducts(res.products));
         setStoreCategories(res.categories);
         return { ok: true, product: res.product };
@@ -831,13 +926,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         };
       }
     },
-    [hydrateStoreProducts]
+    [hydrateStoreProducts, activeAuthToken]
   );
 
   const deleteStoreProduct = useCallback(
     async (productId: string, storeId: string) => {
       try {
-        const res = await deleteStoreProductApi(productId, storeId);
+        const res = await deleteStoreProductApi(productId, storeId, activeAuthToken);
         setStoreProducts(hydrateStoreProducts(res.products));
         setStoreCategories(res.categories);
         return { ok: true };
@@ -848,26 +943,29 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         };
       }
     },
-    [hydrateStoreProducts]
+    [hydrateStoreProducts, activeAuthToken]
   );
 
-  const addStoreCategory = useCallback(async (storeId: string, name: string) => {
-    try {
-      const res = await createStoreCategoryApi(storeId, name);
-      setStoreCategories(res.categories);
-      return { ok: true, category: res.category };
-    } catch (err) {
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : 'Não foi possível criar a categoria.',
-      };
-    }
-  }, []);
+  const addStoreCategory = useCallback(
+    async (storeId: string, name: string) => {
+      try {
+        const res = await createStoreCategoryApi(storeId, name, activeAuthToken);
+        setStoreCategories(res.categories);
+        return { ok: true, category: res.category };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Não foi possível criar a categoria.',
+        };
+      }
+    },
+    [activeAuthToken]
+  );
 
   const deleteStoreCategory = useCallback(
     async (categoryId: string, storeId: string) => {
       try {
-        const res = await deleteStoreCategoryApi(categoryId, storeId);
+        const res = await deleteStoreCategoryApi(categoryId, storeId, activeAuthToken);
         setStoreProducts(hydrateStoreProducts(res.products));
         setStoreCategories(res.categories);
         return { ok: true };
@@ -878,7 +976,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         };
       }
     },
-    [hydrateStoreProducts]
+    [hydrateStoreProducts, activeAuthToken]
   );
 
   useEffect(() => {
@@ -964,7 +1062,12 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      // Nunca persistir senhas em texto plano no localStorage do navegador
+      const sanitizedState: KoraState = {
+        ...state,
+        users: state.users.map((u) => ({ ...u, password: '' })),
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitizedState));
     } catch {
       // ignore storage quota issues
     }
@@ -1099,6 +1202,249 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const completeOperationalAdminLogin = useCallback(
+    (token: string, admin: OperationalAdminRecord) => {
+      setMasterAdminToken(null);
+      setStoreOwnerToken(null);
+      setOperationalAdminToken(token);
+      setOperationalAdmin(admin);
+      setState((prev) => ({
+        ...prev,
+        currentUserId: null,
+        guestMode: false,
+      }));
+    },
+    []
+  );
+
+  const syncManagedStoresIntoState = useCallback(
+    (managedStores: ManagedStoreRecord[]) => {
+      if (!Array.isArray(managedStores) || managedStores.length === 0) return;
+      setState((prev) => {
+        const byId = new Map(prev.stores.map((s) => [s.id, s]));
+        for (const ms of managedStores) {
+          const existing = byId.get(ms.id);
+          const mappedStatus = (
+            ['ativa', 'em_analise', 'pausada', 'recusada'].includes(ms.status)
+              ? ms.status
+              : 'em_analise'
+          ) as StoreStatus;
+          if (existing) {
+            byId.set(ms.id, {
+              ...existing,
+              name: ms.name || existing.name,
+              ownerName: ms.ownerName || existing.ownerName,
+              status: mappedStatus,
+              verified: Boolean(ms.verified),
+              isOpen: mappedStatus === 'ativa' ? existing.isOpen : false,
+              plan: (ms.plan as PlanId) || existing.plan,
+            });
+          } else {
+            byId.set(ms.id, {
+              id: ms.id,
+              ownerId: `owner-${ms.id}`,
+              ownerName: ms.ownerName || 'Responsável',
+              name: ms.name,
+              initials: getInitials(ms.name),
+              darkLogo: false,
+              document: ms.document || '00.000.000/0001-00',
+              whatsapp: ms.whatsapp || '',
+              address: ms.address || 'Centro',
+              neighborhood: ms.neighborhood || 'Centro',
+              city: ms.city || 'Balsas - MA',
+              categoryLabel: ms.categoryLabel || 'Smartphones e Assistência',
+              offerings: ['Reparos', 'Smartphones'],
+              status: mappedStatus,
+              plan: (ms.plan as PlanId) || 'gratis',
+              verified: Boolean(ms.verified),
+              isOpen: mappedStatus === 'ativa',
+              freeDelivery: ms.plan !== 'gratis',
+              distanceKm: 1.8,
+              etaText: '30–45 min',
+              rating: null,
+              reviewCount: 0,
+              hours: {
+                weekdaysStart: '08:00',
+                weekdaysEnd: '18:00',
+                saturdayStart: '08:00',
+                saturdayEnd: '12:00',
+              },
+              createdAt: ms.createdAt || new Date().toISOString(),
+            });
+          }
+        }
+        return {
+          ...prev,
+          stores: Array.from(byId.values()),
+        };
+      });
+    },
+    []
+  );
+
+  const completeStoreOwnerLogin = useCallback(
+    (token: string, store: ManagedStoreRecord) => {
+      setMasterAdminToken(null);
+      setOperationalAdminToken(null);
+      setOperationalAdmin(null);
+      setStoreOwnerToken(token);
+      syncManagedStoresIntoState([store]);
+      const userId = `owner-${store.id}`;
+      const nowIso = new Date().toISOString();
+      setState((prev) => {
+        const nextCityId = prev.selectedCityId ?? 'city-balsas-ma';
+        const existing = prev.users.find((u) => u.id === userId);
+        const ownerAccount: UserAccount = existing
+          ? {
+              ...existing,
+              role: 'lojista',
+              name: store.ownerName || existing.name,
+              email: store.ownerEmail || existing.email,
+              storeId: store.id,
+              cityId: nextCityId,
+            }
+          : {
+              id: userId,
+              role: 'lojista',
+              name: store.ownerName || store.name,
+              email: store.ownerEmail,
+              phone: store.whatsapp || '',
+              password: '',
+              storeId: store.id,
+              cityId: nextCityId,
+              createdAt: nowIso,
+            };
+        return {
+          ...prev,
+          currentUserId: userId,
+          guestMode: false,
+          selectedCityId: nextCityId,
+          users: existing
+            ? prev.users.map((u) => (u.id === userId ? ownerAccount : u))
+            : [...prev.users, ownerAccount],
+        };
+      });
+    },
+    [syncManagedStoresIntoState]
+  );
+
+  const completeDemoLogin = useCallback(
+    (
+      role: 'cliente' | 'lojista' | 'admin',
+      options?: {
+        masterToken?: string;
+        storeToken?: string;
+        storeId?: string;
+        email?: string;
+      }
+    ) => {
+      setOperationalAdminToken(null);
+      setOperationalAdmin(null);
+      if (role === 'admin') {
+        setStoreOwnerToken(null);
+        if (options?.masterToken) {
+          completeMasterAdminLogin(options.masterToken, options.email);
+        }
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+
+      if (role === 'lojista') {
+        setMasterAdminToken(null);
+        setStoreOwnerToken(options?.storeToken ?? null);
+        setState((prev) => {
+          const preferredId = options?.storeId || 'demo-store-1';
+          const targetStore =
+            prev.stores.find((s) => s.id === preferredId) ??
+            prev.stores.find((s) => s.status === 'ativa') ??
+            prev.stores[0];
+          const storeId = targetStore?.id ?? preferredId;
+          const userId = 'demo-owner-1';
+          const nextCityId = prev.selectedCityId ?? 'city-balsas-ma';
+          const existing = prev.users.find((u) => u.id === userId);
+          const demoOwner: UserAccount = existing
+            ? {
+                ...existing,
+                role: 'lojista',
+                storeId,
+                cityId: nextCityId,
+              }
+            : {
+                id: userId,
+                role: 'lojista',
+                name: targetStore?.ownerName || 'Rafael Mendes',
+                email: 'loja.demo@zunet.com.br',
+                phone: targetStore?.whatsapp || '(99) 98412-3301',
+                password: '',
+                storeId,
+                cityId: nextCityId,
+                createdAt: nowIso,
+              };
+
+          return {
+            ...prev,
+            currentUserId: userId,
+            guestMode: false,
+            selectedCityId: nextCityId,
+            users: existing
+              ? prev.users.map((u) => (u.id === userId ? demoOwner : u))
+              : [...prev.users, demoOwner],
+          };
+        });
+        return;
+      }
+
+      setMasterAdminToken(null);
+      setStoreOwnerToken(null);
+
+      setState((prev) => {
+        const userId = 'demo-cliente-1';
+        const nextCityId = prev.selectedCityId ?? 'city-balsas-ma';
+        const existing = prev.users.find((u) => u.id === userId);
+        const demoClient: UserAccount = existing
+          ? {
+              ...existing,
+              role: 'cliente',
+              cityId: nextCityId,
+            }
+          : {
+              id: userId,
+              role: 'cliente',
+              name: 'Ana Souza',
+              email: 'cliente.demo@zunet.com.br',
+              phone: '(99) 99123-4567',
+              neighborhood: 'Centro',
+              password: '',
+              cityId: nextCityId,
+              favoriteStoreIds: ['demo-store-1'],
+              addresses: [
+                {
+                  id: 'addr-demo-1',
+                  label: 'Casa',
+                  street: 'Rua Coelho Neto, 345',
+                  neighborhood: 'Centro',
+                  city: 'Balsas - MA',
+                  isDefault: true,
+                },
+              ],
+              createdAt: nowIso,
+            };
+
+        return {
+          ...prev,
+          currentUserId: userId,
+          guestMode: false,
+          selectedCityId: nextCityId,
+          users: existing
+            ? prev.users.map((u) => (u.id === userId ? demoClient : u))
+            : [...prev.users, demoClient],
+        };
+      });
+    },
+    [completeMasterAdminLogin]
+  );
+
   const loginWithGoogle = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
     try {
       const result = await signInWithPopup(auth, googleProvider);
@@ -1129,6 +1475,9 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
 
   const logout = () => {
     setMasterAdminToken(null);
+    setOperationalAdminToken(null);
+    setOperationalAdmin(null);
+    setStoreOwnerToken(null);
     void logoutMasterAdmin();
     void signOut(auth).catch(() => {
       // ignore firebase signout error
@@ -1610,10 +1959,252 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     return newOrder;
   };
 
+  const generateUniqueLocalPin = (excludeOrderId?: string): string => {
+    const usedPins = new Set(
+      state.orders
+        .filter((o) => o.id !== excludeOrderId && o.pin)
+        .map((o) => o.pin as string)
+    );
+    for (let i = 0; i < 80; i++) {
+      const candidate = String(Math.floor(Math.random() * 10000)).padStart(4, '0');
+      if (!usedPins.has(candidate)) return candidate;
+    }
+    return String(1000 + Math.floor(Math.random() * 9000));
+  };
+
+  const ensureOrderPin = (orderId: string) => {
+    const order = state.orders.find((o) => o.id === orderId);
+    if (!order) return { ok: false, error: 'Pedido não encontrado.' };
+    if (order.status === 'entregue' || order.status === 'cancelado') {
+      return { ok: false, error: 'PIN indisponível para pedidos finalizados.' };
+    }
+
+    const store = state.stores.find((s) => s.id === order.storeId);
+    const pin = order.pin && /^\d{4}$/.test(order.pin) ? order.pin : generateUniqueLocalPin(order.id);
+    const updatedOrder: Order = {
+      ...order,
+      pin,
+      pin_expira_em: order.pin_expira_em ?? null,
+    };
+
+    if (order.pin !== pin) {
+      setState((prev) => ({
+        ...prev,
+        orders: prev.orders.map((o) => (o.id === orderId ? updatedOrder : o)),
+      }));
+    }
+
+    void syncOrderTrackingToServer({
+      order: updatedOrder,
+      storeWhatsapp: store?.whatsapp ?? '',
+      authToken: activeAuthToken,
+    }).then((res) => {
+      if (res.ok && res.pin && res.pin !== pin) {
+        setState((prev) => ({
+          ...prev,
+          orders: prev.orders.map((o) =>
+            o.id === orderId
+              ? {
+                  ...o,
+                  pin: res.pin,
+                  pin_expira_em: res.pin_expira_em ?? o.pin_expira_em ?? null,
+                  cliente_id: res.cliente_id ?? o.cliente_id,
+                }
+              : o
+          ),
+        }));
+      }
+    });
+
+    if (firebaseUser) {
+      void updateOrderTrackingInFirestore(orderId, {
+        pin,
+        pin_expira_em: updatedOrder.pin_expira_em ?? null,
+        cliente_id: updatedOrder.cliente_id,
+      }).catch(() => {});
+    }
+
+    const trackingUrl = buildOrderTrackingUrl(order.code);
+    const whatsappMessage = buildInitialOrderWhatsAppMessage({
+      clientName: order.clientName,
+      storeName: store?.name || order.storeName,
+      trackingUrl,
+      pin,
+    });
+    const whatsappUrl = buildWhatsAppLinkWithOptionalPhone(order.clientPhone, whatsappMessage);
+
+    return {
+      ok: true,
+      pin,
+      trackingUrl,
+      whatsappMessage,
+      whatsappUrl,
+    };
+  };
+
+  const syncLinkedClientToOrder = (params: {
+    orderId: string;
+    clienteId: string;
+    whatsapp: string;
+    clientName: string;
+    storeId: string;
+  }) => {
+    const cleanWhatsapp = params.whatsapp.replace(/\D/g, '');
+    const nowIso = new Date().toISOString();
+    setState((prev) => {
+      const existingUser = prev.users.find(
+        (u) =>
+          u.id === params.clienteId ||
+          (u.role === 'cliente' && u.phone.replace(/\D/g, '') === cleanWhatsapp && cleanWhatsapp.length >= 10)
+      );
+      const resolvedClientId = existingUser ? existingUser.id : params.clienteId;
+      const nextUsers = existingUser
+        ? prev.users.map((u) =>
+            u.id === existingUser.id
+              ? { ...u, phone: cleanWhatsapp || u.phone, storeId: u.storeId || params.storeId }
+              : u
+          )
+        : [
+            ...prev.users,
+            {
+              id: resolvedClientId,
+              role: 'cliente' as const,
+              name: params.clientName || 'Cliente',
+              email: `${cleanWhatsapp || resolvedClientId}@whatsapp.zunet.local`,
+              phone: cleanWhatsapp,
+              password: '',
+              storeId: params.storeId,
+              createdAt: nowIso,
+            },
+          ];
+
+      return {
+        ...prev,
+        users: nextUsers,
+        orders: prev.orders.map((o) =>
+          o.id === params.orderId
+            ? {
+                ...o,
+                cliente_id: resolvedClientId,
+                clientPhone: cleanWhatsapp || o.clientPhone,
+                pinFailedAttempts: 0,
+              }
+            : o
+        ),
+      };
+    });
+
+    if (firebaseUser) {
+      void updateOrderTrackingInFirestore(params.orderId, {
+        cliente_id: params.clienteId,
+      }).catch(() => {});
+    }
+  };
+
+  const verifyOrderPinLocal = (orderCode: string, pin: string, whatsapp: string) => {
+    const cleanCode = cleanOrderCode(orderCode).toLowerCase();
+    const cleanPin = pin.replace(/\D/g, '');
+    const cleanWhatsapp = whatsapp.replace(/\D/g, '');
+
+    if (!/^\d{4}$/.test(cleanPin)) {
+      return { ok: false, error: 'Informe os 4 dígitos do PIN enviado pela loja.' };
+    }
+    if (cleanWhatsapp.length < 10 || cleanWhatsapp.length > 13) {
+      return {
+        ok: false,
+        error: 'Informe um número de WhatsApp válido com DDD para receber avisos.',
+      };
+    }
+
+    const order = state.orders.find((o) => cleanOrderCode(o.code).toLowerCase() === cleanCode);
+    if (!order) {
+      return { ok: false, error: 'Pedido não encontrado. Verifique o link enviado pela loja.' };
+    }
+
+    const isExpired =
+      order.status === 'entregue' ||
+      order.status === 'cancelado' ||
+      Boolean(order.pin_expira_em && Date.parse(order.pin_expira_em) <= Date.now());
+    if (isExpired) {
+      return {
+        ok: false,
+        expired: true,
+        error: 'Este PIN expirou porque o pedido já foi entregue.',
+      };
+    }
+
+    const currentAttempts = order.pinFailedAttempts ?? 0;
+    if (currentAttempts >= PIN_MAX_ATTEMPTS) {
+      return {
+        ok: false,
+        locked: true,
+        remainingAttempts: 0,
+        error: 'PIN bloqueado após 5 tentativas incorretas. Fale com a loja para continuar.',
+      };
+    }
+
+    if (!order.pin || order.pin !== cleanPin) {
+      const nextAttempts = currentAttempts + 1;
+      const remaining = Math.max(0, PIN_MAX_ATTEMPTS - nextAttempts);
+      setState((prev) => ({
+        ...prev,
+        orders: prev.orders.map((o) =>
+          o.id === order.id ? { ...o, pinFailedAttempts: nextAttempts } : o
+        ),
+      }));
+      if (nextAttempts >= PIN_MAX_ATTEMPTS) {
+        return {
+          ok: false,
+          locked: true,
+          remainingAttempts: 0,
+          error: 'PIN bloqueado após 5 tentativas incorretas. Fale com a loja para obter ajuda.',
+        };
+      }
+      return {
+        ok: false,
+        locked: false,
+        remainingAttempts: remaining,
+        error: `PIN incorreto. Você ainda tem ${remaining} ${remaining === 1 ? 'tentativa' : 'tentativas'}.`,
+      };
+    }
+
+    const existingUser = state.users.find(
+      (u) => u.role === 'cliente' && u.phone.replace(/\D/g, '') === cleanWhatsapp
+    );
+    const clienteId = existingUser?.id ?? `cli-${Date.now()}`;
+
+    syncLinkedClientToOrder({
+      orderId: order.id,
+      clienteId,
+      whatsapp: cleanWhatsapp,
+      clientName: order.clientName,
+      storeId: order.storeId,
+    });
+
+    const updatedOrder: Order = {
+      ...order,
+      cliente_id: clienteId,
+      clientPhone: cleanWhatsapp,
+      pinFailedAttempts: 0,
+    };
+
+    return {
+      ok: true,
+      order: updatedOrder,
+      cliente_id: clienteId,
+    };
+  };
+
   const advanceOrderStatus = (
     orderId: string,
     nextStatus: OrderStatus
-  ): { ok: boolean; error?: string } => {
+  ): {
+    ok: boolean;
+    error?: string;
+    whatsappUrl?: string;
+    whatsappMessage?: string;
+    clientPhone?: string;
+  } => {
     const order = state.orders.find((o) => o.id === orderId);
     if (!order) return { ok: false, error: 'Pedido não encontrado.' };
 
@@ -1633,6 +2224,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
 
     const nowTime = formatNowTime();
     const nowIso = new Date().toISOString();
+    const store = state.stores.find((s) => s.id === order.storeId);
+    const resolvedPin =
+      order.pin && /^\d{4}$/.test(order.pin) ? order.pin : generateUniqueLocalPin(order.id);
+    const resolvedPinExpiraEm =
+      nextStatus === 'entregue' || nextStatus === 'cancelado'
+        ? nowIso
+        : order.pin_expira_em ?? null;
 
     const notifCopy: Record<OrderStatus, { title: string; body: string }> = {
       recebido: {
@@ -1706,56 +2304,102 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       orderCode: `#${order.code}`,
       stepIndex: stepIndexByStatus[nextStatus],
       statusVariant: statusVariantByStatus[nextStatus],
-      pickupPin: String(1000 + ((Number(order.code) * 41) % 9000)),
+      pickupPin: resolvedPin,
       createdAt: nowIso,
+    };
+
+    const updatedOrder: Order = {
+      ...order,
+      status: nextStatus,
+      pin: resolvedPin,
+      pin_expira_em: resolvedPinExpiraEm,
+      statusHistory: [
+        ...order.statusHistory,
+        { status: nextStatus, timestamp: nowTime },
+      ],
     };
 
     setState((prev) => ({
       ...prev,
-      orders: prev.orders.map((o) =>
-        o.id === orderId
-          ? {
-              ...o,
-              status: nextStatus,
-              statusHistory: [
-                ...o.statusHistory,
-                { status: nextStatus, timestamp: nowTime },
-              ],
-            }
-          : o
-      ),
+      orders: prev.orders.map((o) => (o.id === orderId ? updatedOrder : o)),
       notifications: [newNotif, ...prev.notifications],
     }));
 
+    const trackingUrl = buildOrderTrackingUrl(order.code);
+    const whatsappMessage = buildStageChangeWhatsAppMessage({
+      clientName: order.clientName,
+      storeName: store?.name || order.storeName,
+      orderCode: order.code,
+      deviceModel: order.deviceModel,
+      nextStatus,
+      trackingUrl,
+      pin: nextStatus === 'entregue' || nextStatus === 'cancelado' ? undefined : resolvedPin,
+    });
+    const whatsappUrl = buildWhatsAppLinkWithOptionalPhone(order.clientPhone, whatsappMessage);
+
+    void syncOrderTrackingToServer({
+      order: updatedOrder,
+      storeWhatsapp: store?.whatsapp ?? '',
+      authToken: activeAuthToken,
+    }).then(() =>
+      logStageWhatsAppDispatch({
+        orderCode: order.code,
+        stage: nextStatus,
+        phone: order.clientPhone,
+        message: whatsappMessage,
+        authToken: activeAuthToken,
+      })
+    );
+
     if (firebaseUser) {
-      void updateOrderStatusInFirestore(orderId, nextStatus, order.internalNotes).catch(() => {
+      void updateOrderStatusInFirestore(
+        orderId,
+        nextStatus,
+        order.internalNotes,
+        resolvedPinExpiraEm
+      ).catch(() => {
         // Structured error already logged by handleFirestoreError
       });
     }
 
-    return { ok: true };
+    return {
+      ok: true,
+      whatsappUrl,
+      whatsappMessage,
+      clientPhone: order.clientPhone,
+    };
   };
 
   const confirmOrderDelivered = (orderId: string) => {
     const order = state.orders.find((o) => o.id === orderId);
     if (!order || order.status === 'entregue' || order.status === 'cancelado') return;
     const nowTime = formatNowTime();
+    const nowIso = new Date().toISOString();
+    const store = state.stores.find((s) => s.id === order.storeId);
+    const updatedOrder: Order = {
+      ...order,
+      status: 'entregue',
+      pin_expira_em: nowIso,
+      estimatedDeliveryLabel: 'Recebimento confirmado',
+      statusHistory: [
+        ...order.statusHistory,
+        { status: 'entregue', timestamp: nowTime, note: 'Confirmado pelo cliente' },
+      ],
+    };
     setState((prev) => ({
       ...prev,
-      orders: prev.orders.map((o) =>
-        o.id === orderId
-          ? {
-              ...o,
-              status: 'entregue',
-              estimatedDeliveryLabel: 'Recebimento confirmado',
-              statusHistory: [
-                ...o.statusHistory,
-                { status: 'entregue', timestamp: nowTime, note: 'Confirmado pelo cliente' },
-              ],
-            }
-          : o
-      ),
+      orders: prev.orders.map((o) => (o.id === orderId ? updatedOrder : o)),
     }));
+    void syncOrderTrackingToServer({
+      order: updatedOrder,
+      storeWhatsapp: store?.whatsapp ?? '',
+      authToken: activeAuthToken,
+    });
+    if (firebaseUser) {
+      void updateOrderStatusInFirestore(orderId, 'entregue', order.internalNotes, nowIso).catch(
+        () => {}
+      );
+    }
   };
 
   const sendOrderQuote = (
@@ -1992,6 +2636,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
           : s
       ),
     }));
+    if (masterAdminToken) {
+      void updateMasterStoreStatusApi(masterAdminToken, storeId, status)
+        .then(() => refreshStoreProducts())
+        .catch(() => {
+          // Keep optimistic UI state if store is not registered in managed_stores
+        });
+    }
   };
 
   const updateStoreLogo = (storeId: string, logoUrl?: string) => {
@@ -2003,13 +2654,50 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const updateStoreProfile = (
+    storeId: string,
+    patch: Partial<
+      Pick<
+        Store,
+        | 'name'
+        | 'whatsapp'
+        | 'address'
+        | 'neighborhood'
+        | 'categoryLabel'
+        | 'freeDelivery'
+        | 'hours'
+        | 'etaText'
+      >
+    >
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      stores: prev.stores.map((s) =>
+        s.id === storeId
+          ? {
+              ...s,
+              ...patch,
+              initials: patch.name ? getInitials(patch.name) : s.initials,
+            }
+          : s
+      ),
+    }));
+  };
+
   const masterToggleStoreVerified = (storeId: string) => {
+    const current = state.stores.find((s) => s.id === storeId);
+    const nextVerified = current ? !current.verified : true;
     setState((prev) => ({
       ...prev,
       stores: prev.stores.map((s) =>
         s.id === storeId ? { ...s, verified: !s.verified } : s
       ),
     }));
+    if (masterAdminToken) {
+      void toggleMasterStoreVerifyApi(masterAdminToken, storeId, nextVerified).catch(
+        () => {}
+      );
+    }
   };
 
   const masterUpdateStoreCity = (storeId: string, city: string) => {
@@ -2296,6 +2984,9 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         checkoutCart,
         requestStoreQuote,
         advanceOrderStatus,
+        ensureOrderPin,
+        verifyOrderPinLocal,
+        syncLinkedClientToOrder,
         confirmOrderDelivered,
         sendOrderQuote,
         updateOrderInternalNotes,
@@ -2305,6 +2996,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         addNotification,
         toggleStoreOpen,
         updateStoreLogo,
+        updateStoreProfile,
         upgradeStorePlan,
         addService,
         updateService,
@@ -2345,6 +3037,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         masterSessionChecked,
         setMasterAdminToken,
         completeMasterAdminLogin,
+        operationalAdminToken,
+        operationalAdmin,
+        completeOperationalAdminLogin,
+        storeOwnerToken,
+        completeStoreOwnerLogin,
+        syncManagedStoresIntoState,
+        completeDemoLogin,
         createSupportTicket,
         masterResolveTicket,
         resetDemoData,

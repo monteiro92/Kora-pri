@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   ClipboardCheck,
   CreditCard,
   Headset,
+  History,
   Image as ImageIcon,
   LayoutDashboard,
   LogOut,
@@ -11,6 +12,8 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Shield,
+  ShieldAlert,
   ShieldCheck,
   Store as StoreIcon,
   Trash2,
@@ -36,18 +39,29 @@ import { EmptyState, KoraLogo, StoreAvatar, VerifiedBadge } from '../BrandUI';
 import { BannerManagerSection } from './BannerManagerSection';
 import { StoreRotationSection } from './StoreRotationSection';
 import { ZunetAdminTickerManager } from '../ZunetLocationTicker';
+import {
+  MasterAdminsSection,
+  MasterAuditLogsSection,
+  MasterUsersReportsSection,
+} from './MasterGovernanceSections';
+import { fetchAdminStoresApi } from '../../services/rbacApi';
+import { useZunetTheme } from '../../context/ThemeContext';
+import { ThemeSwitcher } from '../ThemeSwitcher';
 
 type MasterSection =
   | 'visao_geral'
   | 'lojas'
+  | 'administradores'
   | 'cidades'
   | 'aprovacoes'
+  | 'denuncias'
   | 'planos'
   | 'financeiro'
   | 'banners'
   | 'frases'
   | 'rodizio'
-  | 'suporte';
+  | 'suporte'
+  | 'auditoria';
 
 const NAV_ITEMS: {
   id: MasterSection;
@@ -56,14 +70,17 @@ const NAV_ITEMS: {
 }[] = [
   { id: 'visao_geral', label: 'Visão geral', icon: LayoutDashboard },
   { id: 'lojas', label: 'Lojas', icon: StoreIcon },
+  { id: 'administradores', label: 'Administradores', icon: Shield },
   { id: 'cidades', label: 'Cidades', icon: MapPin },
   { id: 'aprovacoes', label: 'Aprovações', icon: ClipboardCheck },
+  { id: 'denuncias', label: 'Usuários e Denúncias', icon: ShieldAlert },
   { id: 'planos', label: 'Planos e cobrança', icon: CreditCard },
   { id: 'financeiro', label: 'Financeiro', icon: Wallet },
   { id: 'banners', label: 'Gerenciar Banners', icon: ImageIcon },
   { id: 'frases', label: 'Loop de Frases', icon: Zap },
   { id: 'rodizio', label: 'Rodízio de Lojas', icon: RefreshCw },
   { id: 'suporte', label: 'Suporte', icon: Headset },
+  { id: 'auditoria', label: 'Logs de Auditoria', icon: History },
 ];
 
 const BR_UFS = [
@@ -98,6 +115,7 @@ export function MasterAdminApp({
     refreshPublicBanners,
     refreshStoreRotation,
     masterAdminToken,
+    syncManagedStoresIntoState,
     masterResolveTicket,
     masterUpdateTickerPhrases,
     masterToggleTickerEnabled,
@@ -105,6 +123,16 @@ export function MasterAdminApp({
   } = useKora();
 
   const handleLogout = onLogout ?? logout;
+  const { theme } = useZunetTheme();
+
+  useEffect(() => {
+    if (!masterAdminToken) return;
+    void fetchAdminStoresApi(masterAdminToken)
+      .then((res) => syncManagedStoresIntoState(res.stores))
+      .catch(() => {
+        // Ignore transient sync error
+      });
+  }, [masterAdminToken, syncManagedStoresIntoState]);
 
   const [section, setSection] = useState<MasterSection>('lojas');
   const [search, setSearch] = useState('');
@@ -322,12 +350,34 @@ export function MasterAdminApp({
     }
   };
 
+  const isLightTheme = theme === 'claro';
+  const isRedTheme = theme === 'vermelho';
+  const sidebarSurfaceClass = isLightTheme
+    ? 'bg-[#FFFFFF] text-[#09090B] border-b lg:border-b-0 lg:border-r border-[#E4E4E7]'
+    : isRedTheme
+    ? 'bg-[#8E1519] text-[#FFFFFF] border-b lg:border-b-0 lg:border-r border-[#FFFFFF]/15'
+    : 'bg-[#111115] text-[#F4F4F5] border-b lg:border-b-0 lg:border-r border-[#24242C]';
+  const sidebarInactiveItemClass = isLightTheme
+    ? 'bg-transparent text-[#3F3F46] hover:bg-[#F4F4F5] hover:text-[#09090B]'
+    : isRedTheme
+    ? 'bg-transparent text-[#FFE4E6] hover:bg-[#FFFFFF]/12 hover:text-[#FFFFFF]'
+    : 'bg-transparent text-[#D4D4D8] hover:bg-[#FFFFFF]/10 hover:text-[#FFFFFF]';
+  const sidebarActiveItemClass = isRedTheme
+    ? 'bg-[#FFFFFF] text-[#8E1519] shadow-xs'
+    : 'bg-[var(--brand)] text-[#FFFFFF]';
+  const sidebarDividerClass = isLightTheme
+    ? 'border-[#E4E4E7]'
+    : 'border-[#FFFFFF]/12';
+
   return (
-    <div className="min-h-dvh w-full flex flex-col lg:flex-row bg-white zunet-safe-top text-[#16181D]">
-      {/* ===================== MENU LATERAL ESCURO ===================== */}
-      <aside className="w-full lg:w-[232px] bg-[#16181D] text-white px-3 py-5 flex flex-col shrink-0">
-        <div className="px-3 pb-5 flex items-center justify-between">
-          <KoraLogo size="md" dark suffix="mestre" />
+    <div className="min-h-dvh w-full flex flex-col lg:flex-row bg-[var(--z-canvas)] zunet-safe-top text-[var(--z-ink)] transition-colors duration-200">
+      {/* ===================== MENU LATERAL ADAPTÁVEL AO TEMA ===================== */}
+      <aside
+        data-theme-static="true"
+        className={`w-full lg:w-[244px] px-3 py-5 flex flex-col shrink-0 transition-colors duration-200 ${sidebarSurfaceClass}`}
+      >
+        <div className="px-3 pb-4 flex items-center justify-between gap-2">
+          <KoraLogo size="md" dark={!isLightTheme} suffix="mestre" />
         </div>
 
         <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible no-scrollbar">
@@ -349,21 +399,37 @@ export function MasterAdminApp({
                 type="button"
                 onClick={() => setSection(item.id)}
                 className={`h-[44px] px-3 rounded-[10px] text-left text-[14px] font-semibold flex items-center justify-between gap-2 whitespace-nowrap shrink-0 transition-colors ${
-                  active
-                    ? 'bg-[var(--brand)] text-white'
-                    : 'bg-transparent text-[#D5D8DF] hover:bg-white/10'
+                  active ? sidebarActiveItemClass : sidebarInactiveItemClass
                 }`}
               >
                 <span className="inline-flex items-center gap-2.5">
                   <NavIcon
                     size={17}
                     strokeWidth={2}
-                    className={`shrink-0 ${active ? 'text-white' : 'text-[#9CA3AF]'}`}
+                    className={`shrink-0 ${
+                      active
+                        ? isRedTheme
+                          ? 'text-[#8E1519]'
+                          : 'text-[#FFFFFF]'
+                        : isLightTheme
+                        ? 'text-[#71717A]'
+                        : isRedTheme
+                        ? 'text-[#FECDD3]'
+                        : 'text-[#9CA3AF]'
+                    }`}
                   />
                   <span>{item.label}</span>
                 </span>
                 {badge > 0 && (
-                  <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-white/20 text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
+                  <span
+                    className={`min-w-[20px] h-[20px] px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center tabular-nums ${
+                      active && isRedTheme
+                        ? 'bg-[#8E1519]/15 text-[#8E1519]'
+                        : isLightTheme && !active
+                        ? 'bg-[#F4F4F5] text-[#09090B]'
+                        : 'bg-white/20 text-white'
+                    }`}
+                  >
                     {badge}
                   </span>
                 )}
@@ -372,32 +438,52 @@ export function MasterAdminApp({
           })}
         </nav>
 
-        <div className="mt-4 lg:mt-auto pt-4 border-t border-white/10 px-2 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="text-[13px] font-bold truncate">
-              {currentUser?.name}
+        <div className={`mt-4 lg:mt-auto pt-4 border-t ${sidebarDividerClass} px-1.5 space-y-3`}>
+          <ThemeSwitcher
+            variant="sidebar"
+            title="Tema global"
+            surfaceTone={isLightTheme ? 'light' : isRedTheme ? 'red' : 'dark'}
+          />
+
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div className="min-w-0">
+              <div className="text-[13px] font-bold truncate">
+                {currentUser?.name}
+              </div>
+              <div
+                className={`text-[11px] truncate ${
+                  isLightTheme
+                    ? 'text-[#52525B]'
+                    : isRedTheme
+                    ? 'text-[#FFE4E6]/80'
+                    : 'text-[#B8BCC6]'
+                }`}
+              >
+                {(() => {
+                  const count = state.cities.filter((c) => c.available).length;
+                  return `${count} ${count === 1 ? 'cidade ativa' : 'cidades ativas'}`;
+                })()}
+              </div>
             </div>
-            <div className="text-[11px] text-[#B8BCC6] truncate">
-              {(() => {
-                const count = state.cities.filter((c) => c.available).length;
-                return `${count} ${count === 1 ? 'cidade ativa' : 'cidades ativas'}`;
-              })()}
-            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Sair"
+              className={`h-[40px] px-3 rounded-[10px] text-[13px] font-semibold flex items-center gap-1.5 shrink-0 transition-colors ${
+                isLightTheme
+                  ? 'bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#09090B]'
+                  : 'bg-white/12 hover:bg-white/20 text-white'
+              }`}
+            >
+              <LogOut size={16} />
+              <span>Sair</span>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            aria-label="Sair"
-            className="h-[44px] px-3 rounded-[10px] bg-white/10 hover:bg-white/15 text-[13px] font-semibold text-white flex items-center gap-1.5 shrink-0"
-          >
-            <LogOut size={16} />
-            <span>Sair</span>
-          </button>
         </div>
       </aside>
 
       {/* ===================== CONTEÚDO PRINCIPAL ===================== */}
-      <main className="flex-1 p-5 lg:p-7 overflow-x-auto">
+      <main className="flex-1 p-5 lg:p-7 overflow-x-auto bg-[var(--z-canvas)]">
         <div className="max-w-[1200px] mx-auto space-y-5">
           {/* KPIs compartilhados em Visão geral e Lojas */}
           {(section === 'visao_geral' || section === 'lojas') && (
@@ -1418,6 +1504,24 @@ export function MasterAdminApp({
                 </div>
               )}
             </div>
+          )}
+
+          {/* ===================== ADMINISTRADORES OPERACIONAIS ===================== */}
+          {section === 'administradores' && (
+            <MasterAdminsSection token={masterAdminToken} />
+          )}
+
+          {/* ===================== USUÁRIOS & DENÚNCIAS ===================== */}
+          {section === 'denuncias' && (
+            <MasterUsersReportsSection
+              token={masterAdminToken}
+              users={state.users}
+            />
+          )}
+
+          {/* ===================== LOGS DE AUDITORIA ===================== */}
+          {section === 'auditoria' && (
+            <MasterAuditLogsSection token={masterAdminToken} />
           )}
         </div>
       </main>

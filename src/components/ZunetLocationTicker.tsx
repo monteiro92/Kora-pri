@@ -123,8 +123,8 @@ export const ZunetLocationTicker = React.memo(function ZunetLocationTicker({
         animating ? 'opacity-0 -translate-y-1' : 'opacity-100 translate-y-0'
       }`}
     >
-      <IconComponent className="w-3.5 h-3.5 text-[#991B1B] shrink-0" />
-      <span className="text-[11px] font-semibold text-[#991B1B] truncate leading-none">
+      <IconComponent className="w-3.5 h-3.5 text-[#8E1519] dark:text-[#FCA5A5] shrink-0" />
+      <span className="text-[13px] font-semibold text-[#8E1519] dark:text-[#FCA5A5] truncate leading-none">
         {current.text}
       </span>
     </span>
@@ -135,7 +135,7 @@ export const ZunetLocationTicker = React.memo(function ZunetLocationTicker({
       <button
         type="button"
         onClick={() => onAction(current.action)}
-        className="max-w-[215px] min-w-0 bg-transparent border-0 p-0 text-[11px] font-semibold text-[#991B1B] hover:opacity-80 active:opacity-65 transition-opacity inline-flex items-center justify-end overflow-hidden shrink-0"
+        className="max-w-[225px] min-w-0 h-[44px] bg-transparent border-0 p-0 text-[13px] font-semibold text-[#8E1519] dark:text-[#FCA5A5] hover:opacity-80 active:opacity-65 transition-opacity inline-flex items-center justify-end overflow-hidden shrink-0"
       >
         {content}
       </button>
@@ -143,7 +143,7 @@ export const ZunetLocationTicker = React.memo(function ZunetLocationTicker({
   }
 
   return (
-    <div className="max-w-[215px] min-w-0 bg-transparent text-[11px] font-semibold text-[#991B1B] inline-flex items-center justify-end overflow-hidden shrink-0">
+    <div className="max-w-[225px] min-w-0 h-[44px] bg-transparent text-[13px] font-semibold text-[#8E1519] dark:text-[#FCA5A5] inline-flex items-center justify-end overflow-hidden shrink-0">
       {content}
     </div>
   );

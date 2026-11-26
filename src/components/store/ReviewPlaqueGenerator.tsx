@@ -352,7 +352,7 @@ export function ReviewPlaqueGenerator({
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F7F8FA]">
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--z-canvas)]">
       <div className="bg-white px-4 pt-5 pb-3.5 border-b border-[#ECEDF0] shrink-0">
         <div className="flex items-center justify-between gap-2 h-[44px]">
           <div className="min-w-0">
@@ -389,6 +389,7 @@ export function ReviewPlaqueGenerator({
           </div>
 
           <div
+            data-theme-static="true"
             className={`kora-plaque-print w-full max-w-[332px] bg-[#0b0b0c] rounded-[28px] p-[11px] flex flex-col shadow-[0_18px_36px_-10px_rgba(0,0,0,0.42)] transition-all ${
               plaqueSize === 'grande' ? 'min-h-[545px]' : 'min-h-[505px]'
             }`}
@@ -524,12 +525,12 @@ export function ReviewPlaqueGenerator({
           </div>
 
           {/* Identidade Visual */}
-          <div className="bg-[#F7F8FA] border border-[#E6E8EE] rounded-[14px] p-3.5 space-y-3">
+          <div className="bg-[var(--z-surface-subtle)] border border-[var(--z-border)] rounded-[14px] p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[12px] font-bold text-[#16181D]">
                 Identidade visual
               </span>
-              <div className="inline-flex rounded-[10px] bg-[#E8EAEF] p-0.5 text-[12px] font-semibold shrink-0">
+              <div className="inline-flex rounded-[10px] bg-[var(--z-surface-hover)] p-0.5 text-[12px] font-semibold shrink-0">
                 <button
                   type="button"
                   onClick={() => handleToggleIconMode('logo')}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Home, Search, Plus, ShoppingBag, User } from 'lucide-react';
+import { useZunetTheme } from '../../context/ThemeContext';
 
 interface BottomNavProps {
   activeTab: 'inicio' | 'busca' | 'sacola' | 'perfil';
@@ -14,23 +15,51 @@ export function ZunetBottomNav({
   onQuickAction,
   bagCount = 0,
 }: BottomNavProps) {
+  const { theme } = useZunetTheme();
+  const isDark = theme === 'escuro';
+  const isRed = theme === 'vermelho';
+
+  const navSurfaceClass = isDark
+    ? 'bg-[#111115] border-t border-[#27272F]'
+    : isRed
+    ? 'bg-[#FFF3F4] border-t border-[#EBC3C9]'
+    : 'bg-[#FFFFFF] border-t border-[#E4E4E7]';
+
+  const activeColorClass = isDark
+    ? 'text-[#F87171] font-semibold'
+    : 'text-[#B01E23] font-semibold';
+
+  const inactiveColorClass = isDark
+    ? 'text-[#A1A1AA] hover:text-[#F4F4F5] font-medium'
+    : isRed
+    ? 'text-[#6E323A] hover:text-[#2B090D] font-medium'
+    : 'text-[#555555] hover:text-[#111111] font-medium';
+
+  const fabBorderClass = isDark
+    ? 'border-[#111115] bg-[#D92D36] hover:bg-[#B91C1C]'
+    : isRed
+    ? 'border-[#FFF3F4] bg-[#B01E23] hover:bg-[#8E1519]'
+    : 'border-[#FFFFFF] bg-[#B01E23] hover:bg-[#96181D]';
+
+  const fabLabelClass = isDark ? 'text-[#F87171]' : 'text-[#B01E23]';
+
   return (
     <nav
+      data-theme-static="true"
       aria-label="Navegação principal"
-      className="relative shrink-0 z-40 w-full border-t border-[#F3E2DF] bg-[#FFF9F8] shadow-[0_-4px_20px_rgba(0,0,0,0.04)] pb-[max(12px,env(safe-area-inset-bottom))]"
+      style={{ fontFamily: "'Inter', sans-serif" }}
+      className={`relative shrink-0 z-40 w-full pb-[max(12px,env(safe-area-inset-bottom))] transition-colors duration-200 ${navSurfaceClass}`}
     >
-      <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-end">
+      <div className="mx-auto grid h-[72px] max-w-md grid-cols-5 items-start pt-2.5">
         {/* Aba 1: Início */}
         <button
           type="button"
           onClick={() => onTabChange('inicio')}
-          className={`flex h-full flex-col items-center justify-center gap-1 transition-colors ${
-            activeTab === 'inicio'
-              ? 'text-[#991B1B] font-semibold'
-              : 'text-gray-500 hover:text-gray-800 font-medium'
+          className={`flex flex-col items-center justify-center gap-[3px] transition-colors ${
+            activeTab === 'inicio' ? activeColorClass : inactiveColorClass
           }`}
         >
-          <Home className="w-[22px] h-[22px]" strokeWidth={activeTab === 'inicio' ? 2.4 : 2} />
+          <Home className="w-6 h-6" strokeWidth={1.9} />
           <span className="text-[11px] leading-none">Início</span>
         </button>
 
@@ -38,45 +67,41 @@ export function ZunetBottomNav({
         <button
           type="button"
           onClick={() => onTabChange('busca')}
-          className={`flex h-full flex-col items-center justify-center gap-1 transition-colors ${
-            activeTab === 'busca'
-              ? 'text-[#991B1B] font-semibold'
-              : 'text-gray-500 hover:text-gray-800 font-medium'
+          className={`flex flex-col items-center justify-center gap-[3px] transition-colors ${
+            activeTab === 'busca' ? activeColorClass : inactiveColorClass
           }`}
         >
-          <Search className="w-[22px] h-[22px]" strokeWidth={activeTab === 'busca' ? 2.4 : 2} />
+          <Search className="w-6 h-6" strokeWidth={1.9} />
           <span className="text-[11px] leading-none">Busca</span>
         </button>
 
-        {/* Centro: Botão Circular Elevado (+) */}
-        <div className="flex h-full items-center justify-center">
+        {/* Centro: Botão Circular Elevado (+) + rótulo Orçamento */}
+        <div className="flex flex-col items-center justify-center gap-[3px] -mt-[30px]">
           <button
             type="button"
             onClick={onQuickAction}
-            aria-label="Solicitar orçamento rápido"
-            className="w-14 h-14 -mt-6 rounded-full bg-gradient-to-b from-[#B91C1C] to-[#991B1B] hover:from-[#DC2626] hover:to-[#991B1B] text-white ring-4 ring-[#FFF9F8] shadow-lg shadow-red-950/35 flex items-center justify-center transition-all duration-150 active:scale-90"
+            aria-label="Pedir orçamento"
+            className={`w-14 h-14 rounded-full border-4 text-[#FFFFFF] flex items-center justify-center transition-transform duration-150 active:scale-95 shadow-sm ${fabBorderClass}`}
           >
-            <Plus className="w-7 h-7 stroke-[2.5]" />
+            <Plus className="w-[26px] h-[26px]" strokeWidth={1.9} />
           </button>
+          <span className={`text-[11px] font-semibold leading-none ${fabLabelClass}`}>
+            Orçamento
+          </span>
         </div>
 
         {/* Aba 3: Sacola */}
         <button
           type="button"
           onClick={() => onTabChange('sacola')}
-          className={`relative flex h-full flex-col items-center justify-center gap-1 transition-colors ${
-            activeTab === 'sacola'
-              ? 'text-[#991B1B] font-semibold'
-              : 'text-gray-500 hover:text-gray-800 font-medium'
+          className={`relative flex flex-col items-center justify-center gap-[3px] transition-colors ${
+            activeTab === 'sacola' ? activeColorClass : inactiveColorClass
           }`}
         >
           <div className="relative">
-            <ShoppingBag
-              className="w-[22px] h-[22px]"
-              strokeWidth={activeTab === 'sacola' ? 2.4 : 2}
-            />
+            <ShoppingBag className="w-6 h-6" strokeWidth={1.9} />
             {bagCount > 0 && (
-              <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#991B1B] text-white text-[10px] font-bold flex items-center justify-center leading-none">
+              <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#B01E23] text-[#FFFFFF] text-[10px] font-bold flex items-center justify-center leading-none">
                 {bagCount > 99 ? '99+' : bagCount}
               </span>
             )}
@@ -88,13 +113,11 @@ export function ZunetBottomNav({
         <button
           type="button"
           onClick={() => onTabChange('perfil')}
-          className={`flex h-full flex-col items-center justify-center gap-1 transition-colors ${
-            activeTab === 'perfil'
-              ? 'text-[#991B1B] font-semibold'
-              : 'text-gray-500 hover:text-gray-800 font-medium'
+          className={`flex flex-col items-center justify-center gap-[3px] transition-colors ${
+            activeTab === 'perfil' ? activeColorClass : inactiveColorClass
           }`}
         >
-          <User className="w-[22px] h-[22px]" strokeWidth={activeTab === 'perfil' ? 2.4 : 2} />
+          <User className="w-6 h-6" strokeWidth={1.9} />
           <span className="text-[11px] leading-none">Perfil</span>
         </button>
       </div>

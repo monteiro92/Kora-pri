@@ -25,10 +25,10 @@
       body {
         margin: 0;
         padding: 0;
-        background-color: #B91C1C;
+        background-color: var(--zunet-header-red, #B01E23);
       }
       #root {
-        background-color: #FFF9F8;
+        background-color: var(--z-canvas, #F9E6E8);
       }
       #zunet-initial-splash {
         position: fixed;
@@ -46,6 +46,29 @@
         opacity: 0.45;
       }
     </style>
+    <script>
+      (function () {
+        try {
+          var saved =
+            window.localStorage.getItem('zunet_global_theme_v1') ||
+            window.localStorage.getItem('zunet_header_theme_v1') ||
+            'vermelho';
+          if (saved !== 'vermelho' && saved !== 'escuro' && saved !== 'claro') {
+            saved = 'vermelho';
+          }
+          var root = document.documentElement;
+          root.dataset.theme = saved;
+          if (saved === 'escuro') root.classList.add('dark');
+          if (saved === 'vermelho') root.classList.add('theme-red');
+          if (saved === 'claro') root.classList.add('theme-light');
+          root.style.colorScheme = saved === 'escuro' ? 'dark' : 'light';
+          var bg = saved === 'vermelho' ? '#B01E23' : saved === 'escuro' ? '#09090B' : '#FFFFFF';
+          root.style.backgroundColor = bg;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', bg);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="text-[#09090B] antialiased">
     <div id="root">

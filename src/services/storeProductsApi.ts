@@ -65,9 +65,17 @@ function buildProductFormData(payload: UpsertStoreProductPayload): FormData {
   return fd;
 }
 
+function buildAuthHeaders(authToken?: string | null, isJson = false): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (isJson) headers['Content-Type'] = 'application/json';
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
+  return headers;
+}
+
 export async function fetchStoreProductsApi(
   storeId?: string,
-  includeOutOfStock = true
+  includeOutOfStock = true,
+  authToken?: string | null
 ): Promise<StoreProductsResponse> {
   const params = new URLSearchParams();
   if (storeId) params.set('storeId', storeId);
@@ -75,15 +83,18 @@ export async function fetchStoreProductsApi(
   const query = params.toString();
   const res = await fetch(`/api/store-products${query ? `?${query}` : ''}`, {
     cache: 'no-store',
+    headers: buildAuthHeaders(authToken),
   });
   return parseJsonSafe<StoreProductsResponse>(res);
 }
 
 export async function createStoreProductApi(
-  payload: UpsertStoreProductPayload
+  payload: UpsertStoreProductPayload,
+  authToken?: string | null
 ): Promise<{ product: StoreProduct } & StoreProductsResponse> {
   const res = await fetch('/api/store-products', {
     method: 'POST',
+    headers: buildAuthHeaders(authToken),
     body: buildProductFormData(payload),
   });
   return parseJsonSafe<{ product: StoreProduct } & StoreProductsResponse>(res);
@@ -91,10 +102,12 @@ export async function createStoreProductApi(
 
 export async function updateStoreProductApi(
   productId: string,
-  payload: UpsertStoreProductPayload
+  payload: UpsertStoreProductPayload,
+  authToken?: string | null
 ): Promise<{ product: StoreProduct } & StoreProductsResponse> {
   const res = await fetch(`/api/store-products/${encodeURIComponent(productId)}`, {
     method: 'PUT',
+    headers: buildAuthHeaders(authToken),
     body: buildProductFormData(payload),
   });
   return parseJsonSafe<{ product: StoreProduct } & StoreProductsResponse>(res);
@@ -102,11 +115,12 @@ export async function updateStoreProductApi(
 
 export async function patchStoreProductApi(
   productId: string,
-  payload: PatchStoreProductPayload
+  payload: PatchStoreProductPayload,
+  authToken?: string | null
 ): Promise<{ product: StoreProduct } & StoreProductsResponse> {
   const res = await fetch(`/api/store-products/${encodeURIComponent(productId)}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildAuthHeaders(authToken, true),
     body: JSON.stringify(payload),
   });
   return parseJsonSafe<{ product: StoreProduct } & StoreProductsResponse>(res);
@@ -114,12 +128,14 @@ export async function patchStoreProductApi(
 
 export async function deleteStoreProductApi(
   productId: string,
-  storeId: string
+  storeId: string,
+  authToken?: string | null
 ): Promise<{ ok: boolean } & StoreProductsResponse> {
   const res = await fetch(
     `/api/store-products/${encodeURIComponent(productId)}?storeId=${encodeURIComponent(storeId)}`,
     {
       method: 'DELETE',
+      headers: buildAuthHeaders(authToken),
     }
   );
   return parseJsonSafe<{ ok: boolean } & StoreProductsResponse>(res);
@@ -127,11 +143,12 @@ export async function deleteStoreProductApi(
 
 export async function createStoreCategoryApi(
   storeId: string,
-  name: string
+  name: string,
+  authToken?: string | null
 ): Promise<{ category: StoreProductCategoryItem; categories: StoreProductCategoryItem[] }> {
   const res = await fetch('/api/store-products/categories', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildAuthHeaders(authToken, true),
     body: JSON.stringify({ storeId, name }),
   });
   return parseJsonSafe<{
@@ -142,12 +159,14 @@ export async function createStoreCategoryApi(
 
 export async function deleteStoreCategoryApi(
   categoryId: string,
-  storeId: string
+  storeId: string,
+  authToken?: string | null
 ): Promise<{ ok: boolean } & StoreProductsResponse> {
   const res = await fetch(
     `/api/store-products/categories/${encodeURIComponent(categoryId)}?storeId=${encodeURIComponent(storeId)}`,
     {
       method: 'DELETE',
+      headers: buildAuthHeaders(authToken),
     }
   );
   return parseJsonSafe<{ ok: boolean } & StoreProductsResponse>(res);

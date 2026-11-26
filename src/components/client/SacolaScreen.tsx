@@ -10,7 +10,9 @@ import {
   CreditCard,
   Layers,
   MapPin,
+  Minus,
   Package,
+  Plus,
   RotateCcw,
   ShieldCheck,
   ShoppingBag,
@@ -126,6 +128,7 @@ const PAYMENT_OPTIONS = [
 
 const VALID_COUPONS: Record<string, { discount: number; description: string }> = {
   ZUNET10: { discount: 120, description: 'Desconto ZUNET10 (-R$ 120)' },
+  ZUNET15: { discount: 150, description: 'Desconto ZUNET15 (-R$ 150)' },
 };
 
 function WhatsAppIcon({ size = 18 }: { size?: number }) {
@@ -194,6 +197,8 @@ export function SacolaScreen({
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('retirada');
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<string>('Centro');
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_OPTIONS[0]);
+  const [paymentPickerOpen, setPaymentPickerOpen] = useState(false);
+  const [itemQuantities, setItemQuantities] = useState<Record<string, number>>({});
   const [couponOpen, setCouponOpen] = useState(false);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
@@ -202,6 +207,24 @@ export function SacolaScreen({
   const [whatsappSheetOpen, setWhatsappSheetOpen] = useState(false);
   const [orderFilter, setOrderFilter] = useState<OrderFilterId>('todos');
   const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
+
+  const getItemQty = (itemId: string) => Math.max(1, itemQuantities[itemId] ?? 1);
+
+  const handleAdjustQty = (item: CartItem, delta: number) => {
+    const current = getItemQty(item.id);
+    const next = current + delta;
+    if (next <= 0) {
+      handleRemoveItem(item);
+      return;
+    }
+    setItemQuantities((prev) => ({ ...prev, [item.id]: next }));
+    playNotificationSound('tap', soundMuted);
+  };
+
+  const totalItemUnits = useMemo(
+    () => state.cart.reduce((acc, item) => acc + Math.max(1, itemQuantities[item.id] ?? 1), 0),
+    [state.cart, itemQuantities]
+  );
 
   const trackingOrder = useMemo(
     () => clientOrders.find((o) => o.id === trackingOrderId) ?? null,
@@ -241,8 +264,12 @@ export function SacolaScreen({
   );
 
   const subtotal = useMemo(
-    () => state.cart.reduce((acc, item) => acc + item.price, 0),
-    [state.cart]
+    () =>
+      state.cart.reduce(
+        (acc, item) => acc + item.price * Math.max(1, itemQuantities[item.id] ?? 1),
+        0
+      ),
+    [state.cart, itemQuantities]
   );
 
   const deliveryFee =
@@ -270,9 +297,11 @@ export function SacolaScreen({
 
   const whatsappMessage = useMemo(() => {
     const itemLines = state.cart.map((item) => {
+      const qty = Math.max(1, itemQuantities[item.id] ?? 1);
       const priceLabel =
-        item.price > 0 ? formatBRL(item.price) : 'Sob orçamento';
-      return `• ${item.serviceName} (${item.deviceModel}) — ${priceLabel}`;
+        item.price > 0 ? formatBRL(item.price * qty) : 'Sob orçamento';
+      const qtyPrefix = qty > 1 ? `${qty}x ` : '';
+      return `• ${qtyPrefix}${item.serviceName} (${item.deviceModel}) — ${priceLabel}`;
     });
 
     const lines = [
@@ -297,6 +326,7 @@ export function SacolaScreen({
     return lines.join('\n');
   }, [
     state.cart,
+    itemQuantities,
     primaryStore?.name,
     deliverySummaryText,
     paymentMethod,
@@ -491,31 +521,31 @@ export function SacolaScreen({
         <div
           role="tablist"
           aria-label="Seções da Sacola"
-          className="flex gap-1 bg-[#F3F4F6] rounded-full p-1 mt-2.5"
+          className="flex gap-1 bg-[#F1F5F9] border border-[#E2E8F0] rounded-full p-1 mt-2.5"
         >
           <button
             role="tab"
             aria-selected={bagSubTab === 'itens'}
             type="button"
             onClick={() => handleSwitchSubTab('itens')}
-            className={`flex-1 h-[40px] rounded-full text-[13.5px] transition-all tabular-nums inline-flex items-center justify-center gap-1.5 ${
+            className={`flex-1 h-[42px] rounded-full text-[13.5px] transition-all tabular-nums inline-flex items-center justify-center gap-1.5 ${
               bagSubTab === 'itens'
-                ? 'bg-[#111111] text-[#FFFFFF] font-bold shadow-[0_2px_6px_rgba(17,17,17,0.16)]'
-                : 'text-[#6B7280] font-semibold hover:text-[#111111]'
+                ? 'bg-[#09090B] text-[#FFFFFF] font-bold shadow-[0_2px_6px_rgba(9,9,11,0.18)]'
+                : 'text-[#475569] font-semibold hover:text-[#09090B]'
             }`}
           >
             <ShoppingBag size={15} strokeWidth={2.2} className="shrink-0" />
-            <span>Itens ({state.cart.length})</span>
+            <span>Itens ({totalItemUnits})</span>
           </button>
           <button
             role="tab"
             aria-selected={bagSubTab === 'pedidos'}
             type="button"
             onClick={() => handleSwitchSubTab('pedidos')}
-            className={`flex-1 h-[40px] rounded-full text-[13.5px] transition-all tabular-nums inline-flex items-center justify-center gap-1.5 ${
+            className={`flex-1 h-[42px] rounded-full text-[13.5px] transition-all tabular-nums inline-flex items-center justify-center gap-1.5 ${
               bagSubTab === 'pedidos'
-                ? 'bg-[#111111] text-[#FFFFFF] font-bold shadow-[0_2px_6px_rgba(17,17,17,0.16)]'
-                : 'text-[#6B7280] font-semibold hover:text-[#111111]'
+                ? 'bg-[#09090B] text-[#FFFFFF] font-bold shadow-[0_2px_6px_rgba(9,9,11,0.18)]'
+                : 'text-[#475569] font-semibold hover:text-[#09090B]'
             }`}
           >
             <Package size={15} strokeWidth={2.2} className="shrink-0" />
@@ -575,61 +605,62 @@ export function SacolaScreen({
               {state.cart.map((item) => {
                 const store = state.stores.find((s) => s.id === item.storeId);
                 const tags = deriveItemTags(item);
-                const ratingLabel = (store?.rating ?? 4.9).toFixed(1);
+                const ratingLabel = (store?.rating ?? 4.8).toFixed(1);
+                const qty = getItemQty(item.id);
+                const itemSubtotal = item.price * qty;
 
                 return (
                   <article
                     key={item.id}
-                    className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-4 shadow-[0_1px_2px_rgba(17,17,17,0.03)]"
+                    className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-[24px] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
                   >
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-start gap-3.5">
                       {/* Miniatura visual do aparelho */}
-                      <div className="w-[74px] h-[74px] rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] overflow-hidden shrink-0 flex items-center justify-center">
+                      <div className="w-[74px] h-[88px] rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] overflow-hidden shrink-0 flex items-center justify-center p-1.5">
                         {item.imageUrl ? (
                           <img
                             src={item.imageUrl}
                             alt={item.serviceName}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-cover rounded-xl"
                           />
                         ) : (
-                          <Smartphone
-                            size={28}
-                            strokeWidth={1.7}
-                            className="text-[#111111]"
-                          />
+                          <div className="w-[46px] h-[68px] rounded-[12px] bg-[#0F172A] p-[3px] shadow-xs flex flex-col">
+                            <div className="w-full h-full rounded-[9px] bg-gradient-to-br from-[#60A5FA] via-[#4F46E5] to-[#1E3A8A] p-1.5 flex flex-col justify-start">
+                              <div className="w-1.5 h-1.5 rounded-full bg-white/75 mb-1" />
+                              <div className="w-1.5 h-1.5 rounded-full bg-white/55 mb-1" />
+                              <div className="w-1.5 h-1.5 rounded-full bg-white/40" />
+                            </div>
+                          </div>
                         )}
                       </div>
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
-                          <h2 className="text-[15.5px] font-extrabold text-[#111111] leading-snug tracking-[-0.2px]">
+                          <h2 className="text-[16.5px] font-extrabold text-[#09090B] leading-snug tracking-[-0.25px]">
                             {item.serviceName}
                           </h2>
                           <button
                             type="button"
                             aria-label={`Remover ${item.serviceName}`}
                             onClick={() => handleRemoveItem(item)}
-                            className="w-[40px] h-[40px] -mr-2 -mt-2 rounded-xl flex items-center justify-center text-[#6B7280] hover:text-[#A8242C] hover:bg-[#FEF2F2] active:scale-95 transition-all shrink-0"
+                            className="w-[38px] h-[38px] -mr-2 -mt-1.5 rounded-xl flex items-center justify-center text-[#94A3B8] hover:text-[#B91C1C] hover:bg-[#FEF2F2] active:scale-95 transition-all shrink-0"
                           >
-                            <Trash2 size={17} strokeWidth={2} />
+                            <Trash2 size={18} strokeWidth={1.9} />
                           </button>
                         </div>
 
-                        {/* Selo da loja */}
-                        <div className="flex items-center gap-1.5 flex-wrap text-[12.5px] mt-0.5">
-                          <span className="font-bold text-[#111111]">
+                        {/* Loja + Avaliação + Verificada */}
+                        <div className="flex items-center gap-1.5 flex-wrap text-[13px] mt-0.5">
+                          <span className="font-semibold text-[#475569]">
                             {store?.name ?? 'Loja selecionada'}
                           </span>
-                          <span className="inline-flex items-center gap-0.5 font-semibold text-[#111111] tabular-nums">
+                          <span className="inline-flex items-center gap-0.5 font-bold text-[#09090B] tabular-nums">
                             <span>{ratingLabel}</span>
-                            <Star
-                              size={12}
-                              className="fill-[#111111] text-[#111111]"
-                            />
+                            <Star size={12.5} className="fill-[#09090B] text-[#09090B]" />
                           </span>
-                          <span className="text-[#D1D5DB]">•</span>
-                          <span className="inline-flex items-center gap-1 text-[#10B981] font-semibold">
-                            <BadgeCheck size={13.5} strokeWidth={2.3} />
+                          <span className="text-[#CBD5E1]">•</span>
+                          <span className="inline-flex items-center gap-1 text-[#059669] font-bold">
+                            <CheckCircle2 size={14} strokeWidth={2.3} />
                             <span>Verificada</span>
                           </span>
                         </div>
@@ -640,7 +671,7 @@ export function SacolaScreen({
                             {tags.map((tag) => (
                               <span
                                 key={tag}
-                                className="px-2 py-0.5 rounded-md bg-[#F3F4F6] text-[#374151] text-[11px] font-semibold"
+                                className="px-2.5 py-1 rounded-lg bg-[#F1F5F9] text-[#334155] text-[11.5px] font-semibold"
                               >
                                 {tag}
                               </span>
@@ -650,72 +681,110 @@ export function SacolaScreen({
                       </div>
                     </div>
 
-                    {/* Preço + Garantia */}
-                    <div className="mt-3.5 pt-3 border-t border-[#F3F4F6] flex items-center justify-between gap-2 flex-wrap">
-                      <div className="text-[19px] font-extrabold text-[#111111] tracking-[-0.35px] tabular-nums">
-                        {item.price > 0 ? formatBRL(item.price) : 'Sob orçamento'}
+                    {/* Preço + Garantia + Stepper de Quantidade */}
+                    <div className="mt-4 pt-3.5 border-t border-[#F1F5F9] flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-[21px] font-extrabold text-[#09090B] tracking-[-0.4px] tabular-nums leading-none">
+                          {itemSubtotal > 0 ? formatBRL(itemSubtotal) : 'Sob orçamento'}
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 mt-2 px-2.5 py-1 rounded-lg bg-[#ECFDF5] text-[#047857] text-[12px] font-bold">
+                          <ShieldCheck size={14} strokeWidth={2.3} />
+                          <span>{item.warrantyDays} dias de garantia</span>
+                        </span>
                       </div>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#059669] text-[11.5px] font-bold">
-                        <ShieldCheck size={13} strokeWidth={2.3} />
-                        <span>{item.warrantyDays} dias de garantia</span>
-                      </span>
+
+                      <div className="inline-flex items-center gap-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-1 shrink-0">
+                        <button
+                          type="button"
+                          aria-label={`Diminuir quantidade de ${item.serviceName}`}
+                          onClick={() => handleAdjustQty(item, -1)}
+                          className="w-[36px] h-[36px] rounded-xl bg-[#FFFFFF] hover:bg-[#F1F5F9] text-[#09090B] flex items-center justify-center shadow-xs active:scale-95 transition-all"
+                        >
+                          <Minus size={15} strokeWidth={2.5} />
+                        </button>
+                        <span className="min-w-[28px] text-center text-[15px] font-extrabold text-[#09090B] tabular-nums">
+                          {qty}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Aumentar quantidade de ${item.serviceName}`}
+                          onClick={() => handleAdjustQty(item, 1)}
+                          className="w-[36px] h-[36px] rounded-xl bg-[#FFFFFF] hover:bg-[#F1F5F9] text-[#09090B] flex items-center justify-center shadow-xs active:scale-95 transition-all"
+                        >
+                          <Plus size={15} strokeWidth={2.5} />
+                        </button>
+                      </div>
                     </div>
                   </article>
                 );
               })}
 
-              {/* Card de Recebimento, Pagamento, Cupom e Resumo Financeiro */}
-              <section className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-4 space-y-4 shadow-[0_1px_2px_rgba(17,17,17,0.03)]">
+              {/* Card de Recebimento, Pagamento, Cupom e Resumo */}
+              <section className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-[24px] p-4 space-y-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
                 {/* Recebimento */}
-                <div>
-                  <div className="text-[13px] font-bold text-[#111111] mb-2">
-                    Recebimento
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[15.5px] font-extrabold text-[#09090B]">
+                      Recebimento
+                    </h3>
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[12px] font-bold tabular-nums ${
+                        deliveryFee === 0
+                          ? 'bg-[#ECFDF5] text-[#047857]'
+                          : 'bg-[#F1F5F9] text-[#334155]'
+                      }`}
+                    >
+                      {deliveryFee === 0 ? 'Grátis' : formatBRL(deliveryFee)}
+                    </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+
+                  <div className="grid grid-cols-2 gap-2.5">
                     <button
                       type="button"
                       onClick={() => handleSelectDeliveryMode('retirada')}
-                      className={`h-[44px] px-3 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] ${
+                      className={`min-h-[58px] px-3 py-2 rounded-2xl text-[13.5px] font-bold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
                         deliveryMode === 'retirada'
-                          ? 'bg-[#111111] text-[#FFFFFF] shadow-[0_2px_6px_rgba(17,17,17,0.15)]'
-                          : 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#111111] hover:bg-[#F8F9FA]'
+                          ? 'bg-[#09090B] text-[#FFFFFF] shadow-[0_4px_12px_rgba(9,9,11,0.18)]'
+                          : 'bg-[#FFFFFF] border border-[#E2E8F0] text-[#09090B] hover:bg-[#F8FAFC]'
                       }`}
                     >
-                      <StoreIcon size={15} strokeWidth={2.2} />
-                      <span>Retirar na loja</span>
+                      <StoreIcon size={17} strokeWidth={2.1} className="shrink-0" />
+                      <span className="leading-tight">Retirar na loja</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSelectDeliveryMode('entrega')}
-                      className={`h-[44px] px-3 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] ${
+                      className={`min-h-[58px] px-3 py-2 rounded-2xl text-[13.5px] font-bold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
                         deliveryMode === 'entrega'
-                          ? 'bg-[#111111] text-[#FFFFFF] shadow-[0_2px_6px_rgba(17,17,17,0.15)]'
-                          : 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#111111] hover:bg-[#F8F9FA]'
+                          ? 'bg-[#09090B] text-[#FFFFFF] shadow-[0_4px_12px_rgba(9,9,11,0.18)]'
+                          : 'bg-[#FFFFFF] border border-[#E2E8F0] text-[#09090B] hover:bg-[#F8FAFC]'
                       }`}
                     >
-                      <Truck size={15} strokeWidth={2.2} />
-                      <span>Entrega em {cityName}</span>
+                      <Truck size={17} strokeWidth={2.1} className="shrink-0" />
+                      <span className="leading-tight text-left">Entrega em {cityName}</span>
                     </button>
                   </div>
 
                   {deliveryMode === 'retirada' ? (
-                    <div className="mt-2.5 bg-[#F8F9FA] border border-[#E5E7EB] rounded-xl px-3.5 py-2.5 flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-[#FFFFFF] border border-[#E5E7EB] flex items-center justify-center text-[#111111] shrink-0">
-                        <MapPin size={15} strokeWidth={2.1} />
+                    <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl px-3.5 py-3 flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-[#FFFFFF] border border-[#E2E8F0] flex items-center justify-center text-[#09090B] shrink-0">
+                        <MapPin size={18} strokeWidth={2.1} />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-[12.5px] font-bold text-[#111111]">
-                          Centro, {cityName} - MA
+                        <div className="text-[14px] font-extrabold text-[#09090B] truncate">
+                          {primaryStore?.neighborhood ?? 'Centro'}, {cityName} – MA
                         </div>
-                        <div className="text-[12px] text-[#6B7280] flex items-center gap-1">
-                          <Clock size={12} />
-                          <span>Pronto em até 30 min</span>
+                        <div className="text-[12.5px] text-[#64748B] flex items-center gap-1.5 mt-0.5 truncate">
+                          <Clock size={13} className="shrink-0" />
+                          <span className="truncate">
+                            Pronto em até 30 min · {primaryStore?.name ?? 'Loja parceira'}
+                          </span>
                         </div>
                       </div>
                     </div>
                   ) : (
-                    <div className="mt-2.5 space-y-2">
-                      <div className="text-[12px] font-semibold text-[#6B7280]">
+                    <div className="space-y-2">
+                      <div className="text-[12px] font-semibold text-[#64748B]">
                         Selecione o bairro de entrega em {cityName}:
                       </div>
                       <div className="grid grid-cols-2 gap-2">
@@ -726,20 +795,18 @@ export function SacolaScreen({
                               key={opt.id}
                               type="button"
                               onClick={() => handleSelectNeighborhood(opt.id)}
-                              className={`min-h-[44px] px-3 py-2 rounded-xl border text-left transition-all active:scale-[0.98] ${
+                              className={`min-h-[48px] px-3 py-2 rounded-2xl border text-left transition-all active:scale-[0.98] ${
                                 active
-                                  ? 'bg-[#111111]/[0.04] border-[#111111] ring-1 ring-[#111111]'
-                                  : 'bg-[#FFFFFF] border-[#E5E7EB] hover:border-[#D1D5DB]'
+                                  ? 'bg-[#09090B]/[0.04] border-[#09090B] ring-1 ring-[#09090B]'
+                                  : 'bg-[#FFFFFF] border-[#E2E8F0] hover:border-[#CBD5E1]'
                               }`}
                             >
-                              <div className="text-[12.5px] font-bold text-[#111111]">
+                              <div className="text-[13px] font-bold text-[#09090B]">
                                 {opt.label}
                               </div>
                               <div
                                 className={`text-[11.5px] font-semibold tabular-nums ${
-                                  opt.fee === 0
-                                    ? 'text-[#10B981]'
-                                    : 'text-[#6B7280]'
+                                  opt.fee === 0 ? 'text-[#059669]' : 'text-[#64748B]'
                                 }`}
                               >
                                 {opt.feeLabel}
@@ -753,40 +820,73 @@ export function SacolaScreen({
                 </div>
 
                 {/* Pagamento */}
-                <div>
-                  <label className="block">
-                    <span className="text-[13px] font-bold text-[#111111]">
-                      Pagamento
+                <div className="pt-3.5 border-t border-[#F1F5F9] space-y-2.5">
+                  <h3 className="text-[15.5px] font-extrabold text-[#09090B]">
+                    Pagamento
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaymentPickerOpen((prev) => !prev);
+                      playNotificationSound('tap', soundMuted);
+                    }}
+                    className="w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#F1F5F9] flex items-center justify-between gap-2 text-left transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      {paymentMethod.startsWith('Pix') ? (
+                        <span className="px-2 py-0.5 rounded-md bg-[#ECFDF5] text-[#047857] text-[11px] font-extrabold tracking-wide shrink-0">
+                          PIX
+                        </span>
+                      ) : (
+                        <CreditCard size={17} className="text-[#09090B] shrink-0" />
+                      )}
+                      <span className="text-[14px] font-bold text-[#09090B] truncate">
+                        {paymentMethod}
+                      </span>
                     </span>
-                    <div className="relative mt-1.5">
-                      <select
-                        value={paymentMethod}
-                        onChange={(e) => {
-                          setPaymentMethod(e.target.value);
-                          playNotificationSound('tap', soundMuted);
-                        }}
-                        className="w-full h-[46px] pl-3.5 pr-10 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] text-[14px] font-semibold text-[#111111] appearance-none outline-none focus:border-[#111111] transition-colors"
-                      >
-                        {PAYMENT_OPTIONS.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
+                    <span className="inline-flex items-center gap-1 text-[13px] font-bold text-[#475569] shrink-0">
+                      <span>Trocar</span>
                       <ChevronDown
-                        size={17}
-                        className="text-[#6B7280] pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
+                        size={16}
+                        className={`transition-transform ${paymentPickerOpen ? 'rotate-180' : ''}`}
                       />
+                    </span>
+                  </button>
+
+                  {paymentPickerOpen && (
+                    <div className="space-y-1.5 pt-0.5">
+                      {PAYMENT_OPTIONS.map((opt) => {
+                        const active = paymentMethod === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => {
+                              setPaymentMethod(opt);
+                              setPaymentPickerOpen(false);
+                              playNotificationSound('tap', soundMuted);
+                            }}
+                            className={`w-full min-h-[44px] px-3.5 rounded-xl border text-left text-[13.5px] font-semibold flex items-center justify-between transition-colors ${
+                              active
+                                ? 'bg-[#FFF5F5] border-[#B91C1C] text-[#B91C1C]'
+                                : 'bg-[#FFFFFF] border-[#E2E8F0] text-[#09090B]'
+                            }`}
+                          >
+                            <span>{opt}</span>
+                            {active && <Check size={16} strokeWidth={2.5} />}
+                          </button>
+                        );
+                      })}
                     </div>
-                  </label>
+                  )}
                 </div>
 
                 {/* Cupom de Desconto */}
-                <div className="border-t border-[#F3F4F6] pt-3.5">
+                <div className="border-t border-[#F1F5F9] pt-3.5">
                   {appliedCoupon ? (
-                    <div className="flex items-center justify-between gap-2 bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl px-3.5 py-2.5">
+                    <div className="flex items-center justify-between gap-2 bg-[#ECFDF5] border border-[#A7F3D0] rounded-2xl px-3.5 py-2.5">
                       <div className="flex items-center gap-2 min-w-0">
-                        <Tag size={15} className="text-[#10B981] shrink-0" />
+                        <Tag size={15} className="text-[#059669] shrink-0" />
                         <div className="min-w-0">
                           <div className="text-[12.5px] font-bold text-[#065F46] truncate">
                             Cupom {appliedCoupon} aplicado
@@ -812,15 +912,15 @@ export function SacolaScreen({
                           setCouponOpen((prev) => !prev);
                           playNotificationSound('tap', soundMuted);
                         }}
-                        className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#F8F9FA] hover:bg-[#F3F4F6] border border-[#E5E7EB] transition-colors"
+                        className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] transition-colors"
                       >
-                        <span className="flex items-center gap-2 text-[13px] font-bold text-[#111111]">
-                          <Tag size={15} className="text-[#10B981]" />
+                        <span className="flex items-center gap-2 text-[13px] font-bold text-[#09090B]">
+                          <Tag size={15} className="text-[#059669]" />
                           <span>Adicionar cupom de desconto</span>
                         </span>
                         <ChevronRight
                           size={16}
-                          className={`text-[#6B7280] transition-transform ${
+                          className={`text-[#64748B] transition-transform ${
                             couponOpen ? 'rotate-90' : ''
                           }`}
                         />
@@ -844,25 +944,21 @@ export function SacolaScreen({
                               }}
                               placeholder="Digite o código (ex: ZUNET10)"
                               aria-label="Código do cupom"
-                              className="flex-1 min-w-0 h-[44px] px-3 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] text-[14px] font-semibold text-[#111111] uppercase outline-none focus:border-[#111111]"
+                              className="flex-1 min-w-0 h-[44px] px-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] text-[14px] font-semibold text-[#09090B] uppercase outline-none focus:border-[#09090B]"
                             />
                             <button
                               type="button"
                               onClick={() => handleApplyCoupon()}
-                              className="h-[44px] px-4 rounded-xl bg-[#111111] hover:bg-[#262626] text-[#FFFFFF] text-[13px] font-bold shrink-0 active:scale-95 transition-all"
+                              className="h-[44px] px-4 rounded-xl bg-[#09090B] hover:bg-[#27272A] text-[#FFFFFF] text-[13px] font-bold shrink-0 active:scale-95 transition-all"
                             >
                               Aplicar
                             </button>
                           </div>
 
-                          {/* Sugestão rápida ZUNET10 */}
-                          <div className="flex items-center justify-between gap-2 bg-[#F8F9FA] border border-dashed border-[#D1D5DB] rounded-xl px-3 py-2">
-                            <span className="text-[12px] text-[#6B7280]">
+                          <div className="flex items-center justify-between gap-2 bg-[#F8FAFC] border border-dashed border-[#CBD5E1] rounded-xl px-3 py-2">
+                            <span className="text-[12px] text-[#64748B]">
                               Cupom disponível:{' '}
-                              <strong className="font-bold text-[#111111]">
-                                ZUNET10
-                              </strong>{' '}
-                              (-R$ 120)
+                              <strong className="font-bold text-[#09090B]">ZUNET10</strong> (-R$ 120)
                             </span>
                             <button
                               type="button"
@@ -874,7 +970,7 @@ export function SacolaScreen({
                           </div>
 
                           {couponError && (
-                            <p className="text-[12px] font-semibold text-[#A8242C]">
+                            <p className="text-[12px] font-semibold text-[#B91C1C]">
                               {couponError}
                             </p>
                           )}
@@ -885,23 +981,23 @@ export function SacolaScreen({
                 </div>
 
                 {/* Resumo Financeiro */}
-                <div className="border-t border-[#E5E7EB] pt-3.5 space-y-2">
+                <div className="border-t border-[#E2E8F0] pt-3.5 space-y-2">
                   <div className="flex items-center justify-between text-[13.5px]">
-                    <span className="text-[#6B7280]">Subtotal</span>
-                    <span className="font-semibold text-[#111111] tabular-nums">
+                    <span className="text-[#64748B]">Subtotal</span>
+                    <span className="font-semibold text-[#09090B] tabular-nums">
                       {subtotal > 0 ? formatBRL(subtotal) : 'Sob orçamento'}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between text-[13.5px]">
-                    <span className="text-[#6B7280]">
+                    <span className="text-[#64748B]">
                       {deliveryMode === 'retirada'
                         ? 'Retirada na loja'
                         : `Entrega (${selectedDeliveryOption.label})`}
                     </span>
                     <span
                       className={`font-bold tabular-nums ${
-                        deliveryFee === 0 ? 'text-[#10B981]' : 'text-[#111111]'
+                        deliveryFee === 0 ? 'text-[#059669]' : 'text-[#09090B]'
                       }`}
                     >
                       {deliveryFee === 0 ? 'Grátis' : formatBRL(deliveryFee)}
@@ -910,41 +1006,21 @@ export function SacolaScreen({
 
                   {couponDiscount > 0 && (
                     <div className="flex items-center justify-between text-[13.5px]">
-                      <span className="text-[#10B981] font-medium">
+                      <span className="text-[#059669] font-medium">
                         Desconto cupom ({appliedCoupon})
                       </span>
-                      <span className="font-bold text-[#10B981] tabular-nums">
+                      <span className="font-bold text-[#059669] tabular-nums">
                         -{formatBRL(couponDiscount)}
                       </span>
                     </div>
                   )}
 
-                  <div className="pt-2.5 border-t border-[#F3F4F6] flex items-center justify-between">
-                    <span className="text-[15.5px] font-bold text-[#111111]">
-                      Total
-                    </span>
-                    <strong className="text-[20px] font-extrabold text-[#111111] tracking-[-0.4px] tabular-nums">
+                  <div className="pt-2.5 border-t border-[#F1F5F9] flex items-center justify-between">
+                    <span className="text-[15.5px] font-bold text-[#09090B]">Total</span>
+                    <strong className="text-[20px] font-extrabold text-[#09090B] tracking-[-0.4px] tabular-nums">
                       {subtotal > 0 ? formatBRL(finalTotal) : 'Sob orçamento'}
                     </strong>
                   </div>
-                </div>
-
-                {/* CTA Principal WhatsApp */}
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    onClick={handleOpenWhatsAppSheet}
-                    className="w-full h-[52px] rounded-xl bg-[#A8242C] hover:bg-[#8E1D24] active:scale-[0.985] text-[#FFFFFF] text-[15px] font-bold transition-all flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(168,36,44,0.24)]"
-                  >
-                    <WhatsAppIcon size={19} />
-                    <span>Comprar pelo WhatsApp</span>
-                  </button>
-                  <p className="text-[12px] text-[#6B7280] text-center mt-2 leading-snug">
-                    Você será redirecionado para confirmar com a{' '}
-                    <strong className="font-semibold text-[#111111]">
-                      {primaryStore?.name ?? 'Loja selecionada'}
-                    </strong>
-                  </p>
                 </div>
               </section>
             </div>
@@ -1207,6 +1283,28 @@ export function SacolaScreen({
           </div>
         )}
       </div>
+
+      {/* Barra Fixa de Finalização (matching mockup "Finalizar pedido via Pix · R$ X") */}
+      {bagSubTab === 'itens' && state.cart.length > 0 && (
+        <div className="shrink-0 px-3.5 pt-2.5 pb-3 bg-[#FFFFFF]/95 backdrop-blur-md border-t border-[#E2E8F0] z-20">
+          <button
+            type="button"
+            onClick={handleOpenWhatsAppSheet}
+            className="w-full h-[54px] rounded-[20px] bg-[#B91C1C] hover:bg-[#991B1B] active:scale-[0.985] text-[#FFFFFF] px-4 flex items-center justify-between gap-3 shadow-[0_10px_24px_rgba(185,28,28,0.3)] transition-all"
+          >
+            <span className="text-[15.5px] font-extrabold tracking-[-0.2px] truncate">
+              {paymentMethod.startsWith('Pix')
+                ? 'Finalizar pedido via Pix'
+                : paymentMethod.startsWith('Cartão')
+                ? 'Finalizar pedido no Cartão'
+                : 'Finalizar pedido'}
+            </span>
+            <span className="px-3.5 py-1.5 rounded-full bg-black/22 text-[#FFFFFF] text-[14.5px] font-extrabold tabular-nums shrink-0">
+              {subtotal > 0 ? formatBRL(finalTotal) : 'Orçamento'}
+            </span>
+          </button>
+        </div>
+      )}
 
       {/* Bottom-Sheet de Confirmação WhatsApp */}
       {whatsappSheetOpen && (

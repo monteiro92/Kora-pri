@@ -183,6 +183,10 @@ export interface Order {
   quoteNote?: string;
   reviewed: boolean;
   statusHistory: OrderStatusEvent[];
+  pin?: string;
+  pin_expira_em?: string | null;
+  cliente_id?: string;
+  pinFailedAttempts?: number;
   createdAt: string;
 }
 

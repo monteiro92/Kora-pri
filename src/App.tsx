@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AuthPortalHint, AuthScreen } from './components/AuthScreen';
 import { ClientApp } from './components/client/ClientApp';
+import { PublicOrderTrackingScreen } from './components/client/PublicOrderTrackingScreen';
 import { MasterAdminApp } from './components/master/MasterAdminApp';
+import { OperationalAdminApp } from './components/admin/OperationalAdminApp';
 import { CitySelectScreen } from './components/onboarding/CitySelectScreen';
 import { SplashScreen } from './components/onboarding/SplashScreen';
 import { PlansPage } from './components/PlansPage';
@@ -10,6 +12,7 @@ import { StoreRegistration } from './components/StoreRegistration';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { ZunetStatusBarTheme } from './components/ZunetStatusBarTheme';
 import { KoraProvider, useKora } from './context/KoraContext';
+import { ThemeProvider } from './context/ThemeContext';
 
 function normalizePath(raw: string): string {
   const cleaned = raw.trim().toLowerCase().replace(/\/+$/, '');
@@ -78,6 +81,8 @@ function shouldShowInitialSplash(path: string): boolean {
     path.startsWith('/admin') ||
     path.startsWith('/loja') ||
     path.startsWith('/lojista') ||
+    path.startsWith('/acompanhar/') ||
+    path.startsWith('/pedido/') ||
     path === '/planos' ||
     path === '/assinaturas' ||
     path === '/cadastro' ||
@@ -106,6 +111,8 @@ function KoraRouter() {
     logout,
     masterAdminToken,
     masterSessionChecked,
+    operationalAdmin,
+    operationalAdminToken,
   } = useKora();
   const [routePath, setRoutePath] = useState<string>(() => readRoutePath());
   const [showSplash, setShowSplash] = useState<boolean>(() =>
@@ -242,6 +249,23 @@ function KoraRouter() {
     );
   }
 
+  // 1.5. Tela pública de acompanhamento do pedido por link + PIN (sem exigir login)
+  const trackingMatch = routePath.match(/^\/(?:acompanhar|pedido)\/([^/?#]+)$/);
+  if (trackingMatch && trackingMatch[1]) {
+    let decodedCode = trackingMatch[1];
+    try {
+      decodedCode = decodeURIComponent(trackingMatch[1]);
+    } catch {
+      // mantém valor bruto
+    }
+    return (
+      <PublicOrderTrackingScreen
+        orderCode={decodedCode}
+        onGoHome={() => navigate('/')}
+      />
+    );
+  }
+
   // 2. Sua cidade (rota /cidade ou troca de cidade a partir do app)
   if (routePath === '/cidade' || pickingCityFromApp) {
     const canGoBack = Boolean(selectedCity && (currentUser || state.guestMode || pickingCityFromApp));
@@ -273,9 +297,11 @@ function KoraRouter() {
   }
 
   const wantsMestre =
-    routePath === '/mestre' ||
+    routePath === '/mestre' || routePath.startsWith('/mestre/');
+
+  const wantsAdmin =
     routePath === '/admin' ||
-    routePath.startsWith('/mestre/') ||
+    routePath === '/painel-admin' ||
     routePath.startsWith('/admin/');
 
   const wantsLoja =
@@ -292,23 +318,25 @@ function KoraRouter() {
   const wantsLogin = routePath === '/login' || routePath === '/entrar';
   const wantsClientSignup = routePath === '/cadastro-cliente';
 
-  const activeRoleLabel =
-    currentUser?.role === 'cliente'
-      ? 'App do cliente'
-      : currentUser?.role === 'lojista'
-      ? 'Painel da loja'
-      : currentUser?.role === 'admin'
-      ? 'Admin mestre'
-      : null;
+  const activeRoleLabel = operationalAdmin
+    ? 'Painel ADMIN'
+    : currentUser?.role === 'cliente'
+    ? 'App do cliente'
+    : currentUser?.role === 'lojista'
+    ? 'Painel da loja'
+    : currentUser?.role === 'admin'
+    ? 'Admin mestre'
+    : null;
 
-  const activeRolePath =
-    currentUser?.role === 'admin'
-      ? '/mestre'
-      : currentUser?.role === 'lojista'
-      ? '/loja'
-      : '/';
+  const activeRolePath = operationalAdmin
+    ? '/admin'
+    : currentUser?.role === 'admin'
+    ? '/mestre'
+    : currentUser?.role === 'lojista'
+    ? '/loja'
+    : '/';
 
-  // Rota /admin ou /mestre -> Admin mestre
+  // Rota /mestre -> EXCLUSIVA do Admin mestre (ADMIN operacional e LOJA são bloqueados)
   if (wantsMestre) {
     if (currentUser?.role === 'admin' && masterAdminToken) {
       return (
@@ -338,7 +366,47 @@ function KoraRouter() {
             currentUser?.role === 'admin' ? null : activeRoleLabel
           }
           onBackToActiveRole={
-            currentUser && currentUser.role !== 'admin'
+            (currentUser && currentUser.role !== 'admin') || operationalAdmin
+              ? () => navigate(activeRolePath)
+              : undefined
+          }
+          onStartStoreRegistration={() => navigate('/cadastro')}
+          onNavigatePortal={navigate}
+        />
+      </>
+    );
+  }
+
+  // Rota /admin ou /painel-admin -> Painel ADMIN operacional (ou MASTER)
+  if (wantsAdmin) {
+    if (operationalAdmin && operationalAdminToken) {
+      return (
+        <>
+          <ZunetStatusBarTheme isCrimsonHeader={false} />
+          <OperationalAdminApp onLogout={handleLogout} />
+        </>
+      );
+    }
+    if (currentUser?.role === 'admin' && masterAdminToken) {
+      return (
+        <>
+          <ZunetStatusBarTheme isCrimsonHeader={false} />
+          <MasterAdminApp
+            onLogout={handleLogout}
+            onOpenPlans={() => navigate('/planos')}
+          />
+        </>
+      );
+    }
+    return (
+      <>
+        <ZunetStatusBarTheme isCrimsonHeader={false} />
+        <AuthScreen
+          key="portal-admin"
+          portalHint="admin"
+          activeOtherRoleLabel={activeRoleLabel}
+          onBackToActiveRole={
+            currentUser || operationalAdmin
               ? () => navigate(activeRolePath)
               : undefined
           }
@@ -475,6 +543,14 @@ function KoraRouter() {
       </>
     );
   }
+  if (operationalAdmin && operationalAdminToken) {
+    return (
+      <>
+        <ZunetStatusBarTheme isCrimsonHeader={false} />
+        <OperationalAdminApp onLogout={handleLogout} />
+      </>
+    );
+  }
   if (currentUser?.role === 'lojista') {
     return (
       <>
@@ -593,28 +669,30 @@ export default function App() {
   }, []);
 
   return (
-    <KoraErrorBoundary>
-      {mapsQuotaExceeded && (
-        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
-          <span>
-            Google Maps Platform quota reached. If you are the app owner, visit{' '}
-            <a
-              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline font-semibold text-amber-950 hover:text-amber-800"
-            >
-              maps developer site
-            </a>{' '}
-            for instructions to update your account.
-          </span>
-        </div>
-      )}
-      <KoraProvider>
-        <KoraRouter />
-        <OfflineIndicator />
-      </KoraProvider>
-    </KoraErrorBoundary>
+    <ThemeProvider>
+      <KoraErrorBoundary>
+        {mapsQuotaExceeded && (
+          <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+            <span>
+              Google Maps Platform quota reached. If you are the app owner, visit{' '}
+              <a
+                href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline font-semibold text-amber-950 hover:text-amber-800"
+              >
+                maps developer site
+              </a>{' '}
+              for instructions to update your account.
+            </span>
+          </div>
+        )}
+        <KoraProvider>
+          <KoraRouter />
+          <OfflineIndicator />
+        </KoraProvider>
+      </KoraErrorBoundary>
+    </ThemeProvider>
   );
 }
 

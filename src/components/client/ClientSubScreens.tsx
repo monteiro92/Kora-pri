@@ -505,21 +505,23 @@ export function StoreDetailScreen({
             </div>
           </div>
 
-          {/* 5. Horário em seção expansível (<details>/<summary>) + 6. Pílula Entrega grátis */}
-          <div className="mt-3.5 flex flex-col items-start gap-2.5">
+          {/* 5. Horário em seção expansível (<details>/<summary>) + 6. Pílula Entrega grátis em 2 colunas */}
+          <div className="mt-3.5 relative">
             <details className="group w-full">
-              <summary className="list-none [&::-webkit-details-marker]:hidden inline-flex items-center gap-1.5 cursor-pointer select-none min-h-[36px] rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]/30">
+              <summary
+                className={`list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]/30 rounded-full ${
+                  store.freeDelivery ? 'w-[calc(50%-5px)]' : 'inline-flex'
+                }`}
+              >
                 <span
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 -mx-3 -my-1.5 rounded-full ${
+                  className={`w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold transition-colors ${
                     store.isOpen
                       ? 'bg-[#DFF3E7] text-[#0B5A31]'
                       : 'bg-[#F0F0F0] text-[#333333]'
                   }`}
                 >
                   <span>
-                    {store.isOpen
-                      ? `Aberta agora · fecha às ${store.hours.weekdaysEnd}`
-                      : `Fechada agora · abre amanhã às ${store.hours.weekdaysStart}`}
+                    {store.isOpen ? 'Aberta agora' : 'Fechada agora'}
                   </span>
                   <ChevronDown
                     size={15}
@@ -530,7 +532,7 @@ export function StoreDetailScreen({
                 </span>
               </summary>
 
-              <dl className="mt-2.5 rounded-xl bg-[#F6F6F6] border border-[#E6E6E6] px-3.5 py-2.5 space-y-1.5 text-[13px]">
+              <dl className="mt-2.5 w-full rounded-xl bg-[#F6F6F6] border border-[#E6E6E6] px-3.5 py-2.5 space-y-1.5 text-[13px]">
                 <div className="flex items-center justify-between gap-2">
                   <dt className="text-[#444444]">Segunda a sexta</dt>
                   <dd className="font-semibold text-[#111111] tabular-nums">
@@ -551,7 +553,7 @@ export function StoreDetailScreen({
             </details>
 
             {store.freeDelivery && (
-              <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#FBEAEC] text-[#8E1F32] text-[13px] font-semibold leading-none">
+              <span className="absolute top-0 right-0 w-[calc(50%-5px)] min-h-[38px] inline-flex items-center justify-center px-3 py-1.5 rounded-full bg-[#FBEAEC] text-[#8E1F32] text-[13px] font-semibold leading-none">
                 Entrega grátis
               </span>
             )}

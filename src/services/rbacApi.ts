@@ -1,0 +1,350 @@
+import { PlanId, StoreStatus } from '../types';
+
+export interface AdminPermissions {
+  canManageStores: boolean;
+  canVerifyDocs: boolean;
+  canApproveStores: boolean;
+  canManageProducts: boolean;
+  canManageServices: boolean;
+  canManageCategories: boolean;
+  canManageSupport: boolean;
+  canViewReports: boolean;
+}
+
+export const DEFAULT_ADMIN_PERMISSIONS: AdminPermissions = {
+  canManageStores: true,
+  canVerifyDocs: true,
+  canApproveStores: false,
+  canManageProducts: true,
+  canManageServices: true,
+  canManageCategories: true,
+  canManageSupport: true,
+  canViewReports: true,
+};
+
+export interface OperationalAdminRecord {
+  id: string;
+  name: string;
+  email: string;
+  active: boolean;
+  permissions: AdminPermissions;
+  createdBy?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ManagedStoreRecord {
+  id: string;
+  name: string;
+  ownerName: string;
+  ownerEmail: string;
+  document: string;
+  whatsapp: string;
+  address: string;
+  neighborhood: string;
+  city: string;
+  categoryLabel: string;
+  plan: PlanId;
+  status: StoreStatus;
+  verified: boolean;
+  docsVerified: boolean;
+  createdByRole?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AuditLogRecord {
+  id: string;
+  actor_role: string;
+  actor_email: string;
+  action: string;
+  target_type: string;
+  target_id: string;
+  details: string;
+  created_at: string;
+}
+
+export interface ComplaintReportRecord {
+  id: string;
+  target_type: 'store' | 'product' | 'review';
+  target_id: string;
+  target_name: string;
+  reporter_name: string;
+  reason: string;
+  status: 'aberta' | 'em_analise' | 'resolvida' | 'arquivada';
+  resolution_note: string;
+  created_at: string;
+  updated_at: string;
+}
+
+function authHeaders(token: string | null | undefined, json = false): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (json) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
+async function parseJson<T>(res: Response): Promise<T> {
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) {
+    throw new Error(data.error || `Erro na requisição (${res.status}).`);
+  }
+  return data;
+}
+
+// =====================================================================
+// Operational ADMIN Auth
+// =====================================================================
+export async function loginOperationalAdmin(
+  email: string,
+  password: string
+): Promise<{ ok: true; token: string; admin: OperationalAdminRecord }> {
+  const res = await fetch('/api/auth/admin-login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  return parseJson(res);
+}
+
+export async function verifyOperationalAdmin(
+  token: string
+): Promise<{ ok: true; admin: OperationalAdminRecord }> {
+  const res = await fetch('/api/auth/admin-verify', {
+    method: 'GET',
+    headers: authHeaders(token),
+    cache: 'no-store',
+  });
+  return parseJson(res);
+}
+
+// =====================================================================
+// Store Owner Server Auth
+// =====================================================================
+export async function loginStoreOwnerApi(
+  email: string,
+  password: string
+): Promise<{ ok: true; token: string; store: ManagedStoreRecord }> {
+  const res = await fetch('/api/auth/store-login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  return parseJson(res);
+}
+
+export async function registerStoreOwnerApi(payload: {
+  storeId?: string;
+  storeName: string;
+  ownerName: string;
+  email: string;
+  password: string;
+  document?: string;
+  whatsapp?: string;
+  address?: string;
+  neighborhood?: string;
+  city?: string;
+  categoryLabel?: string;
+  plan?: PlanId;
+}): Promise<{ ok: true; token: string; storeId: string; status: StoreStatus }> {
+  const res = await fetch('/api/auth/store-register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return parseJson(res);
+}
+
+// =====================================================================
+// MASTER-ONLY Admin Management & Store Status Controls
+// =====================================================================
+export async function fetchMasterAdmins(
+  token: string
+): Promise<{ admins: OperationalAdminRecord[] }> {
+  const res = await fetch('/api/master/admins', {
+    method: 'GET',
+    headers: authHeaders(token),
+    cache: 'no-store',
+  });
+  return parseJson(res);
+}
+
+export async function createOperationalAdminApi(
+  token: string,
+  payload: {
+    name: string;
+    email: string;
+    password: string;
+    permissions: AdminPermissions;
+  }
+): Promise<{ ok: true; admin: OperationalAdminRecord }> {
+  const res = await fetch('/api/master/admins', {
+    method: 'POST',
+    headers: authHeaders(token, true),
+    body: JSON.stringify(payload),
+  });
+  return parseJson(res);
+}
+
+export async function updateOperationalAdminApi(
+  token: string,
+  adminId: string,
+  patch: { name?: string; active?: boolean; permissions?: AdminPermissions }
+): Promise<{ ok: true; admin: OperationalAdminRecord }> {
+  const res = await fetch(`/api/master/admins/${encodeURIComponent(adminId)}`, {
+    method: 'PATCH',
+    headers: authHeaders(token, true),
+    body: JSON.stringify(patch),
+  });
+  return parseJson(res);
+}
+
+export async function deleteOperationalAdminApi(
+  token: string,
+  adminId: string
+): Promise<{ ok: true }> {
+  const res = await fetch(`/api/master/admins/${encodeURIComponent(adminId)}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+  return parseJson(res);
+}
+
+export async function updateMasterStoreStatusApi(
+  token: string,
+  storeId: string,
+  status: StoreStatus,
+  name?: string
+): Promise<{ ok: true; store: ManagedStoreRecord }> {
+  const res = await fetch(`/api/master/stores/${encodeURIComponent(storeId)}/status`, {
+    method: 'PATCH',
+    headers: authHeaders(token, true),
+    body: JSON.stringify({ status, name }),
+  });
+  return parseJson(res);
+}
+
+export async function toggleMasterStoreVerifyApi(
+  token: string,
+  storeId: string,
+  verified: boolean
+): Promise<{ ok: true; verified: boolean }> {
+  const res = await fetch(`/api/master/stores/${encodeURIComponent(storeId)}/verify`, {
+    method: 'PATCH',
+    headers: authHeaders(token, true),
+    body: JSON.stringify({ verified }),
+  });
+  return parseJson(res);
+}
+
+export async function fetchMasterAuditLogs(
+  token: string
+): Promise<{ logs: AuditLogRecord[] }> {
+  const res = await fetch('/api/master/audit-logs', {
+    method: 'GET',
+    headers: authHeaders(token),
+    cache: 'no-store',
+  });
+  return parseJson(res);
+}
+
+// =====================================================================
+// ADMIN + MASTER Operational Endpoints
+// =====================================================================
+export async function fetchAdminStoresApi(
+  token: string
+): Promise<{ stores: ManagedStoreRecord[] }> {
+  const res = await fetch('/api/admin/stores', {
+    method: 'GET',
+    headers: authHeaders(token),
+    cache: 'no-store',
+  });
+  return parseJson(res);
+}
+
+export async function createAdminStoreApi(
+  token: string,
+  payload: {
+    storeName: string;
+    ownerName: string;
+    ownerEmail: string;
+    ownerPassword: string;
+    document?: string;
+    whatsapp?: string;
+    address?: string;
+    neighborhood?: string;
+    city?: string;
+    categoryLabel?: string;
+    plan?: PlanId;
+    status?: StoreStatus;
+  }
+): Promise<{ ok: true; store: ManagedStoreRecord }> {
+  const res = await fetch('/api/admin/stores', {
+    method: 'POST',
+    headers: authHeaders(token, true),
+    body: JSON.stringify(payload),
+  });
+  return parseJson(res);
+}
+
+export async function verifyAdminStoreDocsApi(
+  token: string,
+  storeId: string,
+  docsVerified: boolean
+): Promise<{ ok: true; docsVerified: boolean }> {
+  const res = await fetch(`/api/admin/stores/${encodeURIComponent(storeId)}/verify-docs`, {
+    method: 'PATCH',
+    headers: authHeaders(token, true),
+    body: JSON.stringify({ docsVerified }),
+  });
+  return parseJson(res);
+}
+
+export async function approveAdminStoreApi(
+  token: string,
+  storeId: string,
+  decision: 'ativa' | 'recusada'
+): Promise<{ ok: true; status: StoreStatus }> {
+  const res = await fetch(`/api/admin/stores/${encodeURIComponent(storeId)}/approve`, {
+    method: 'PATCH',
+    headers: authHeaders(token, true),
+    body: JSON.stringify({ decision }),
+  });
+  return parseJson(res);
+}
+
+export async function fetchAdminReportsApi(
+  token: string
+): Promise<{ reports: ComplaintReportRecord[] }> {
+  const res = await fetch('/api/admin/reports', {
+    method: 'GET',
+    headers: authHeaders(token),
+    cache: 'no-store',
+  });
+  return parseJson(res);
+}
+
+export async function updateAdminReportApi(
+  token: string,
+  reportId: string,
+  status: ComplaintReportRecord['status'],
+  resolutionNote: string
+): Promise<{ ok: true; status: ComplaintReportRecord['status'] }> {
+  const res = await fetch(`/api/admin/reports/${encodeURIComponent(reportId)}`, {
+    method: 'PATCH',
+    headers: authHeaders(token, true),
+    body: JSON.stringify({ status, resolutionNote }),
+  });
+  return parseJson(res);
+}
+
+export async function fetchAdminAuditLogsApi(
+  token: string
+): Promise<{ logs: AuditLogRecord[] }> {
+  const res = await fetch('/api/admin/audit-logs', {
+    method: 'GET',
+    headers: authHeaders(token),
+    cache: 'no-store',
+  });
+  return parseJson(res);
+}

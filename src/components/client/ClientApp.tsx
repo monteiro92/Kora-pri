@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BatteryCharging,
   Bell,
+  Camera,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -10,11 +11,13 @@ import {
   Headphones,
   Home,
   Info,
+  Keyboard,
   LayoutGrid,
   LogOut,
   MapPin,
   Menu,
   Navigation,
+  Pencil,
   ScanQrCode,
   Search,
   ShieldCheck,
@@ -42,6 +45,7 @@ import {
   EmptyState,
   MobileShell,
   StoreAvatar,
+  VerifiedBadge,
   ZunetLogo,
 } from '../BrandUI';
 import { HomeBannerCard } from '../HomeBannerCard';
@@ -60,17 +64,19 @@ import { ZunetScrollHeader } from './ZunetScrollHeader';
 import { PhraseAction, ZunetLocationTicker } from '../ZunetLocationTicker';
 import { PWAInstallButton } from '../PWAInstallButton';
 import { ZunetStatusBarTheme } from '../ZunetStatusBarTheme';
+import { useZunetTheme, ZunetTheme } from '../../context/ThemeContext';
+import { ThemeSwitcher } from '../ThemeSwitcher';
 
 type ClientTab = 'inicio' | 'busca' | 'sacola' | 'perfil';
 type HomeFilter = 'todos' | 'proximos' | 'avaliados' | 'menor_preco' | 'entrega_gratis';
 type HomeCategory = ServiceCategory | 'Loja';
 
 const CATEGORIES: { id: HomeCategory; label: string; icon: React.ReactNode }[] = [
-  { id: 'Loja', label: 'Loja', icon: <StoreIcon className="w-5 h-5 text-[#B91C1C]" strokeWidth={1.9} /> },
-  { id: 'Tela', label: 'Tela', icon: <Smartphone className="w-5 h-5 text-[#B91C1C]" strokeWidth={1.9} /> },
-  { id: 'Bateria', label: 'Bateria', icon: <BatteryCharging className="w-5 h-5 text-[#B91C1C]" strokeWidth={1.9} /> },
-  { id: 'Reparos', label: 'Reparos', icon: <Wrench className="w-5 h-5 text-[#B91C1C]" strokeWidth={1.9} /> },
-  { id: 'Acessórios', label: 'Acessórios', icon: <Headphones className="w-5 h-5 text-[#B91C1C]" strokeWidth={1.9} /> },
+  { id: 'Loja', label: 'Loja', icon: <StoreIcon className="w-[22px] h-[22px] text-[#B01E23]" strokeWidth={1.9} /> },
+  { id: 'Tela', label: 'Tela', icon: <Smartphone className="w-[22px] h-[22px] text-[#B01E23]" strokeWidth={1.9} /> },
+  { id: 'Bateria', label: 'Bateria', icon: <BatteryCharging className="w-[22px] h-[22px] text-[#B01E23]" strokeWidth={1.9} /> },
+  { id: 'Reparos', label: 'Reparos', icon: <Wrench className="w-[22px] h-[22px] text-[#B01E23]" strokeWidth={1.9} /> },
+  { id: 'Acessórios', label: 'Acessórios', icon: <Headphones className="w-[22px] h-[22px] text-[#B01E23]" strokeWidth={1.9} /> },
 ];
 
 export function ClientApp({
@@ -125,10 +131,24 @@ export function ClientApp({
   const homeScrollRef = useRef<HTMLElement | null>(null);
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
+  const { theme } = useZunetTheme();
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [quickQuoteSheetOpen, setQuickQuoteSheetOpen] = useState(false);
+  const [quickQuoteMode, setQuickQuoteMode] = useState<'single' | 'compare'>('single');
+  const [quickQuoteSelectedIds, setQuickQuoteSelectedIds] = useState<string[]>([]);
+  const [quickQuoteContextOpen, setQuickQuoteContextOpen] = useState(false);
+  const [quickQuoteServiceTag, setQuickQuoteServiceTag] = useState('Reparo / Serviço');
+  const [quickQuoteDeliveryTag, setQuickQuoteDeliveryTag] = useState('Entrega ou balcão');
+  const [quickQuoteCompareStep, setQuickQuoteCompareStep] = useState<'select' | 'details'>('select');
+  const [quickQuoteCompareDevice, setQuickQuoteCompareDevice] = useState('');
+  const [quickQuoteCompareIssue, setQuickQuoteCompareIssue] = useState('');
+  const [quickQuoteLimitNotice, setQuickQuoteLimitNotice] = useState(false);
   const [qrCodeInput, setQrCodeInput] = useState('');
+  const [qrMode, setQrMode] = useState<'scan' | 'code'>('code');
+  const [qrFeedback, setQrFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
   const [customNeighborhoodInput, setCustomNeighborhoodInput] = useState('');
+  const [draftNeighborhood, setDraftNeighborhood] = useState<string>('');
+  const [draftComingSoonNeighborhood, setDraftComingSoonNeighborhood] = useState<string | null>(null);
   const [comingSoonCityLabel, setComingSoonCityLabel] = useState<string | null>(null);
   const [trustInfoStoreId, setTrustInfoStoreId] = useState<string | null>(null);
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
@@ -312,10 +332,45 @@ export function ClientApp({
   const [previewEmptyCity, setPreviewEmptyCity] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  const handleThemeToast = (nextTheme: ZunetTheme) => {
+    const label =
+      nextTheme === 'vermelho'
+        ? 'Vermelho'
+        : nextTheme === 'escuro'
+        ? 'Escuro'
+        : 'Claro';
+    showToast(`Tema alterado para ${label} em todo o ZUNET.`);
+  };
+
+  const renderHeaderThemePicker = (compact = false) => (
+    <ThemeSwitcher
+      variant="cards"
+      compactCards={compact}
+      title="Tema do aplicativo"
+      onThemeChange={handleThemeToast}
+      className={compact ? '' : 'mt-3'}
+    />
+  );
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
+
+  useEffect(() => {
+    if (cityPickerOpen) {
+      setDraftNeighborhood(activeNeighborhood);
+      setDraftComingSoonNeighborhood(null);
+      setCustomNeighborhoodInput('');
+    }
+  }, [cityPickerOpen, activeNeighborhood]);
+
+  useEffect(() => {
+    if (qrModalOpen) {
+      setQrMode('code');
+      setQrFeedback(null);
+    }
+  }, [qrModalOpen]);
 
   // Prompt de login para modo visitante
   const [authPromptReason, setAuthPromptReason] = useState<string | null>(null);
@@ -575,8 +630,7 @@ export function ClientApp({
     ? clientOrders.find((o) => o.id === reviewOrderId) ?? null
     : null;
 
-  const renderStoreCard = (store: Store, options?: { isPremium?: boolean }) => {
-    const isPremium = Boolean(options?.isPremium);
+  const renderStoreCard = (store: Store, _options?: { isPremium?: boolean }) => {
     const summary = getStoreCatalogSummary(state.services, store.id);
     const warrantyDays = summary.maxWarrantyDays ?? store.defaultWarrantyDays ?? 90;
     const showTrustTooltip = trustInfoStoreId === store.id;
@@ -593,37 +647,22 @@ export function ClientApp({
             setOpenStoreId(store.id);
           }
         }}
-        className={`w-full rounded-2xl p-4 flex flex-col transition-all active:scale-[0.995] cursor-pointer text-left ${
-          isPremium
-            ? 'bg-gradient-to-b from-[#FFFDFD] to-[#FFFFFF] border border-[#991B1B]/25 shadow-[0_3px_12px_rgba(153,27,27,0.08)] hover:border-[#991B1B]/45 hover:shadow-[0_6px_18px_rgba(153,27,27,0.12)]'
-            : 'bg-[#FFFFFF] border border-[#E5E7EB] shadow-[0_1px_3px_rgba(17,24,39,0.06)] hover:border-[#D1D5DB] hover:shadow-[0_4px_12px_rgba(17,24,39,0.08)]'
-        }`}
+        className="w-full bg-[#FFFFFF] border border-[#EFE3E3] rounded-[20px] p-4 flex flex-col gap-3 transition-all active:scale-[0.995] cursor-pointer text-left"
       >
-        {/* Top Highlight Ribbon (optional per card) */}
+        {/* Top Highlight Pill (optional per card) */}
         {store.highlightTag && (
-          <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-            {store.highlightTag === 'melhor_avaliado' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-[11px] font-bold tracking-[0.01em]">
-                <span aria-hidden="true">🏆</span>
-                <span>Melhor avaliado</span>
-              </span>
-            )}
-            {store.highlightTag === 'mais_proximo' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-bold tracking-[0.01em]">
-                <span aria-hidden="true">📍</span>
-                <span>Mais próximo</span>
-              </span>
-            )}
-          </div>
+          <span className="self-start bg-[#F1F1F1] text-[#333333] text-[12px] font-semibold px-2.5 py-[5px] rounded-full leading-none">
+            {store.highlightTag === 'melhor_avaliado' ? 'Melhor avaliado' : 'Mais próximo'}
+          </span>
         )}
 
-        {/* Card Header: 48x48 Colorful Brand Emblem + Store Identity */}
-        <div className="flex items-start gap-3">
-          <StoreAvatar store={store} size="md" />
+        {/* Card Header: 56x56 Emblem + Store Identity */}
+        <div className="flex items-center gap-3">
+          <StoreAvatar store={store} size="card" />
 
-          <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-              <h3 className="text-[14px] font-bold text-[#111827] leading-[1.3] tracking-[-0.15px] line-clamp-2">
+          <div className="flex-1 min-w-0 flex flex-col gap-[3px]">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h3 className="text-[17px] font-bold text-[#111111] leading-snug tracking-[-0.2px] line-clamp-2">
                 {store.name}
               </h3>
 
@@ -633,11 +672,23 @@ export function ClientApp({
                   aria-label="Loja verificada"
                   className="inline-flex items-center justify-center shrink-0"
                 >
-                  <img
-                    src="/assets/aistudio/verificar_30083126.png"
-                    alt="Loja verificada"
-                    className="w-[18px] h-[18px] object-contain shrink-0 select-none"
-                  />
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    className="shrink-0"
+                  >
+                    <circle cx="12" cy="12" r="10" fill="#2A6FDB" />
+                    <path
+                      d="M7.5 12.5l3 3 6-6.5"
+                      fill="none"
+                      stroke="#FFFFFF"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </span>
               ) : (
                 <button
@@ -647,10 +698,10 @@ export function ClientApp({
                     setTrustInfoStoreId((prev) => (prev === store.id ? null : store.id));
                   }}
                   aria-label="Informações sobre loja cadastrada"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F3F4F6] border border-[#E5E7EB] text-[#374151] hover:bg-[#E5E7EB] text-[11px] font-semibold shrink-0 whitespace-nowrap transition-colors"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F1F1F1] text-[#333333] hover:bg-[#E5E7EB] text-[11px] font-semibold shrink-0 whitespace-nowrap transition-colors"
                 >
                   <span>Cadastrada</span>
-                  <Info size={11.5} strokeWidth={2.2} className="text-[#4B5563] shrink-0" />
+                  <Info size={11.5} strokeWidth={2.2} className="text-[#555555] shrink-0" />
                 </button>
               )}
             </div>
@@ -658,7 +709,7 @@ export function ClientApp({
             {showTrustTooltip && !store.verified && (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="mt-1.5 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] px-2.5 py-2 text-[11.5px] text-[#374151] leading-snug flex items-start justify-between gap-2"
+                className="mt-1 rounded-xl bg-[#F9FAFB] border border-[#EFE3E3] px-2.5 py-2 text-[11.5px] text-[#333333] leading-snug flex items-start justify-between gap-2"
               >
                 <span>
                   Loja com cadastro ativo na ZUNET em {selectedCity?.name ?? 'Balsas'}. O selo de verificação documental é opcional.
@@ -667,79 +718,67 @@ export function ClientApp({
                   type="button"
                   onClick={() => setTrustInfoStoreId(null)}
                   aria-label="Fechar aviso"
-                  className="text-[#4B5563] hover:text-[#111827] p-0.5 shrink-0"
+                  className="text-[#555555] hover:text-[#111111] p-0.5 shrink-0"
                 >
                   <X size={13} />
                 </button>
               </div>
             )}
 
-            <p className="text-[12.5px] text-[#4B5563] mt-0.5 truncate leading-snug">
+            <p className="text-[13px] text-[#555555] truncate leading-snug">
               {store.categoryLabel}
             </p>
 
-            <div className="mt-1.5 flex items-center flex-wrap gap-1 text-[12.5px] text-[#4B5563] tabular-nums leading-snug">
+            <div className="flex items-center flex-wrap gap-1 text-[13px] text-[#555555] tabular-nums leading-snug">
               {store.rating !== null ? (
                 <>
                   <Star
-                    size={13.5}
-                    strokeWidth={2}
-                    className="text-[#F59E0B] shrink-0"
-                    fill="#F59E0B"
+                    size={14}
+                    strokeWidth={1.8}
+                    className="text-[#E8A020] shrink-0"
+                    fill="#E8A020"
                   />
-                  <span className="font-bold text-[#111827]">
+                  <strong className="font-bold text-[#111111]">
                     {store.rating.toFixed(1).replace('.', ',')}
-                  </span>
-                  <span className="text-[#4B5563]">
-                    ({store.reviewCount} {store.reviewCount === 1 ? 'avaliação' : 'avaliações'})
-                  </span>
-                  <span aria-hidden="true" className="text-[#9CA3AF]">•</span>
-                  <span className="text-[#4B5563]">
+                  </strong>
+                  <span>
+                    ({store.reviewCount} {store.reviewCount === 1 ? 'avaliação' : 'avaliações'}) ·{' '}
                     {store.distanceKm.toFixed(1).replace('.', ',')} km
                   </span>
                 </>
               ) : (
-                <span className="text-[#4B5563]">
-                  Novo na ZUNET • {store.distanceKm.toFixed(1).replace('.', ',')} km
+                <span>
+                  Novo na ZUNET · {store.distanceKm.toFixed(1).replace('.', ',')} km
                 </span>
               )}
             </div>
           </div>
         </div>
 
-        {/* Badges Row (flex-wrap, never truncated) */}
-        <div className="flex flex-wrap gap-2 mt-3">
-          {store.freeDelivery ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F3F4F6] text-[#374151] text-[11.5px] font-semibold">
-              <Truck size={13} strokeWidth={2.1} className="text-[#991B1B] shrink-0" />
-              <span>Entrega grátis</span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F3F4F6] text-[#374151] text-[11.5px] font-semibold">
-              <StoreIcon size={13} strokeWidth={2.1} className="text-[#4B5563] shrink-0" />
-              <span>Retirada na loja</span>
-            </span>
-          )}
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F3F4F6] text-[#374151] text-[11.5px] font-semibold">
-            <ShieldCheck size={13} strokeWidth={2.1} className="text-[#065F46] shrink-0" />
-            <span>{warrantyDays}d garantia</span>
+        {/* Badges Row */}
+        <div className="flex flex-wrap gap-2">
+          <span className="bg-[#F1F1F1] text-[#333333] text-[12px] font-medium px-2.5 py-[5px] rounded-full leading-none">
+            {store.freeDelivery ? 'Entrega grátis' : 'Retirada na loja'}
+          </span>
+          <span className="bg-[#F1F1F1] text-[#333333] text-[12px] font-medium px-2.5 py-[5px] rounded-full leading-none">
+            {warrantyDays}d garantia
           </span>
         </div>
 
-        {/* Card Footer (separated by hairline border) */}
-        <div className="mt-3.5 pt-3 border-t border-[#F3F4F6] flex items-end justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-[11px] font-medium text-[#4B5563] leading-tight truncate">
-              {store.minServiceLabel ?? 'Serviços a partir de'}
-            </div>
+        {/* Card Footer */}
+        <div className="pt-3 border-t border-[#EFE3E3] flex items-center justify-between gap-2">
+          <div className="min-w-0 flex flex-col">
+            <span className="text-[12px] text-[#555555] leading-tight truncate">
+              A partir de
+            </span>
             {summary.minPrice !== null ? (
-              <div className="text-[16px] font-extrabold text-[#111827] tabular-nums leading-tight mt-0.5">
+              <strong className="text-[20px] font-bold text-[#111111] tabular-nums leading-tight mt-0.5">
                 {formatBRL(summary.minPrice)}
-              </div>
+              </strong>
             ) : (
-              <div className="text-[14px] font-bold text-[#374151] leading-tight mt-0.5">
+              <strong className="text-[15px] font-bold text-[#111111] leading-tight mt-0.5">
                 Sob orçamento
-              </div>
+              </strong>
             )}
           </div>
 
@@ -750,10 +789,10 @@ export function ClientApp({
                 e.stopPropagation();
                 setOpenStoreId(store.id);
               }}
-              className="h-[38px] px-2.5 rounded-xl text-[12.5px] font-bold text-[#374151] hover:text-[#111827] hover:bg-[#F3F4F6] inline-flex items-center gap-0.5 transition-colors"
+              className="h-[44px] px-2 text-[14px] font-semibold text-[#111111] hover:text-[#B01E23] inline-flex items-center gap-0.5 transition-colors"
             >
               <span>Ver loja</span>
-              <ChevronRight size={14} strokeWidth={2.3} />
+              <span aria-hidden="true" className="text-[16px] leading-none">›</span>
             </button>
             <button
               type="button"
@@ -766,7 +805,7 @@ export function ClientApp({
                 setQuoteBudget('');
                 setQuoteDeliveryMode(store.freeDelivery ? 'entrega' : 'retirada');
               }}
-              className="h-[38px] px-4 rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] active:scale-[0.98] text-[#FFFFFF] text-[12.5px] font-bold transition-all inline-flex items-center justify-center shadow-[0_2px_8px_rgba(153,27,27,0.22)]"
+              className="h-[44px] px-5 rounded-[12px] bg-[#B01E23] hover:bg-[#96181D] active:scale-[0.98] text-[#FFFFFF] text-[15px] font-semibold transition-all inline-flex items-center justify-center"
             >
               Orçamento
             </button>
@@ -942,20 +981,27 @@ export function ClientApp({
   };
 
   return (
-    <MobileShell bgClassName={tab === 'inicio' ? 'bg-[#FFF9F8]' : 'bg-[#F8F9FA]'}>
+    <MobileShell bgClassName="bg-[var(--z-canvas)]">
       {!suppressStatusBarTheme && (
-        <ZunetStatusBarTheme isCrimsonHeader={tab === 'inicio'} />
+        <ZunetStatusBarTheme
+          isCrimsonHeader={tab === 'inicio'}
+          headerTheme={theme}
+        />
       )}
       {/* ===================== ABA INÍCIO ===================== */}
       {tab === 'inicio' && (
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FFF9F8]">
-          {/* Header Carmesim que recolhe ao rolar mantendo busca e cidade sempre acessíveis */}
+        <div
+          className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--z-canvas)] text-[var(--z-ink)] transition-colors duration-200"
+          style={{ fontFamily: "'Inter', sans-serif" }}
+        >
+          {/* Header que recolhe ao rolar mantendo busca e cidade sempre acessíveis */}
           <ZunetScrollHeader
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             cityName={selectedCity?.name ?? 'Balsas'}
             bagCount={sacolaBadgeCount}
             unreadNotificationsCount={unreadNotificationsCount}
+            headerTheme={theme}
             scrollContainerRef={homeScrollRef}
             onOpenMenu={() => setMenuDrawerOpen(true)}
             onLogoClick={() => {
@@ -995,10 +1041,10 @@ export function ClientApp({
 
           <main
             ref={homeScrollRef}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-8 bg-[#FFF9F8]"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-8 bg-[#FFFAFA]"
           >
-            {/* Barra de Categorias Rápidas (5 cartões quadrados brancos) */}
-            <div className="px-4 pt-4 pb-3 flex items-center gap-2.5 overflow-x-auto no-scrollbar">
+            {/* Barra de Categorias Rápidas (5 cartões brancos 84x92) */}
+            <div className="p-4 flex items-center gap-2.5 overflow-x-auto no-scrollbar">
               {CATEGORIES.map((cat) => {
                 const selected = selectedCategory === cat.id;
                 return (
@@ -1008,16 +1054,16 @@ export function ClientApp({
                     onClick={() =>
                       setSelectedCategory(selected ? null : cat.id)
                     }
-                    className={`flex flex-col items-center justify-center min-w-[70px] px-2 h-[76px] rounded-2xl border transition-all duration-150 shrink-0 active:scale-[0.97] ${
+                    className={`flex-none w-[84px] h-[92px] rounded-[18px] border flex flex-col items-center justify-center gap-2 text-[13px] font-medium transition-colors active:scale-[0.97] ${
                       selected
-                        ? 'bg-[#FFF5F5] border-[#FECACA] text-[#991B1B] shadow-[0_6px_16px_rgba(185,28,28,0.12)]'
-                        : 'bg-white border-gray-100 text-gray-800 shadow-[0_2px_10px_rgba(15,23,42,0.05)] hover:shadow-[0_4px_14px_rgba(15,23,42,0.09)]'
+                        ? 'bg-[#FFF5F5] border-[#B01E23] text-[#B01E23]'
+                        : 'bg-[#FFFFFF] border-[#EFE3E3] text-[#111111]'
                     }`}
                   >
-                    <div className="w-9 h-9 rounded-xl bg-[#FDF2F2] flex items-center justify-center mb-1">
+                    <span className="w-10 h-10 rounded-[12px] bg-[#FBEDED] flex items-center justify-center">
                       {cat.icon}
-                    </div>
-                    <span className="text-[11px] font-semibold leading-tight whitespace-nowrap">
+                    </span>
+                    <span className="leading-none whitespace-nowrap">
                       {cat.label}
                     </span>
                   </button>
@@ -1082,37 +1128,31 @@ export function ClientApp({
               </div>
             )}
 
-            {/* Filtros Horizontais em Pílula com Ícones */}
-            <div className="pt-4">
+            {/* Filtros Horizontais em Pílula */}
+            <div>
               <div className="flex gap-2 px-4 overflow-x-auto no-scrollbar">
                 {(
                   [
-                    { id: 'todos', label: 'Todos', Icon: LayoutGrid },
-                    { id: 'proximos', label: 'Mais próximos', Icon: Navigation },
-                    { id: 'avaliados', label: 'Melhor avaliados', Icon: Star },
-                    { id: 'menor_preco', label: 'Menor preço', Icon: Tag },
-                    { id: 'entrega_gratis', label: 'Entrega grátis', Icon: Truck },
+                    { id: 'todos', label: 'Todos' },
+                    { id: 'proximos', label: 'Mais próximos' },
+                    { id: 'avaliados', label: 'Melhor avaliados' },
+                    { id: 'menor_preco', label: 'Menor preço' },
+                    { id: 'entrega_gratis', label: 'Entrega grátis' },
                   ] as const
                 ).map((pill) => {
                   const active = homeFilter === pill.id;
-                  const PillIcon = pill.Icon;
                   return (
                     <button
                       key={pill.id}
                       type="button"
                       onClick={() => setHomeFilter(pill.id)}
-                      className={`h-[38px] px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors inline-flex items-center gap-1.5 ${
+                      className={`h-[44px] px-[18px] rounded-full text-[14px] font-semibold whitespace-nowrap shrink-0 border-[1.5px] transition-colors ${
                         active
-                          ? 'bg-[#B91C1C] text-[#FFFFFF] border border-[#B91C1C]'
-                          : 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#374151] hover:border-[#FCA5A5]'
+                          ? 'bg-[#B01E23] text-[#FFFFFF] border-[#B01E23]'
+                          : 'bg-[#FFFFFF] border-[#E2D6D6] text-[#111111] hover:border-[#B01E23]/50'
                       }`}
                     >
-                      <PillIcon
-                        size={14}
-                        strokeWidth={2.2}
-                        className={active ? 'text-[#FFFFFF] shrink-0' : 'text-[#991B1B] shrink-0'}
-                      />
-                      <span>{pill.label}</span>
+                      {pill.label}
                     </button>
                   );
                 })}
@@ -1120,18 +1160,18 @@ export function ClientApp({
             </div>
 
             {/* Vitrine de Lojas com duas filas independentes: 1ª Lojas Premium, 2ª Lojas disponíveis */}
-            <div ref={storesSectionRef} className="px-4 pt-5 scroll-mt-4">
+            <div ref={storesSectionRef} className="px-4 pt-[18px] scroll-mt-4">
               {activeStores.length === 0 ? (
-                <div className="rounded-2xl border border-[#E5E7EB] bg-[#FFFFFF] p-5 text-center space-y-3.5 shadow-[0_2px_10px_rgba(17,24,39,0.04)]">
-                  <div className="w-12 h-12 rounded-2xl bg-[#FEF2F2] text-[#991B1B] mx-auto flex items-center justify-center">
+                <div className="rounded-[20px] border border-[#EFE3E3] bg-[#FFFFFF] p-5 text-center space-y-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-[#FBEDED] text-[#B01E23] mx-auto flex items-center justify-center">
                     <StoreIcon size={22} />
                   </div>
 
                   <div>
-                    <h3 className="text-[16px] font-extrabold text-[#111827] tracking-[-0.2px]">
+                    <h3 className="text-[16px] font-bold text-[#111111] tracking-[-0.2px]">
                       Lojas disponíveis: Em breve
                     </h3>
-                    <p className="text-[13px] text-[#4B5563] mt-1 leading-relaxed">
+                    <p className="text-[13px] text-[#555555] mt-1 leading-relaxed">
                       {cityLabel} já está ativa na ZUNET. O cadastro de clientes é automático, sem aprovação manual, mesmo com 0 lojas.
                     </p>
                   </div>
@@ -1147,7 +1187,7 @@ export function ClientApp({
                             requestAuth('criar sua conta gratuita em Balsas - MA');
                           }
                         }}
-                        className="w-full h-[46px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] text-[13.5px] font-bold transition-colors"
+                        className="w-full h-[46px] rounded-[12px] bg-[#B01E23] hover:bg-[#96181D] text-[#FFFFFF] text-[14px] font-semibold transition-colors"
                       >
                         Criar conta grátis
                       </button>
@@ -1160,7 +1200,7 @@ export function ClientApp({
                     <button
                       type="button"
                       onClick={onStartStoreRegistration}
-                      className="w-full h-[42px] rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] hover:bg-[#F9FAFB] text-[#111827] text-[13px] font-semibold transition-colors"
+                      className="w-full h-[44px] rounded-[12px] border border-[#EFE3E3] bg-[#FFFFFF] hover:bg-[#FFFAFA] text-[#111111] text-[13.5px] font-semibold transition-colors"
                     >
                       Cadastrar minha loja
                     </button>
@@ -1169,7 +1209,7 @@ export function ClientApp({
                       <button
                         type="button"
                         onClick={() => setPreviewEmptyCity(false)}
-                        className="w-full h-[38px] text-[12.5px] font-semibold text-[#991B1B] hover:underline"
+                        className="w-full h-[38px] text-[12.5px] font-semibold text-[#B01E23] hover:underline"
                       >
                         Voltar para lojas ativas em {selectedCity?.name ?? 'Balsas'}
                       </button>
@@ -1189,41 +1229,37 @@ export function ClientApp({
                         setHomeFilter('todos');
                         setSearchQuery('');
                       }}
-                      className="w-full h-[44px] rounded-xl bg-[#111827] text-[#FFFFFF] text-[13px] font-bold"
+                      className="w-full h-[44px] rounded-[12px] bg-[#111111] text-[#FFFFFF] text-[13.5px] font-semibold"
                     >
                       Ver todas as lojas
                     </button>
                   }
                 />
               ) : (
-                <div className="space-y-6">
+                <div className="space-y-3.5">
+                  <div className="pb-0.5 flex items-center justify-between gap-2">
+                    <h2 className="text-[20px] font-bold text-[#111111] tracking-[-0.3px] truncate">
+                      Lojas perto de você
+                    </h2>
+                    {(selectedCategory || homeFilter !== 'todos' || searchQuery) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedCategory(null);
+                          setHomeFilter('todos');
+                          setSearchQuery('');
+                        }}
+                        className="text-[13px] font-semibold text-[#B01E23] min-h-[36px] px-1 shrink-0"
+                      >
+                        Limpar
+                      </button>
+                    )}
+                  </div>
+
                   {/* 1ª SEÇÃO — LOJAS PREMIUM (oculta automaticamente se vazia) */}
                   {premiumStores.length > 0 && (
                     <section aria-label="Lojas Premium">
-                      <div className="pb-3 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="inline-flex items-center justify-center shrink-0 text-[#FFA500]">
-                            <Crown size={17} strokeWidth={2.3} className="text-[#FFA500]" />
-                          </span>
-                          <h2 className="text-[17px] font-extrabold text-[#111827] tracking-[-0.3px] truncate">
-                            Lojas
-                          </h2>
-                        </div>
-                        {(selectedCategory || homeFilter !== 'todos' || searchQuery) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedCategory(null);
-                              setHomeFilter('todos');
-                              setSearchQuery('');
-                            }}
-                            className="text-[13px] font-bold text-[#991B1B] min-h-[36px] px-1 shrink-0"
-                          >
-                            Limpar
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex flex-col gap-3">
+                      <div className="flex flex-col gap-3.5">
                         {premiumStores.map((st) => renderStoreCard(st, { isPremium: true }))}
                       </div>
                     </section>
@@ -1231,24 +1267,8 @@ export function ClientApp({
 
                   {/* 2ª SEÇÃO — LOJAS DISPONÍVEIS / FREE (oculta automaticamente se vazia) */}
                   {freeStores.length > 0 && (
-                    <section aria-label="Lojas disponíveis" className={premiumStores.length > 0 ? '-mt-3' : undefined}>
-                      {premiumStores.length === 0 &&
-                        (selectedCategory || homeFilter !== 'todos' || searchQuery) && (
-                          <div className="pb-3 flex items-center justify-end">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedCategory(null);
-                                setHomeFilter('todos');
-                                setSearchQuery('');
-                              }}
-                              className="text-[13px] font-bold text-[#991B1B] min-h-[36px] px-1 shrink-0"
-                            >
-                              Limpar
-                            </button>
-                          </div>
-                        )}
-                      <div className="flex flex-col gap-3">
+                    <section aria-label="Lojas disponíveis">
+                      <div className="flex flex-col gap-3.5">
                         {freeStores.map((st) => renderStoreCard(st, { isPremium: false }))}
                       </div>
                     </section>
@@ -1491,6 +1511,8 @@ export function ClientApp({
                 </button>
               </div>
 
+              {renderHeaderThemePicker(false)}
+
               <div className="mt-3 bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl overflow-hidden">
                 {[
                   {
@@ -1597,6 +1619,8 @@ export function ClientApp({
                 ))}
               </div>
 
+              {renderHeaderThemePicker(false)}
+
               <div className="mt-3 bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl overflow-hidden">
                 {[
                   {
@@ -1655,204 +1679,320 @@ export function ClientApp({
         onQuickAction={handleOpenQuickQuote}
       />
 
-      {/* ===================== MODAL SELETOR DE CIDADE ===================== */}
-      {cityPickerOpen && (
-        <div
-          onClick={() => setCityPickerOpen(false)}
-          className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/50 z-50 flex items-end"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full bg-[#FFFFFF] rounded-t-3xl p-4 pb-[calc(24px+env(safe-area-inset-bottom))] max-h-[82dvh] flex flex-col border-t border-[#E4E4E7]"
-          >
-            <div className="w-10 h-1 rounded-full bg-[#E4E4E7] mx-auto mb-3 shrink-0" />
-            <div className="flex items-center justify-between mb-3 shrink-0">
-              <div>
-                <div className="text-[17px] font-extrabold text-[#09090B]">
-                  Selecionar bairro e cidade
-                </div>
-                <div className="text-[12.5px] text-[#52525B]">
-                  Atual: {cityLabel} • {activeNeighborhood}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCityPickerOpen(false)}
-                aria-label="Fechar"
-                className="w-[44px] h-[44px] -mr-2 flex items-center justify-center text-[#52525B]"
-              >
-                <X size={20} />
-              </button>
-            </div>
+      {/* ===================== MODAL SELETOR DE BAIRRO ("ONDE VOCÊ ESTÁ?") ===================== */}
+      {cityPickerOpen && (() => {
+        const query = customNeighborhoodInput.trim().toLowerCase();
+        const catalogNeighborhoods = [
+          { name: 'Trizidela', stores: Math.max(12, activeStores.length), eta: '~25 min', highlight: null as string | null, comingSoon: false },
+          { name: 'Centro', stores: Math.max(18, activeStores.length + 6), eta: '~20 min', highlight: 'Mais lojas', comingSoon: false },
+          { name: 'Cajueiro', stores: Math.max(8, activeStores.length), eta: '~30 min', highlight: null, comingSoon: false },
+          { name: 'Fátima', stores: Math.max(6, activeStores.length), eta: '~35 min', highlight: null, comingSoon: false },
+          ...BALSAS_NEIGHBORHOODS.filter(
+            (b) => !['Trizidela', 'Centro', 'Cajueiro', 'Fátima'].includes(b)
+          ).map((b, idx) => ({
+            name: b,
+            stores: Math.max(4, activeStores.length + (idx % 3)),
+            eta: `~${28 + idx * 4} min`,
+            highlight: null as string | null,
+            comingSoon: false,
+          })),
+          { name: 'Potengi', stores: 0, eta: 'Em breve', highlight: 'Em breve', comingSoon: true },
+        ];
 
-            <div className="overflow-y-auto overscroll-contain space-y-4 pr-0.5">
-              {/* Bairros em Balsas – MA */}
-              <div className="space-y-2">
-                <div className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#52525B]">
-                  Bairros em {cityLabel}
+        const filteredNeighborhoods = catalogNeighborhoods.filter(
+          (item) => !query || item.name.toLowerCase().includes(query)
+        );
+        const hasExactMatch = catalogNeighborhoods.some(
+          (item) => item.name.toLowerCase() === query
+        );
+        const effectiveSelected = draftComingSoonNeighborhood ?? (draftNeighborhood || activeNeighborhood);
+
+        return (
+          <div
+            onClick={() => setCityPickerOpen(false)}
+            className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/55 z-50 flex items-end zunet-overlay-enter"
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="zunet-where-title"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full bg-[#FFFFFF] rounded-t-[28px] pt-3 pb-[calc(18px+env(safe-area-inset-bottom))] max-h-[88dvh] flex flex-col border-t border-[#E2E8F0] shadow-[0_-18px_44px_rgba(15,23,42,0.18)] zunet-sheet-enter"
+            >
+              <div className="w-11 h-1 rounded-full bg-[#CBD5E1] mx-auto mb-3.5 shrink-0" />
+
+              {/* Cabeçalho */}
+              <div className="px-5 pb-4 border-b border-[#F1F5F9] flex items-start justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[13px] leading-none">
+                    <span className="font-extrabold text-[#B91C1C]">{cityLabel}</span>
+                    <span className="text-[#CBD5E1]" aria-hidden="true">•</span>
+                    <span className="font-bold text-[#059669]">Cidade ativa</span>
+                  </div>
+                  <h2
+                    id="zunet-where-title"
+                    className="text-[22px] font-extrabold tracking-[-0.4px] text-[#09090B] leading-tight mt-1.5"
+                  >
+                    Onde você está?
+                  </h2>
+                  <p className="text-[13.5px] text-[#64748B] leading-snug mt-1">
+                    Escolha seu bairro em {cityLabel} para ver lojas e prazos
+                  </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {BALSAS_NEIGHBORHOODS.map((bairro) => {
-                    const isCurrent =
-                      activeNeighborhood.toLowerCase() === bairro.toLowerCase();
-                    return (
-                      <button
-                        key={bairro}
-                        type="button"
-                        onClick={() => {
-                          setSelectedNeighborhood(bairro);
-                          setCityPickerOpen(false);
-                          showToast(`Bairro selecionado: ${bairro} (${cityLabel}).`);
-                        }}
-                        className={`h-[38px] px-3.5 rounded-full text-[13px] font-semibold transition-colors border ${
-                          isCurrent
-                            ? 'bg-[#B91C1C] text-[#FFFFFF] border-[#B91C1C]'
-                            : 'bg-[#FFFFFF] text-[#111827] border-[#E4E4E7] hover:border-[#B91C1C]/50'
-                        }`}
-                      >
-                        {bairro}
-                      </button>
-                    );
-                  })}
-                </div>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const trimmed = customNeighborhoodInput.trim();
-                    if (!trimmed) return;
-                    setSelectedNeighborhood(trimmed);
-                    setCustomNeighborhoodInput('');
-                    setCityPickerOpen(false);
-                    showToast(`Bairro selecionado: ${trimmed} (${cityLabel}).`);
-                  }}
-                  className="flex gap-2 pt-1"
+
+                <button
+                  type="button"
+                  onClick={() => setCityPickerOpen(false)}
+                  aria-label="Fechar"
+                  className="w-10 h-10 rounded-full bg-[#F1F5F9] hover:bg-[#E2E8F0] flex items-center justify-center text-[#334155] shrink-0 transition-colors"
                 >
+                  <X size={19} strokeWidth={2.2} />
+                </button>
+              </div>
+
+              {/* Busca + Lista Rolável */}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-4 pb-3 space-y-3">
+                {/* Campo de busca ou outro bairro */}
+                <div className="relative flex items-center">
+                  <Search
+                    size={17}
+                    className="absolute left-3.5 text-[#94A3B8] pointer-events-none"
+                  />
                   <input
                     type="text"
                     value={customNeighborhoodInput}
                     onChange={(e) => setCustomNeighborhoodInput(e.target.value)}
-                    placeholder="Outro bairro..."
-                    className="flex-1 min-w-0 h-[42px] px-3.5 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] focus:border-[#B91C1C] text-[13.5px] text-[#09090B] placeholder:text-[#52525B] outline-none"
+                    placeholder="Buscar ou digitar outro bairro..."
+                    aria-label="Buscar ou digitar outro bairro"
+                    className="w-full h-[48px] pl-10 pr-10 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-[#FFFFFF] focus:border-[#B91C1C] text-[14px] text-[#09090B] placeholder:text-[#94A3B8] outline-none transition-colors"
                   />
-                  <button
-                    type="submit"
-                    className="h-[42px] px-4 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-[#FFFFFF] text-[13px] font-bold shrink-0 transition-colors"
-                  >
-                    Aplicar
-                  </button>
-                </form>
-              </div>
-
-              {/* Cidades */}
-              <div className="space-y-2">
-                <div className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#52525B]">
-                  Cidade ativa
-                </div>
-                {state.cities.map((city) => {
-                  const isComingSoon = !city.available;
-                  const isSelected = !isComingSoon && selectedCity?.id === city.id;
-                  const cityFullLabel = `${city.name} - ${city.uf}`;
-                  const cityStoreCount = state.stores.filter(
-                    (s) =>
-                      s.status === 'ativa' &&
-                      s.city.toLowerCase() === cityFullLabel.toLowerCase()
-                  ).length;
-                  return (
+                  {customNeighborhoodInput && (
                     <button
-                      key={city.id}
                       type="button"
-                      onClick={() => {
-                        if (isComingSoon) {
-                          setCityPickerOpen(false);
-                          setComingSoonCityLabel(cityFullLabel);
-                          return;
-                        }
-                        selectCity(city.id);
-                        setCityPickerOpen(false);
-                        showToast(`${cityFullLabel} está ativa na ZUNET.`);
-                      }}
-                      className={`w-full min-h-[56px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2 text-left text-[14px] font-semibold transition-colors ${
-                        isSelected
-                          ? 'bg-[#09090B] text-[#FFFFFF]'
-                          : isComingSoon
-                          ? 'bg-[#F8F8F9] border border-[#E4E4E7] text-[#52525B] hover:border-[#A62632]/40'
-                          : 'bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B] hover:border-[#A62632]'
-                      }`}
+                      onClick={() => setCustomNeighborhoodInput('')}
+                      aria-label="Limpar busca"
+                      className="absolute right-1 w-9 h-9 flex items-center justify-center text-[#64748B]"
                     >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <MapPin
-                          size={16}
-                          className={
-                            isSelected
-                              ? 'text-[#FFFFFF] shrink-0'
-                              : isComingSoon
-                              ? 'text-[#52525B] shrink-0'
-                              : 'text-[#A62632] shrink-0'
-                          }
-                        />
-                        <span className="min-w-0">
-                          <span className="block truncate">{cityFullLabel}</span>
-                          {!isComingSoon && (
-                            <span
-                              className={`block text-[11.5px] font-medium ${
-                                isSelected ? 'text-[#FFFFFF]/75' : 'text-[#52525B]'
-                              }`}
-                            >
-                              {cityStoreCount > 0
-                                ? `Cidade ativa · ${cityStoreCount} ${cityStoreCount === 1 ? 'loja disponível' : 'lojas disponíveis'}`
-                                : 'Cidade ativa · Lojas disponíveis: Em breve'}
-                            </span>
-                          )}
-                        </span>
-                      </span>
-                      {isSelected ? (
-                        <Check size={16} strokeWidth={2.5} className="shrink-0" />
-                      ) : isComingSoon ? (
-                        <span className="text-[11px] font-semibold text-[#52525B] shrink-0">
-                          Em breve
-                        </span>
-                      ) : null}
+                      <X size={16} />
                     </button>
-                  );
-                })}
+                  )}
+                </div>
 
-                <div className="rounded-xl bg-[#F8F8F9] border border-[#E4E4E7] px-3.5 py-2.5 text-[12px] text-[#52525B] leading-relaxed flex items-center justify-between gap-2">
-                  <span>
-                    <strong className="text-[#09090B]">Estado sem lojas:</strong> visualizar tela &ldquo;Em breve&rdquo;
-                  </span>
+                {/* Opção personalizada quando o usuário digita um novo bairro */}
+                {customNeighborhoodInput.trim().length >= 2 && !hasExactMatch && (
                   <button
                     type="button"
                     onClick={() => {
-                      setPreviewEmptyCity((prev) => !prev);
-                      setCityPickerOpen(false);
+                      setDraftComingSoonNeighborhood(null);
+                      setDraftNeighborhood(customNeighborhoodInput.trim());
                     }}
-                    className={`px-2.5 py-1 rounded-full text-[11.5px] font-bold shrink-0 transition-colors ${
-                      previewEmptyCity
-                        ? 'bg-[#991B1B] text-[#FFFFFF]'
-                        : 'bg-[#FFFFFF] border border-[#D4D4D8] text-[#111827]'
+                    className={`w-full px-4 py-3.5 rounded-[18px] border text-left flex items-center justify-between gap-3 transition-all ${
+                      !draftComingSoonNeighborhood &&
+                      draftNeighborhood.toLowerCase() === customNeighborhoodInput.trim().toLowerCase()
+                        ? 'border-[1.5px] border-[#B91C1C] bg-[#FFF5F5]'
+                        : 'border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#CBD5E1]'
                     }`}
                   >
-                    {previewEmptyCity ? 'Ativo' : 'Simular'}
+                    <div className="min-w-0">
+                      <div
+                        className={`text-[15.5px] font-extrabold truncate ${
+                          !draftComingSoonNeighborhood &&
+                          draftNeighborhood.toLowerCase() === customNeighborhoodInput.trim().toLowerCase()
+                            ? 'text-[#B91C1C]'
+                            : 'text-[#09090B]'
+                        }`}
+                      >
+                        {customNeighborhoodInput.trim()}
+                      </div>
+                      <div className="text-[13px] text-[#64748B] mt-0.5 tabular-nums">
+                        <strong className="font-bold text-[#1E293B]">
+                          {Math.max(4, activeStores.length)} lojas
+                        </strong>{' '}
+                        <span className="text-[#94A3B8]">•</span> ~30 min
+                      </div>
+                    </div>
+                    <span
+                      className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                        !draftComingSoonNeighborhood &&
+                        draftNeighborhood.toLowerCase() === customNeighborhoodInput.trim().toLowerCase()
+                          ? 'bg-[#B91C1C] text-[#FFFFFF]'
+                          : 'border-2 border-[#CBD5E1] bg-[#FFFFFF]'
+                      }`}
+                    >
+                      {!draftComingSoonNeighborhood &&
+                        draftNeighborhood.toLowerCase() === customNeighborhoodInput.trim().toLowerCase() && (
+                          <Check size={15} strokeWidth={2.8} />
+                        )}
+                    </span>
                   </button>
+                )}
+
+                {/* Cartões de Bairros */}
+                <div className="space-y-2.5">
+                  {filteredNeighborhoods.map((item) => {
+                    const isSelected = item.comingSoon
+                      ? draftComingSoonNeighborhood === item.name
+                      : !draftComingSoonNeighborhood &&
+                        effectiveSelected.toLowerCase() === item.name.toLowerCase();
+
+                    return (
+                      <button
+                        key={item.name}
+                        type="button"
+                        onClick={() => {
+                          if (item.comingSoon) {
+                            setDraftComingSoonNeighborhood(item.name);
+                          } else {
+                            setDraftComingSoonNeighborhood(null);
+                            setDraftNeighborhood(item.name);
+                          }
+                        }}
+                        className={`w-full px-4 py-3.5 rounded-[18px] text-left flex items-center justify-between gap-3 transition-all ${
+                          isSelected
+                            ? 'border-[1.5px] border-[#B91C1C] bg-[#FFF5F5]'
+                            : 'border border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#CBD5E1]'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span
+                              className={`text-[16px] font-extrabold leading-tight ${
+                                isSelected ? 'text-[#B91C1C]' : 'text-[#09090B]'
+                              }`}
+                            >
+                              {item.name}
+                            </span>
+                            {item.highlight === 'Mais lojas' && (
+                              <span className="px-2 py-0.5 rounded-md bg-[#F1F5F9] text-[#475569] text-[11.5px] font-bold">
+                                Mais lojas
+                              </span>
+                            )}
+                            {item.comingSoon && (
+                              <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[11.5px] font-bold">
+                                Em breve
+                              </span>
+                            )}
+                          </div>
+
+                          {item.comingSoon ? (
+                            <div className="text-[13px] text-[#64748B] mt-1">
+                              Expansão prevista em {cityLabel}
+                            </div>
+                          ) : (
+                            <div className="text-[13.5px] text-[#64748B] mt-1 tabular-nums">
+                              <strong className="font-bold text-[#1E293B]">
+                                {item.stores} lojas
+                              </strong>{' '}
+                              <span className="text-[#94A3B8]">•</span> {item.eta}
+                            </div>
+                          )}
+                        </div>
+
+                        <span
+                          aria-hidden="true"
+                          className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                            isSelected
+                              ? 'bg-[#B91C1C] text-[#FFFFFF]'
+                              : 'border-2 border-[#CBD5E1] bg-[#FFFFFF]'
+                          }`}
+                        >
+                          {isSelected && <Check size={15} strokeWidth={2.8} />}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
+
+                {/* Outras cidades (Em breve / GPS) */}
+                {state.cities.some((c) => !c.available) && (
+                  <div className="pt-2 space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
+                      Outras cidades
+                    </div>
+                    {state.cities
+                      .filter((c) => !c.available)
+                      .map((city) => {
+                        const cityFullLabel = `${city.name} - ${city.uf}`;
+                        return (
+                          <button
+                            key={city.id}
+                            type="button"
+                            onClick={() => {
+                              setCityPickerOpen(false);
+                              setComingSoonCityLabel(cityFullLabel);
+                            }}
+                            className="w-full min-h-[50px] px-4 py-2.5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#CBD5E1] flex items-center justify-between gap-2 text-left"
+                          >
+                            <span className="flex items-center gap-2 min-w-0 text-[13.5px] font-bold text-[#334155]">
+                              <MapPin size={15} className="text-[#94A3B8] shrink-0" />
+                              <span className="truncate">{cityFullLabel}</span>
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[11px] font-bold shrink-0">
+                              Em breve
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                )}
+
+                {onOpenCitySelect && state.cities.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCityPickerOpen(false);
+                      onOpenCitySelect();
+                    }}
+                    className="w-full h-[44px] rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] text-[13px] font-bold hover:bg-[#F1F5F9] transition-colors"
+                  >
+                    Buscar outra cidade por GPS
+                  </button>
+                )}
               </div>
 
-              {onOpenCitySelect && state.cities.length > 1 && (
+              {/* Rodapé fixo: Confirmar [Bairro] */}
+              <div className="px-5 pt-3 border-t border-[#F1F5F9] bg-[#FFFFFF] shrink-0 space-y-2">
                 <button
                   type="button"
                   onClick={() => {
+                    if (draftComingSoonNeighborhood) {
+                      setPreviewEmptyCity(true);
+                      setCityPickerOpen(false);
+                      showToast(`${draftComingSoonNeighborhood} está em expansão (${cityLabel}).`);
+                      return;
+                    }
+                    const chosen =
+                      draftNeighborhood.trim() ||
+                      customNeighborhoodInput.trim() ||
+                      activeNeighborhood;
+                    setPreviewEmptyCity(false);
+                    setSelectedNeighborhood(chosen);
+                    setCustomNeighborhoodInput('');
                     setCityPickerOpen(false);
-                    onOpenCitySelect();
+                    showToast(`Bairro selecionado: ${chosen} (${cityLabel}).`);
                   }}
-                  className="w-full h-[44px] rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] text-[#09090B] text-[13px] font-bold"
+                  className="w-full h-[54px] rounded-[18px] bg-[#B91C1C] hover:bg-[#991B1B] active:scale-[0.985] text-[#FFFFFF] text-[16px] font-extrabold shadow-[0_10px_22px_rgba(185,28,28,0.28)] transition-all"
                 >
-                  Buscar outra cidade por GPS
+                  Confirmar {effectiveSelected}
                 </button>
-              )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreviewEmptyCity((prev) => !prev);
+                    setCityPickerOpen(false);
+                  }}
+                  className="w-full h-[32px] text-[12.5px] font-semibold text-[#64748B] hover:text-[#09090B] transition-colors"
+                >
+                  {previewEmptyCity
+                    ? 'Voltar para bairros com lojas ativas'
+                    : 'Simular bairro sem lojas (Em breve)'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ===================== POP-UP EM BREVE: OUTRAS CIDADES ===================== */}
       {comingSoonCityLabel && (
@@ -2169,24 +2309,47 @@ export function ClientApp({
             aria-label="Menu principal"
             className="w-[82%] max-w-[300px] h-full bg-[#FFFFFF] flex flex-col shadow-2xl overflow-hidden"
           >
-            <div className="bg-[#B91C1C] px-4 zunet-header-safe-top pb-4 text-[#FFFFFF]">
+            <div
+              data-theme-static="true"
+              className={`px-4 zunet-header-safe-top pb-4 transition-colors ${
+                theme === 'claro'
+                  ? 'bg-[#FFFFFF] text-[#0F172A] border-b border-[#E2E8F0]'
+                  : theme === 'escuro'
+                  ? 'bg-[#09090B] text-[#FFFFFF] border-b border-[#24242C]'
+                  : 'bg-[#B01E23] text-[#FFFFFF]'
+              }`}
+            >
               <div className="flex items-center justify-end">
                 <button
                   type="button"
                   onClick={() => setMenuDrawerOpen(false)}
                   aria-label="Fechar menu"
-                  className="w-[38px] h-[38px] -mr-1.5 rounded-full hover:bg-[#FFFFFF]/15 flex items-center justify-center text-[#FFFFFF]"
+                  className={`w-[38px] h-[38px] -mr-1.5 rounded-full flex items-center justify-center ${
+                    theme === 'claro'
+                      ? 'hover:bg-[#F1F5F9] text-[#0F172A]'
+                      : 'hover:bg-[#FFFFFF]/15 text-[#FFFFFF]'
+                  }`}
                 >
                   <X size={20} />
                 </button>
               </div>
-              <div className="mt-3 text-[13px] font-semibold text-[#FFFFFF]/90 truncate">
+              <div
+                className={`mt-3 text-[13px] font-semibold truncate ${
+                  theme === 'claro' ? 'text-[#0F172A]' : 'text-[#FFFFFF]/95'
+                }`}
+              >
                 {currentUser ? currentUser.name : 'Visitante ZUNET'}
               </div>
-              <div className="text-[11.5px] text-[#FFFFFF]/75 truncate">
+              <div
+                className={`text-[11.5px] truncate ${
+                  theme === 'claro' ? 'text-[#64748B]' : 'text-[#FFFFFF]/75'
+                }`}
+              >
                 {cityLabel} • {activeNeighborhood}
               </div>
             </div>
+
+            {renderHeaderThemePicker(true)}
 
             <nav className="flex-1 overflow-y-auto p-3 space-y-1">
               <button
@@ -2304,176 +2467,757 @@ export function ClientApp({
         </div>
       )}
 
-      {/* ===================== MODAL LEITOR QR ===================== */}
+      {/* ===================== MODAL LEITOR QR E CÓDIGO ZUNET ===================== */}
       {qrModalOpen && (
         <div
           onClick={() => setQrModalOpen(false)}
-          className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/50 z-50 flex items-end"
+          className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/55 z-50 flex items-end zunet-overlay-enter"
         >
           <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="zunet-qr-title"
             onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
               const trimmed = qrCodeInput.trim();
               if (!trimmed) return;
+              const upper = trimmed.toUpperCase();
+
+              if (upper === 'INVALIDO') {
+                setQrFeedback({
+                  type: 'error',
+                  text: 'Código inválido ou expirado. Tente ZUNET15 ou o nome de uma loja.',
+                });
+                return;
+              }
+
+              if (upper === 'ZUNET15' || upper === 'ZUNET10') {
+                setQrFeedback({
+                  type: 'success',
+                  text: `Cupom ${upper} validado! Use na Sacola para aplicar o desconto.`,
+                });
+                showToast(`Cupom ${upper} disponível na sua sacola.`);
+                window.setTimeout(() => {
+                  setQrModalOpen(false);
+                  setQrCodeInput('');
+                }, 700);
+                return;
+              }
+
               const matched = activeStores.find(
                 (s) =>
                   s.id.toLowerCase() === trimmed.toLowerCase() ||
-                  s.name.toLowerCase().includes(trimmed.toLowerCase())
+                  s.name.toLowerCase().includes(trimmed.toLowerCase()) ||
+                  (upper === 'INFORCELL' && s.name.toLowerCase().includes('infor')) ||
+                  (upper === 'LOJA-BALSAS' && s.city.toLowerCase().includes('balsas'))
               );
-              setQrModalOpen(false);
+
               if (matched) {
+                setQrModalOpen(false);
+                setQrCodeInput('');
                 setOpenStoreId(matched.id);
+                showToast(`Loja ${matched.name} localizada pelo código.`);
               } else {
-                setSearchQuery(trimmed);
-                showToast(`Buscando "${trimmed}" na ZUNET.`);
+                setQrFeedback({
+                  type: 'error',
+                  text: `Não encontramos loja ou cupom para "${upper}".`,
+                });
               }
             }}
-            className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-[calc(24px+env(safe-area-inset-bottom))] space-y-3.5 border-t border-[#E4E4E7]"
+            className="w-full bg-[#FFFFFF] rounded-t-[28px] p-5 pb-[calc(24px+env(safe-area-inset-bottom))] space-y-4 border-t border-[#E2E8F0] shadow-[0_-18px_44px_rgba(15,23,42,0.18)] zunet-sheet-enter"
           >
-            <div className="w-10 h-1 rounded-full bg-[#E4E4E7] mx-auto" />
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-[#FDF2F2] text-[#B91C1C] flex items-center justify-center shrink-0">
-                  <ScanQrCode size={20} />
+            <div className="w-11 h-1 rounded-full bg-[#CBD5E1] mx-auto" />
+
+            {/* Cabeçalho */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-12 h-12 rounded-2xl bg-[#FFF1F2] border border-[#FECDD3] text-[#B91C1C] flex items-center justify-center shrink-0">
+                  <ScanQrCode size={22} strokeWidth={2.2} />
                 </div>
-                <div>
-                  <div className="text-[16px] font-extrabold text-[#09090B]">
-                    Leitor QR ZUNET
-                  </div>
-                  <div className="text-[12.5px] text-[#52525B]">
-                    Digite ou cole o código da loja ou cupom
-                  </div>
+                <div className="min-w-0">
+                  <h2
+                    id="zunet-qr-title"
+                    className="text-[19px] font-extrabold tracking-[-0.35px] text-[#0F172A] leading-tight"
+                  >
+                    Leitor QR e Código ZUNET
+                  </h2>
+                  <p className="text-[13.5px] text-[#64748B] leading-snug mt-0.5">
+                    {qrMode === 'code'
+                      ? 'Digite ou cole o código da loja ou cupom'
+                      : 'Aponte a câmera para o QR Code da placa ZUNET'}
+                  </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setQrModalOpen(false)}
                 aria-label="Fechar"
-                className="w-[40px] h-[40px] -mr-2 -mt-1 flex items-center justify-center text-[#52525B]"
+                className="w-[40px] h-[40px] -mr-2 -mt-1 rounded-full hover:bg-[#F1F5F9] flex items-center justify-center text-[#475569] shrink-0"
               >
-                <X size={20} />
+                <X size={21} strokeWidth={2.2} />
               </button>
             </div>
 
-            <input
-              type="text"
-              value={qrCodeInput}
-              onChange={(e) => setQrCodeInput(e.target.value)}
-              placeholder="Ex.: código da loja ou nome do serviço"
-              className="w-full h-[46px] px-3.5 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] focus:border-[#B91C1C] text-[14px] text-[#09090B] placeholder:text-[#52525B] outline-none"
-            />
-
-            <button
-              type="submit"
-              className="w-full h-[46px] rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-[#FFFFFF] text-[14.5px] font-bold transition-colors"
+            {/* Controle Segmentado: Escanear QR Code | Inserir código */}
+            <div
+              role="tablist"
+              aria-label="Modo do leitor ZUNET"
+              className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-[#F1F5F9] border border-[#E2E8F0]"
             >
-              Buscar código
-            </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={qrMode === 'scan'}
+                onClick={() => {
+                  setQrMode('scan');
+                  setQrFeedback(null);
+                }}
+                className={`h-[42px] px-3 rounded-xl text-[13px] inline-flex items-center justify-center gap-2 transition-all ${
+                  qrMode === 'scan'
+                    ? 'bg-[#FFFFFF] text-[#0F172A] font-bold shadow-[0_2px_6px_rgba(15,23,42,0.08)]'
+                    : 'text-[#475569] font-semibold hover:text-[#0F172A]'
+                }`}
+              >
+                <Camera
+                  size={16}
+                  className={qrMode === 'scan' ? 'text-[#B91C1C]' : 'text-[#475569]'}
+                />
+                <span>Escanear QR Code</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={qrMode === 'code'}
+                onClick={() => {
+                  setQrMode('code');
+                  setQrFeedback(null);
+                }}
+                className={`h-[42px] px-3 rounded-xl text-[13px] inline-flex items-center justify-center gap-2 transition-all ${
+                  qrMode === 'code'
+                    ? 'bg-[#FFFFFF] text-[#0F172A] font-bold shadow-[0_2px_6px_rgba(15,23,42,0.08)]'
+                    : 'text-[#475569] font-semibold hover:text-[#0F172A]'
+                }`}
+              >
+                <Keyboard
+                  size={16}
+                  className={qrMode === 'code' ? 'text-[#B91C1C]' : 'text-[#475569]'}
+                />
+                <span>Inserir código</span>
+              </button>
+            </div>
+
+            {qrMode === 'code' ? (
+              <>
+                {/* Campo com botão Colar inline */}
+                <div className="h-[56px] pl-4 pr-2 rounded-2xl border border-[#CBD5E1] bg-[#F8FAFC] focus-within:bg-[#FFFFFF] focus-within:border-[#B91C1C] flex items-center gap-2 transition-colors">
+                  <input
+                    type="text"
+                    value={qrCodeInput}
+                    onChange={(e) => {
+                      setQrCodeInput(e.target.value.toUpperCase());
+                      setQrFeedback(null);
+                    }}
+                    placeholder="EX.: ZUNET10 OU LOJA-BALSAS"
+                    aria-label="Código da loja ou cupom"
+                    className="flex-1 min-w-0 bg-transparent text-[14.5px] font-semibold text-[#0F172A] placeholder:text-[#94A3B8] uppercase outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const text = await navigator.clipboard.readText();
+                        if (text && text.trim()) {
+                          setQrCodeInput(text.trim().toUpperCase());
+                          setQrFeedback(null);
+                          return;
+                        }
+                      } catch {
+                        // fallback quando área de transferência não é permitida no iframe
+                      }
+                      setQrCodeInput('ZUNET15');
+                      setQrFeedback(null);
+                    }}
+                    className="h-[36px] px-3.5 rounded-xl bg-[#FFFFFF] border border-[#E2E8F0] hover:bg-[#FFF1F2] text-[#B91C1C] text-[13px] font-bold shadow-xs shrink-0 transition-colors"
+                  >
+                    Colar
+                  </button>
+                </div>
+
+                {/* Chips de Exemplos */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[13px] text-[#64748B] font-medium">Exemplos:</span>
+                  {(['ZUNET15', 'INFORCELL', 'INVALIDO'] as const).map((sample) => (
+                    <button
+                      key={sample}
+                      type="button"
+                      onClick={() => {
+                        setQrCodeInput(sample);
+                        setQrFeedback(null);
+                      }}
+                      className={`h-[32px] px-3 rounded-full text-[12px] font-bold border transition-colors ${
+                        qrCodeInput.trim().toUpperCase() === sample
+                          ? 'bg-[#FFF1F2] border-[#FECDD3] text-[#B91C1C]'
+                          : 'bg-[#F1F5F9] border-[#E2E8F0] text-[#334155] hover:bg-[#E2E8F0]'
+                      }`}
+                    >
+                      {sample}
+                    </button>
+                  ))}
+                </div>
+
+                {qrFeedback && (
+                  <div
+                    role="status"
+                    className={`rounded-xl px-3.5 py-2.5 text-[12.5px] font-semibold border ${
+                      qrFeedback.type === 'error'
+                        ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+                        : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]'
+                    }`}
+                  >
+                    {qrFeedback.text}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={!qrCodeInput.trim()}
+                  className={`w-full h-[54px] rounded-2xl text-[15.5px] font-bold transition-all ${
+                    qrCodeInput.trim()
+                      ? 'bg-[#B91C1C] hover:bg-[#991B1B] active:scale-[0.985] text-[#FFFFFF] shadow-[0_10px_22px_rgba(185,28,28,0.28)]'
+                      : 'bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed'
+                  }`}
+                >
+                  Buscar código
+                </button>
+              </>
+            ) : (
+              /* Aba Escanear QR Code */
+              <div className="space-y-3">
+                <div className="relative h-[184px] rounded-2xl bg-[#0F172A] overflow-hidden flex flex-col items-center justify-center p-4 text-center">
+                  <div className="relative w-[124px] h-[124px] flex items-center justify-center">
+                    <span className="absolute top-0 left-0 w-6 h-6 border-t-[3px] border-l-[3px] border-[#EF4444] rounded-tl-lg" />
+                    <span className="absolute top-0 right-0 w-6 h-6 border-t-[3px] border-r-[3px] border-[#EF4444] rounded-tr-lg" />
+                    <span className="absolute bottom-0 left-0 w-6 h-6 border-b-[3px] border-l-[3px] border-[#EF4444] rounded-bl-lg" />
+                    <span className="absolute bottom-0 right-0 w-6 h-6 border-b-[3px] border-r-[3px] border-[#EF4444] rounded-br-lg" />
+                    <ScanQrCode size={42} className="text-white/75" />
+                  </div>
+                  <p className="text-[12px] text-white/75 mt-2">
+                    Enquadre o QR Code da placa ZUNET ou teste uma loja abaixo
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  {activeStores.slice(0, 2).map((store) => (
+                    <button
+                      key={store.id}
+                      type="button"
+                      onClick={() => {
+                        setQrModalOpen(false);
+                        setOpenStoreId(store.id);
+                        showToast(`QR Code lido: ${store.name}`);
+                      }}
+                      className="min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#B91C1C] text-[12.5px] font-bold text-[#0F172A] truncate transition-colors"
+                    >
+                      Ler QR: {store.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </form>
         </div>
       )}
 
       {/* ===================== MODAL AÇÃO RÁPIDA: PEDIR ORÇAMENTO ===================== */}
-      {quickQuoteSheetOpen && (
-        <div
-          onClick={() => setQuickQuoteSheetOpen(false)}
-          className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/50 z-50 flex items-end"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-[calc(24px+env(safe-area-inset-bottom))] space-y-3.5 max-h-[80dvh] flex flex-col border-t border-[#E4E4E7]"
-          >
-            <div className="w-10 h-1 rounded-full bg-[#E4E4E7] mx-auto shrink-0" />
-            <div className="flex items-start justify-between gap-2 shrink-0">
-              <div>
-                <div className="text-[17px] font-extrabold text-[#09090B]">
-                  Pedir orçamento
-                </div>
-                <div className="text-[12.5px] text-[#52525B] mt-0.5">
-                  {activeStores.length > 0
-                    ? `Escolha uma loja em ${cityLabel}`
-                    : `${cityLabel} · Lojas disponíveis em breve`}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setQuickQuoteSheetOpen(false)}
-                aria-label="Fechar"
-                className="w-[40px] h-[40px] -mr-2 -mt-1 flex items-center justify-center text-[#52525B]"
-              >
-                <X size={20} />
-              </button>
-            </div>
+      {quickQuoteSheetOpen && (() => {
+        const closeQuickQuoteSheet = () => {
+          setQuickQuoteSheetOpen(false);
+          setQuickQuoteContextOpen(false);
+          setQuickQuoteCompareStep('select');
+          setQuickQuoteLimitNotice(false);
+        };
 
-            {activeStores.length > 0 ? (
-              <div className="overflow-y-auto overscroll-contain space-y-2 pr-0.5">
-                {activeStores.map((st) => (
+        const getStoreResponseMinutes = (st: Store): number => {
+          const match = st.etaText.match(/\d+/);
+          const firstMin = match ? Number(match[0]) : 30;
+          if (firstMin <= 25) return 8;
+          if (firstMin <= 30) return 10;
+          if (firstMin <= 40) return 15;
+          return 20;
+        };
+
+        const getStoreEtaDetail = (st: Store): string => {
+          const catLower = st.categoryLabel.toLowerCase();
+          const isRetailFirst =
+            catLower.includes('loja') &&
+            !catLower.includes('reparo') &&
+            !catLower.includes('assistência');
+          return `${isRetailFirst ? 'Prazo' : 'Reparo'} ${st.etaText}`;
+        };
+
+        const orderedQuickStores =
+          quickQuoteDeliveryTag === 'Entrega grátis'
+            ? [...activeStores].sort((a, b) => Number(b.freeDelivery) - Number(a.freeDelivery))
+            : activeStores;
+
+        const selectedCompareStores = orderedQuickStores.filter((st) =>
+          quickQuoteSelectedIds.includes(st.id)
+        );
+
+        const toggleCompareStore = (storeId: string) => {
+          setQuickQuoteLimitNotice(false);
+          setQuickQuoteSelectedIds((prev) => {
+            if (prev.includes(storeId)) {
+              return prev.filter((id) => id !== storeId);
+            }
+            if (prev.length >= 3) {
+              setQuickQuoteLimitNotice(true);
+              return prev;
+            }
+            return [...prev, storeId];
+          });
+        };
+
+        const handleSelectSingleStore = (st: Store) => {
+          closeQuickQuoteSheet();
+          setQuoteStore(st);
+          setQuoteServiceId(null);
+          setQuoteDevice('');
+          setQuoteIssue(
+            quickQuoteServiceTag !== 'Reparo / Serviço' ? quickQuoteServiceTag : ''
+          );
+          setQuoteBudget('');
+          setQuoteDeliveryMode(
+            quickQuoteDeliveryTag === 'Retirar no balcão'
+              ? 'retirada'
+              : quickQuoteDeliveryTag === 'Entrega grátis'
+              ? 'entrega'
+              : st.freeDelivery
+              ? 'entrega'
+              : 'retirada'
+          );
+        };
+
+        const handleSubmitCompareQuotes = (e: React.FormEvent) => {
+          e.preventDefault();
+          if (selectedCompareStores.length === 0) return;
+          const deviceLabel = quickQuoteCompareDevice.trim();
+          const issueLabel = quickQuoteCompareIssue.trim() || quickQuoteServiceTag;
+          if (!deviceLabel) return;
+
+          selectedCompareStores.forEach((st) => {
+            addQuoteToCart({
+              storeId: st.id,
+              deviceModel: deviceLabel,
+              serviceName: `${issueLabel} (${quickQuoteDeliveryTag})`,
+              price: 0,
+              estimatedTime: st.etaText,
+              warrantyDays: st.defaultWarrantyDays ?? 90,
+            });
+          });
+
+          const count = selectedCompareStores.length;
+          setQuickQuoteSelectedIds([]);
+          setQuickQuoteCompareDevice('');
+          setQuickQuoteCompareIssue('');
+          closeQuickQuoteSheet();
+          showToast(
+            `Orçamento enviado para ${count} ${count === 1 ? 'loja' : 'lojas'} e salvo na Sacola.`
+          );
+        };
+
+        return (
+          <div
+            onClick={closeQuickQuoteSheet}
+            className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/55 z-50 flex items-end"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Pedir orçamento"
+              className="w-full bg-[#FFFFFF] rounded-t-[28px] max-h-[88dvh] flex flex-col border-t border-[#E2E8F0] shadow-[0_-12px_36px_rgba(9,9,11,0.18)] overflow-hidden"
+            >
+              {/* Cabeçalho fixo */}
+              <div className="px-5 pt-3 pb-3.5 border-b border-[#E2E8F0]/80 shrink-0">
+                <div className="w-11 h-1 rounded-full bg-[#CBD5E1] mx-auto mb-3.5" />
+
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="text-[22px] font-extrabold text-[#09090B] tracking-[-0.03em] leading-tight">
+                      Pedir orçamento
+                    </h3>
+                    <p className="text-[13.5px] font-medium text-[#64748B] mt-1">
+                      {activeStores.length > 0
+                        ? `Escolha uma ou mais lojas em ${cityLabel}`
+                        : `${cityLabel} · Lojas disponíveis em breve`}
+                    </p>
+                  </div>
                   <button
-                    key={st.id}
                     type="button"
-                    onClick={() => {
-                      setQuickQuoteSheetOpen(false);
-                      setQuoteStore(st);
-                      setQuoteServiceId(null);
-                      setQuoteDevice('');
-                      setQuoteIssue('');
-                      setQuoteBudget('');
-                      setQuoteDeliveryMode(st.freeDelivery ? 'entrega' : 'retirada');
-                    }}
-                    className="w-full p-3 rounded-2xl border border-[#E4E4E7] hover:border-[#991B1B] bg-[#FFFFFF] flex items-center gap-3 text-left transition-colors"
+                    onClick={closeQuickQuoteSheet}
+                    aria-label="Fechar"
+                    className="w-10 h-10 -mr-2 -mt-1 rounded-full flex items-center justify-center text-[#334155] hover:bg-[#F1F5F9] transition-colors shrink-0"
                   >
-                    <StoreAvatar store={st} size="sm" />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[14px] font-bold text-[#09090B] truncate">
-                        {st.name}
-                      </div>
-                      <div className="text-[12px] text-[#52525B] truncate">
-                        {st.categoryLabel} · {st.etaText}
-                      </div>
-                    </div>
-                    <ChevronRight size={16} className="text-[#991B1B] shrink-0" />
+                    <X size={21} strokeWidth={2.2} />
                   </button>
-                ))}
+                </div>
+
+                {activeStores.length > 0 && (
+                  <>
+                    {/* Pill editável de resumo do pedido */}
+                    <div className="mt-3">
+                      <button
+                        type="button"
+                        onClick={() => setQuickQuoteContextOpen((v) => !v)}
+                        aria-expanded={quickQuoteContextOpen}
+                        className="inline-flex items-center gap-2 max-w-full px-3.5 py-1.5 rounded-full bg-[#FFF1F2] border border-[#FECDD3] hover:bg-[#FFE4E6] text-[#991B1B] text-[13px] font-bold transition-colors"
+                      >
+                        <span className="w-2 h-2 rounded-full bg-[#DC2626] shrink-0" />
+                        <span className="truncate">
+                          {quickQuoteServiceTag} · {quickQuoteDeliveryTag}
+                        </span>
+                        <Pencil size={13} strokeWidth={2.2} className="text-[#991B1B] shrink-0" />
+                      </button>
+
+                      {quickQuoteContextOpen && (
+                        <div className="mt-2.5 p-3 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2.5">
+                          <div>
+                            <div className="text-[11px] font-bold uppercase tracking-wide text-[#64748B] mb-1.5">
+                              Tipo de pedido
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {['Reparo / Serviço', 'Troca de tela', 'Bateria', 'Acessório'].map(
+                                (tag) => {
+                                  const active = quickQuoteServiceTag === tag;
+                                  return (
+                                    <button
+                                      key={tag}
+                                      type="button"
+                                      onClick={() => setQuickQuoteServiceTag(tag)}
+                                      className={`px-2.5 py-1 rounded-lg text-[12px] font-bold border transition-colors ${
+                                        active
+                                          ? 'bg-[#991B1B] border-[#991B1B] text-[#FFFFFF]'
+                                          : 'bg-[#FFFFFF] border-[#E2E8F0] text-[#334155] hover:border-[#CBD5E1]'
+                                      }`}
+                                    >
+                                      {tag}
+                                    </button>
+                                  );
+                                }
+                              )}
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className="text-[11px] font-bold uppercase tracking-wide text-[#64748B] mb-1.5">
+                              Atendimento
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {['Entrega ou balcão', 'Entrega grátis', 'Retirar no balcão'].map(
+                                (opt) => {
+                                  const active = quickQuoteDeliveryTag === opt;
+                                  return (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      onClick={() => setQuickQuoteDeliveryTag(opt)}
+                                      className={`px-2.5 py-1 rounded-lg text-[12px] font-bold border transition-colors ${
+                                        active
+                                          ? 'bg-[#09090B] border-[#09090B] text-[#FFFFFF]'
+                                          : 'bg-[#FFFFFF] border-[#E2E8F0] text-[#334155] hover:border-[#CBD5E1]'
+                                      }`}
+                                    >
+                                      {opt}
+                                    </button>
+                                  );
+                                }
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Seletor segmentado: Escolher 1 loja vs Comparar várias (até 3) */}
+                    <div
+                      role="tablist"
+                      aria-label="Modo de orçamento"
+                      className="mt-3.5 grid grid-cols-2 gap-1 p-1 rounded-[16px] bg-[#F1F5F9] border border-[#E2E8F0]"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={quickQuoteMode === 'single'}
+                        onClick={() => {
+                          setQuickQuoteMode('single');
+                          setQuickQuoteCompareStep('select');
+                          setQuickQuoteLimitNotice(false);
+                        }}
+                        className={`h-[40px] rounded-[12px] text-[13.5px] transition-all ${
+                          quickQuoteMode === 'single'
+                            ? 'bg-[#FFFFFF] text-[#09090B] font-extrabold shadow-xs'
+                            : 'text-[#475569] font-semibold hover:text-[#0F172A]'
+                        }`}
+                      >
+                        Escolher 1 loja
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={quickQuoteMode === 'compare'}
+                        onClick={() => {
+                          setQuickQuoteMode('compare');
+                          setQuickQuoteCompareStep('select');
+                        }}
+                        className={`h-[40px] rounded-[12px] text-[13.5px] transition-all ${
+                          quickQuoteMode === 'compare'
+                            ? 'bg-[#FFFFFF] text-[#09090B] font-extrabold shadow-xs'
+                            : 'text-[#475569] font-semibold hover:text-[#0F172A]'
+                        }`}
+                      >
+                        Comparar várias (até 3)
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
-            ) : (
-              <div className="space-y-3">
-                <p className="text-[13.5px] text-[#52525B] leading-relaxed">
-                  As primeiras lojas e assistências de {cityLabel} estão sendo cadastradas. Assim que estiverem ativas, você poderá solicitar orçamentos direto por aqui.
-                </p>
-                <div className="flex flex-col gap-2">
-                  {!currentUser && (
+
+              {/* Corpo rolável */}
+              {activeStores.length > 0 ? (
+                quickQuoteMode === 'compare' && quickQuoteCompareStep === 'details' ? (
+                  <form
+                    onSubmit={handleSubmitCompareQuotes}
+                    className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 pb-[calc(22px+env(safe-area-inset-bottom))] space-y-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-[13px] font-bold text-[#0F172A]">
+                        Lojas selecionadas ({selectedCompareStores.length})
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setQuickQuoteCompareStep('select')}
+                        className="text-[12.5px] font-bold text-[#B91C1C] hover:underline"
+                      >
+                        Alterar lojas
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedCompareStores.map((st) => (
+                        <span
+                          key={st.id}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[12.5px] font-bold text-[#0F172A]"
+                        >
+                          <span>{st.name}</span>
+                          {st.verified && <VerifiedBadge tone="blue" />}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div>
+                      <label className="block text-[12.5px] font-bold text-[#0F172A] mb-1.5">
+                        Qual é o modelo do aparelho?
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={quickQuoteCompareDevice}
+                        onChange={(e) => setQuickQuoteCompareDevice(e.target.value)}
+                        placeholder="Ex.: iPhone 13, Galaxy A54, Redmi Note 12..."
+                        className="w-full h-[46px] px-3.5 rounded-2xl border border-[#CBD5E1] bg-[#FFFFFF] text-[14px] text-[#09090B] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#B91C1C]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[12.5px] font-bold text-[#0F172A] mb-1.5">
+                        Descreva o serviço ou defeito
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={quickQuoteCompareIssue}
+                        onChange={(e) => setQuickQuoteCompareIssue(e.target.value)}
+                        placeholder={`Ex.: ${quickQuoteServiceTag} — tela trincada, bateria descarregando rápido...`}
+                        className="w-full p-3.5 rounded-2xl border border-[#CBD5E1] bg-[#FFFFFF] text-[14px] text-[#09090B] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#B91C1C] resize-none"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={!quickQuoteCompareDevice.trim()}
+                      className="w-full h-[50px] rounded-2xl bg-[#B91C1C] hover:bg-[#991B1B] disabled:bg-[#CBD5E1] disabled:text-[#64748B] text-[#FFFFFF] text-[14.5px] font-extrabold transition-colors"
+                    >
+                      Enviar orçamento para {selectedCompareStores.length}{' '}
+                      {selectedCompareStores.length === 1 ? 'loja' : 'lojas'}
+                    </button>
+                  </form>
+                ) : (
+                  <>
+                    <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-3">
+                      {quickQuoteMode === 'compare' && (
+                        <div className="flex items-center justify-between text-[12.5px] px-0.5">
+                          <span className="font-semibold text-[#475569]">
+                            {quickQuoteLimitNotice
+                              ? 'Limite de 3 lojas atingido para comparação.'
+                              : 'Toque nas lojas que deseja comparar:'}
+                          </span>
+                          <span className="font-extrabold text-[#B91C1C] tabular-nums">
+                            {quickQuoteSelectedIds.length}/3
+                          </span>
+                        </div>
+                      )}
+
+                      {orderedQuickStores.map((st) => {
+                        const isSelected = quickQuoteSelectedIds.includes(st.id);
+                        const ratingText =
+                          st.rating != null
+                            ? st.rating.toFixed(1).replace('.', ',')
+                            : 'Nova';
+                        const distanceText = `${st.distanceKm.toFixed(1).replace('.', ',')} km`;
+                        const responseMinutes = getStoreResponseMinutes(st);
+                        const etaDetail = getStoreEtaDetail(st);
+
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() =>
+                              quickQuoteMode === 'compare'
+                                ? toggleCompareStore(st.id)
+                                : handleSelectSingleStore(st)
+                            }
+                            aria-pressed={quickQuoteMode === 'compare' ? isSelected : undefined}
+                            className={`w-full p-4 rounded-[22px] border flex items-center gap-3.5 text-left transition-all active:scale-[0.99] ${
+                              quickQuoteMode === 'compare' && isSelected
+                                ? 'border-[#B91C1C] bg-[#FFFDFD] ring-1 ring-[#B91C1C]/15'
+                                : 'border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#CBD5E1]'
+                            }`}
+                          >
+                            <StoreAvatar store={st} size="lg" />
+
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="text-[15.5px] font-extrabold text-[#09090B] tracking-[-0.02em] truncate">
+                                  {st.name}
+                                </span>
+                                {st.verified && <VerifiedBadge tone="blue" />}
+                              </div>
+
+                              <div className="flex items-center gap-1.5 mt-0.5 text-[13px] tabular-nums">
+                                <Star
+                                  size={13}
+                                  className="text-[#F59E0B] fill-[#F59E0B] shrink-0"
+                                />
+                                <span className="font-bold text-[#0F172A]">{ratingText}</span>
+                                {st.reviewCount > 0 && (
+                                  <span className="text-[#94A3B8] font-medium">
+                                    ({st.reviewCount})
+                                  </span>
+                                )}
+                                <span className="text-[#CBD5E1]">·</span>
+                                <span className="font-semibold text-[#334155]">
+                                  {distanceText}
+                                </span>
+                              </div>
+
+                              <div className="text-[13px] text-[#475569] font-medium truncate mt-0.5">
+                                {st.categoryLabel}
+                              </div>
+
+                              <div className="flex items-center gap-1.5 mt-1.5 text-[12.5px] min-w-0">
+                                <span className="font-bold text-[#047857] shrink-0">
+                                  Responde em {responseMinutes} min
+                                </span>
+                                <span className="text-[#94A3B8] shrink-0">·</span>
+                                <span className="text-[#64748B] font-medium truncate">
+                                  {etaDetail}
+                                </span>
+                              </div>
+                            </div>
+
+                            {quickQuoteMode === 'compare' ? (
+                              <span
+                                aria-hidden="true"
+                                className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                                  isSelected
+                                    ? 'bg-[#B91C1C] text-[#FFFFFF]'
+                                    : 'border-2 border-[#CBD5E1] bg-[#FFFFFF]'
+                                }`}
+                              >
+                                {isSelected && <Check size={14} strokeWidth={2.7} />}
+                              </span>
+                            ) : (
+                              <ChevronRight
+                                size={18}
+                                strokeWidth={2.2}
+                                className="text-[#B91C1C] shrink-0"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {quickQuoteMode === 'compare' ? (
+                      <div className="px-5 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))] border-t border-[#E2E8F0] bg-[#FFFFFF] shrink-0">
+                        <button
+                          type="button"
+                          disabled={quickQuoteSelectedIds.length === 0}
+                          onClick={() => setQuickQuoteCompareStep('details')}
+                          className="w-full h-[50px] rounded-2xl bg-[#B91C1C] hover:bg-[#991B1B] disabled:bg-[#E2E8F0] disabled:text-[#94A3B8] text-[#FFFFFF] text-[14.5px] font-extrabold transition-colors"
+                        >
+                          {quickQuoteSelectedIds.length > 0
+                            ? `Continuar com ${quickQuoteSelectedIds.length} ${
+                                quickQuoteSelectedIds.length === 1 ? 'loja' : 'lojas'
+                              }`
+                            : 'Selecione até 3 lojas para comparar'}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="pb-[calc(10px+env(safe-area-inset-bottom))] shrink-0" />
+                    )}
+                  </>
+                )
+              ) : (
+                <div className="px-5 py-4 pb-[calc(24px+env(safe-area-inset-bottom))] space-y-3">
+                  <p className="text-[13.5px] text-[#52525B] leading-relaxed">
+                    As primeiras lojas e assistências de {cityLabel} estão sendo cadastradas. Assim que estiverem ativas, você poderá solicitar orçamentos direto por aqui.
+                  </p>
+                  <div className="flex flex-col gap-2">
+                    {!currentUser && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeQuickQuoteSheet();
+                          if (onStartClientSignup) {
+                            onStartClientSignup();
+                          } else {
+                            goToAuth();
+                          }
+                        }}
+                        className="w-full h-[46px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] text-[14px] font-bold transition-colors"
+                      >
+                        Criar conta grátis
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
-                        setQuickQuoteSheetOpen(false);
-                        if (onStartClientSignup) {
-                          onStartClientSignup();
-                        } else {
-                          goToAuth();
-                        }
+                        closeQuickQuoteSheet();
+                        onStartStoreRegistration();
                       }}
-                      className="w-full h-[46px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] text-[14px] font-bold transition-colors"
+                      className="w-full h-[44px] rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F8F8F9] text-[#09090B] text-[13.5px] font-bold transition-colors"
                     >
-                      Criar conta grátis
+                      Cadastrar minha loja na ZUNET
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuickQuoteSheetOpen(false);
-                      onStartStoreRegistration();
-                    }}
-                    className="w-full h-[44px] rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F8F8F9] text-[#09090B] text-[13.5px] font-bold transition-colors"
-                  >
-                    Cadastrar minha loja na ZUNET
-                  </button>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ===================== TOAST FEEDBACK ===================== */}
       {toastMessage && (

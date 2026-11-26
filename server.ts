@@ -42,6 +42,13 @@ db.exec(`
     created_at TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS demo_access_credentials (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    password_hash TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS banners (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
@@ -108,7 +115,309 @@ db.exec(`
     created_at TEXT NOT NULL,
     UNIQUE(store_id, name)
   );
+
+  CREATE TABLE IF NOT EXISTS store_clients (
+    id TEXT PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    whatsapp TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(store_id, whatsapp)
+  );
+
+  CREATE TABLE IF NOT EXISTS order_tracking (
+    order_id TEXT PRIMARY KEY,
+    order_code TEXT NOT NULL UNIQUE,
+    store_id TEXT NOT NULL,
+    store_name TEXT NOT NULL,
+    store_whatsapp TEXT NOT NULL DEFAULT '',
+    client_name TEXT NOT NULL,
+    client_phone TEXT NOT NULL DEFAULT '',
+    cliente_id TEXT,
+    service_name TEXT NOT NULL,
+    device_model TEXT NOT NULL,
+    delivery_mode TEXT NOT NULL DEFAULT 'retirada',
+    estimated_delivery_label TEXT NOT NULL DEFAULT '',
+    total REAL NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'recebido',
+    status_history_json TEXT NOT NULL DEFAULT '[]',
+    pin TEXT UNIQUE,
+    pin_expira_em TEXT,
+    failed_attempts INTEGER NOT NULL DEFAULT 0,
+    last_whatsapp_stage TEXT,
+    last_whatsapp_sent_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_order_tracking_code ON order_tracking(order_code);
+
+  CREATE TABLE IF NOT EXISTS operational_admins (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    permissions_json TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS managed_stores (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    owner_name TEXT NOT NULL,
+    owner_email TEXT NOT NULL,
+    owner_password_hash TEXT NOT NULL DEFAULT '',
+    owner_salt TEXT NOT NULL DEFAULT '',
+    document TEXT NOT NULL DEFAULT '',
+    whatsapp TEXT NOT NULL DEFAULT '',
+    address TEXT NOT NULL DEFAULT '',
+    neighborhood TEXT NOT NULL DEFAULT 'Centro',
+    city TEXT NOT NULL DEFAULT 'Balsas - MA',
+    category_label TEXT NOT NULL DEFAULT 'Smartphones e Assistência',
+    plan TEXT NOT NULL DEFAULT 'gratis' CHECK (plan IN ('gratis', 'destaque', 'profissional', 'business')),
+    status TEXT NOT NULL DEFAULT 'em_analise' CHECK (status IN ('ativa', 'em_analise', 'pausada', 'recusada')),
+    verified INTEGER NOT NULL DEFAULT 0,
+    docs_verified INTEGER NOT NULL DEFAULT 0,
+    created_by_role TEXT NOT NULL DEFAULT 'system',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS audit_logs (
+    id TEXT PRIMARY KEY,
+    actor_role TEXT NOT NULL,
+    actor_email TEXT NOT NULL,
+    action TEXT NOT NULL,
+    target_type TEXT NOT NULL,
+    target_id TEXT NOT NULL,
+    details TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS reports_complaints (
+    id TEXT PRIMARY KEY,
+    target_type TEXT NOT NULL CHECK (target_type IN ('store', 'product', 'review')),
+    target_id TEXT NOT NULL,
+    target_name TEXT NOT NULL,
+    reporter_name TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'aberta' CHECK (status IN ('aberta', 'em_analise', 'resolvida', 'arquivada')),
+    resolution_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
 `);
+
+interface AdminPermissions {
+  canManageStores: boolean;
+  canVerifyDocs: boolean;
+  canApproveStores: boolean;
+  canManageProducts: boolean;
+  canManageServices: boolean;
+  canManageCategories: boolean;
+  canManageSupport: boolean;
+  canViewReports: boolean;
+}
+
+const DEFAULT_ADMIN_PERMISSIONS: AdminPermissions = {
+  canManageStores: true,
+  canVerifyDocs: true,
+  canApproveStores: false,
+  canManageProducts: true,
+  canManageServices: true,
+  canManageCategories: true,
+  canManageSupport: true,
+  canViewReports: true,
+};
+
+function sanitizeAdminPermissions(raw: unknown): AdminPermissions {
+  const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  return {
+    canManageStores: Boolean(src.canManageStores ?? DEFAULT_ADMIN_PERMISSIONS.canManageStores),
+    canVerifyDocs: Boolean(src.canVerifyDocs ?? DEFAULT_ADMIN_PERMISSIONS.canVerifyDocs),
+    canApproveStores: Boolean(src.canApproveStores ?? DEFAULT_ADMIN_PERMISSIONS.canApproveStores),
+    canManageProducts: Boolean(src.canManageProducts ?? DEFAULT_ADMIN_PERMISSIONS.canManageProducts),
+    canManageServices: Boolean(src.canManageServices ?? DEFAULT_ADMIN_PERMISSIONS.canManageServices),
+    canManageCategories: Boolean(src.canManageCategories ?? DEFAULT_ADMIN_PERMISSIONS.canManageCategories),
+    canManageSupport: Boolean(src.canManageSupport ?? DEFAULT_ADMIN_PERMISSIONS.canManageSupport),
+    canViewReports: Boolean(src.canViewReports ?? DEFAULT_ADMIN_PERMISSIONS.canViewReports),
+  };
+}
+
+function parseAdminPermissions(json: string): AdminPermissions {
+  try {
+    return sanitizeAdminPermissions(JSON.parse(json));
+  } catch {
+    return { ...DEFAULT_ADMIN_PERMISSIONS };
+  }
+}
+
+interface OperationalAdminRow {
+  id: string;
+  name: string;
+  email: string;
+  password_hash: string;
+  salt: string;
+  permissions_json: string;
+  active: number;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface ManagedStoreRow {
+  id: string;
+  name: string;
+  owner_name: string;
+  owner_email: string;
+  owner_password_hash: string;
+  owner_salt: string;
+  document: string;
+  whatsapp: string;
+  address: string;
+  neighborhood: string;
+  city: string;
+  category_label: string;
+  plan: 'gratis' | 'destaque' | 'profissional' | 'business';
+  status: 'ativa' | 'em_analise' | 'pausada' | 'recusada';
+  verified: number;
+  docs_verified: number;
+  created_by_role: string;
+  created_at: string;
+  updated_at: string;
+}
+
+function recordAuditLog(params: {
+  actorRole: 'master_admin' | 'operational_admin' | 'store_owner' | 'system';
+  actorEmail: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  details?: string;
+}) {
+  try {
+    db.prepare(
+      `INSERT INTO audit_logs (id, actor_role, actor_email, action, target_type, target_id, details, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      `log-${crypto.randomUUID()}`,
+      params.actorRole,
+      params.actorEmail.slice(0, 160),
+      params.action.slice(0, 80),
+      params.targetType.slice(0, 40),
+      params.targetId.slice(0, 128),
+      (params.details ?? '').slice(0, 400),
+      new Date().toISOString()
+    );
+  } catch {
+    // Non-blocking audit log write
+  }
+}
+
+function seedManagedDemoStores() {
+  const now = new Date().toISOString();
+  const seeds = [
+    {
+      id: 'demo-store-1',
+      name: 'iCenter Balsas',
+      ownerName: 'Rafael Mendes',
+      ownerEmail: 'loja.demo@zunet.com.br',
+      document: '38.412.901/0001-44',
+      whatsapp: '99984123301',
+      address: 'Av. Lourival Lobão, 418 — Centro',
+      neighborhood: 'Centro',
+      city: 'Balsas - MA',
+      categoryLabel: 'iPhone & Assistência Express',
+      plan: 'business',
+      status: 'ativa',
+      verified: 1,
+      docsVerified: 1,
+    },
+    {
+      id: 'demo-store-2',
+      name: 'TechFix Express',
+      ownerName: 'Camila Ferreira',
+      ownerEmail: 'techfix.demo@zunet.com.br',
+      document: '42.819.305/0001-19',
+      whatsapp: '99981204418',
+      address: 'Rua Coelho Neto, 210 — Centro',
+      neighborhood: 'Centro',
+      city: 'Balsas - MA',
+      categoryLabel: 'Reparo em 1 hora · Todas as marcas',
+      plan: 'profissional',
+      status: 'ativa',
+      verified: 1,
+      docsVerified: 1,
+    },
+    {
+      id: 'demo-store-3',
+      name: 'SmartCell Balsas',
+      ownerName: 'Lucas Alencar',
+      ownerEmail: 'smartcell.demo@zunet.com.br',
+      document: '29.504.118/0001-72',
+      whatsapp: '99988451902',
+      address: 'Av. Contorno, 892 — Fátima',
+      neighborhood: 'Fátima',
+      city: 'Balsas - MA',
+      categoryLabel: 'Samsung, Xiaomi & Acessórios',
+      plan: 'destaque',
+      status: 'ativa',
+      verified: 1,
+      docsVerified: 1,
+    },
+    {
+      id: 'demo-store-4',
+      name: 'Balsas Cell Lab',
+      ownerName: 'Diego Costa',
+      ownerEmail: 'celllab.demo@zunet.com.br',
+      document: '51.209.614/0001-08',
+      whatsapp: '99984907731',
+      address: 'Rua das Flores, 54 — Potosi',
+      neighborhood: 'Potosi',
+      city: 'Balsas - MA',
+      categoryLabel: 'Troca de tela e micro-soldagem',
+      plan: 'gratis',
+      status: 'ativa',
+      verified: 0,
+      docsVerified: 0,
+    },
+  ];
+
+  const insertStmt = db.prepare(`
+    INSERT OR IGNORE INTO managed_stores (
+      id, name, owner_name, owner_email, owner_password_hash, owner_salt,
+      document, whatsapp, address, neighborhood, city, category_label,
+      plan, status, verified, docs_verified, created_by_role, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'system', ?, ?)
+  `);
+  for (const s of seeds) {
+    insertStmt.run(
+      s.id,
+      s.name,
+      s.ownerName,
+      s.ownerEmail,
+      s.document,
+      s.whatsapp,
+      s.address,
+      s.neighborhood,
+      s.city,
+      s.categoryLabel,
+      s.plan,
+      s.status,
+      s.verified,
+      s.docsVerified,
+      now,
+      now
+    );
+  }
+}
+
+seedManagedDemoStores();
 
 interface BannerRow {
   id: string;
@@ -633,6 +942,68 @@ function getStoredMasterCredential(email: string): {
   return row ?? null;
 }
 
+function getEnvDemoPassword(): string | null {
+  const val = process.env.DEMO_LOGIN_PASSWORD?.trim();
+  return val && val.length > 0 ? val : null;
+}
+
+function getStoredDemoCredential(): {
+  password_hash: string;
+  salt: string;
+} | null {
+  const row = db
+    .prepare('SELECT password_hash, salt FROM demo_access_credentials WHERE id = 1')
+    .get() as { password_hash: string; salt: string } | undefined;
+  return row ?? null;
+}
+
+type DemoLoginRole = 'cliente' | 'lojista' | 'admin';
+const DEMO_ALLOWED_ROLES = new Set<DemoLoginRole>(['cliente', 'lojista', 'admin']);
+const DEMO_MAX_FAILED_ATTEMPTS = 5;
+const DEMO_LOCKOUT_MS = 5 * 60 * 1000;
+const demoLoginAttempts = new Map<string, { count: number; lockedUntil: number }>();
+
+function getClientAttemptKey(req: Request): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  const firstIp =
+    typeof forwarded === 'string'
+      ? forwarded.split(',')[0]?.trim()
+      : Array.isArray(forwarded)
+      ? forwarded[0]?.trim()
+      : '';
+  return firstIp || req.ip || 'unknown';
+}
+
+function checkDemoRateLimit(req: Request): { blocked: boolean; retryAfterSec: number } {
+  const key = getClientAttemptKey(req);
+  const entry = demoLoginAttempts.get(key);
+  const now = Date.now();
+  if (!entry) return { blocked: false, retryAfterSec: 0 };
+  if (entry.lockedUntil > now) {
+    return {
+      blocked: true,
+      retryAfterSec: Math.max(1, Math.ceil((entry.lockedUntil - now) / 1000)),
+    };
+  }
+  if (entry.lockedUntil > 0 && entry.lockedUntil <= now) {
+    demoLoginAttempts.delete(key);
+  }
+  return { blocked: false, retryAfterSec: 0 };
+}
+
+function recordDemoFailedAttempt(req: Request): number {
+  const key = getClientAttemptKey(req);
+  const current = demoLoginAttempts.get(key) ?? { count: 0, lockedUntil: 0 };
+  const nextCount = current.count + 1;
+  const lockedUntil = nextCount >= DEMO_MAX_FAILED_ATTEMPTS ? Date.now() + DEMO_LOCKOUT_MS : 0;
+  demoLoginAttempts.set(key, { count: nextCount, lockedUntil });
+  return Math.max(0, DEMO_MAX_FAILED_ATTEMPTS - nextCount);
+}
+
+function clearDemoFailedAttempts(req: Request): void {
+  demoLoginAttempts.delete(getClientAttemptKey(req));
+}
+
 function hashPasswordScrypt(password: string, saltHex: string): string {
   return crypto.scryptSync(password, saltHex, 64).toString('hex');
 }
@@ -658,7 +1029,28 @@ function signMasterToken(email: string): string {
   return `${encodedPayload}.${signature}`;
 }
 
-function verifyMasterToken(token: string): SessionPayload | null {
+interface UnifiedSessionPayload {
+  sub: string;
+  role: 'master_admin' | 'operational_admin' | 'store_owner';
+  adminId?: string;
+  storeId?: string;
+  exp: number;
+}
+
+function signUnifiedToken(payload: Omit<UnifiedSessionPayload, 'exp'>): string {
+  const full: UnifiedSessionPayload = {
+    ...payload,
+    exp: Date.now() + TOKEN_TTL_MS,
+  };
+  const encodedPayload = Buffer.from(JSON.stringify(full), 'utf8').toString('base64url');
+  const signature = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(encodedPayload)
+    .digest('base64url');
+  return `${encodedPayload}.${signature}`;
+}
+
+function verifyUnifiedToken(token: string): UnifiedSessionPayload | null {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [encodedPayload, signature] = parts;
@@ -674,9 +1066,11 @@ function verifyMasterToken(token: string): SessionPayload | null {
   try {
     const parsed = JSON.parse(
       Buffer.from(encodedPayload, 'base64url').toString('utf8')
-    ) as Partial<SessionPayload>;
+    ) as Partial<UnifiedSessionPayload>;
     if (
-      parsed.role !== 'master_admin' ||
+      (parsed.role !== 'master_admin' &&
+        parsed.role !== 'operational_admin' &&
+        parsed.role !== 'store_owner') ||
       typeof parsed.sub !== 'string' ||
       typeof parsed.exp !== 'number' ||
       parsed.exp < Date.now()
@@ -685,12 +1079,24 @@ function verifyMasterToken(token: string): SessionPayload | null {
     }
     return {
       sub: parsed.sub,
-      role: 'master_admin',
+      role: parsed.role,
+      adminId: typeof parsed.adminId === 'string' ? parsed.adminId : undefined,
+      storeId: typeof parsed.storeId === 'string' ? parsed.storeId : undefined,
       exp: parsed.exp,
     };
   } catch {
     return null;
   }
+}
+
+function verifyMasterToken(token: string): SessionPayload | null {
+  const parsed = verifyUnifiedToken(token);
+  if (!parsed || parsed.role !== 'master_admin') return null;
+  return {
+    sub: parsed.sub,
+    role: 'master_admin',
+    exp: parsed.exp,
+  };
 }
 
 const MASTER_COOKIE_NAME = 'zunet_master_session';
@@ -804,6 +1210,155 @@ function requireMasterAdmin(req: Request, res: Response, next: NextFunction) {
   res.status(401).json({
     error: 'Autenticação MASTER ADMIN obrigatória.',
   });
+}
+
+interface ResolvedActor {
+  role: 'master_admin' | 'operational_admin' | 'store_owner';
+  email: string;
+  adminId?: string;
+  permissions?: AdminPermissions;
+  storeId?: string;
+}
+
+function resolveRequestActor(req: Request): ResolvedActor | null {
+  const authHeader = req.headers.authorization;
+  let token = '';
+  let fromCookie = false;
+
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    token = authHeader.slice('Bearer '.length).trim();
+  } else {
+    const cookies = parseCookies(req.headers.cookie);
+    if (cookies[MASTER_COOKIE_NAME]) {
+      token = cookies[MASTER_COOKIE_NAME];
+      fromCookie = true;
+    }
+  }
+
+  if (!token) return null;
+  const payload = verifyUnifiedToken(token);
+  if (!payload) return null;
+
+  if (fromCookie) {
+    const method = req.method.toUpperCase();
+    const isMutation =
+      method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
+    if (isMutation && !hasValidCsrfProtection(req)) {
+      return null;
+    }
+  }
+
+  if (payload.role === 'master_admin') {
+    return { role: 'master_admin', email: payload.sub };
+  }
+
+  if (payload.role === 'operational_admin' && payload.adminId) {
+    const row = db
+      .prepare('SELECT * FROM operational_admins WHERE id = ?')
+      .get(payload.adminId) as unknown as OperationalAdminRow | undefined;
+    if (!row || row.active !== 1) return null;
+    return {
+      role: 'operational_admin',
+      email: row.email,
+      adminId: row.id,
+      permissions: parseAdminPermissions(row.permissions_json),
+    };
+  }
+
+  if (payload.role === 'store_owner' && payload.storeId) {
+    return {
+      role: 'store_owner',
+      email: payload.sub,
+      storeId: payload.storeId,
+    };
+  }
+
+  return null;
+}
+
+function authorizeAdminOrMaster(
+  req: Request,
+  res: Response,
+  requiredPermission?: keyof AdminPermissions
+): ResolvedActor | null {
+  const actor = resolveRequestActor(req);
+  if (!actor) {
+    res.status(401).json({ error: 'Autenticação administrativa obrigatória.' });
+    return null;
+  }
+  if (actor.role === 'master_admin') return actor;
+  if (actor.role === 'operational_admin') {
+    if (requiredPermission && !actor.permissions?.[requiredPermission]) {
+      res.status(403).json({
+        error: 'Seu perfil ADMIN não possui permissão concedida pelo MASTER para esta ação.',
+      });
+      return null;
+    }
+    return actor;
+  }
+  res.status(403).json({
+    error: 'Acesso negado. Contas de loja não têm acesso ao painel administrativo.',
+  });
+  return null;
+}
+
+function authorizeStoreMutation(
+  req: Request,
+  res: Response,
+  targetStoreId: string
+): ResolvedActor | null {
+  const actor = resolveRequestActor(req);
+  if (!actor) {
+    res.status(401).json({ error: 'Autenticação obrigatória para alterar dados da loja.' });
+    return null;
+  }
+  if (actor.role === 'master_admin') return actor;
+  if (actor.role === 'operational_admin') {
+    if (!actor.permissions?.canManageProducts && !actor.permissions?.canManageStores) {
+      res.status(403).json({
+        error: 'Permissão insuficiente no painel ADMIN para alterar catálogo de loja.',
+      });
+      return null;
+    }
+    return actor;
+  }
+  if (actor.role === 'store_owner') {
+    if (actor.storeId !== targetStoreId) {
+      res.status(403).json({
+        error: 'Acesso negado. Cada loja pode administrar exclusivamente seus próprios dados.',
+      });
+      return null;
+    }
+    const managed = db
+      .prepare('SELECT status FROM managed_stores WHERE id = ?')
+      .get(targetStoreId) as { status?: string } | undefined;
+    if (managed && managed.status !== 'ativa') {
+      res.status(403).json({
+        error:
+          managed.status === 'pausada'
+            ? 'Loja suspensa pela administração. Operações bloqueadas até reativação.'
+            : managed.status === 'recusada'
+            ? 'Cadastro da loja recusado. Operações bloqueadas.'
+            : 'Loja aguardando aprovação para realizar alterações.',
+      });
+      return null;
+    }
+    return actor;
+  }
+  res.status(403).json({ error: 'Acesso negado.' });
+  return null;
+}
+
+function getActiveManagedStoreIds(): Set<string> | null {
+  const rows = db
+    .prepare('SELECT id, status FROM managed_stores')
+    .all() as Array<{ id: string; status: string }>;
+  if (rows.length === 0) return null;
+  const inactive = new Set<string>();
+  for (const r of rows) {
+    if (r.status !== 'ativa') inactive.add(r.id);
+  }
+  return inactive;
 }
 
 // =====================================================================
@@ -1198,6 +1753,968 @@ async function createServer() {
     const token = signMasterToken(verifiedEmail);
     setMasterSessionCookie(req, res, token);
     res.json({ ok: true, role: 'master_admin', email: verifiedEmail, token });
+  });
+
+  // =====================================================================
+  // Auth Routes (Password-Protected Demo Login)
+  // =====================================================================
+  app.get('/api/auth/demo-status', (_req: Request, res: Response) => {
+    const envPass = getEnvDemoPassword();
+    if (envPass) {
+      res.json({ setupRequired: false, source: 'env' });
+      return;
+    }
+    const stored = getStoredDemoCredential();
+    res.json({
+      setupRequired: !stored,
+      source: stored ? 'db' : 'unconfigured',
+    });
+  });
+
+  app.post('/api/auth/demo-setup', (req: Request, res: Response) => {
+    if (getEnvDemoPassword()) {
+      res.status(409).json({
+        error: 'A senha do modo Demo já está configurada nas variáveis de ambiente.',
+      });
+      return;
+    }
+
+    const rawRole = typeof req.body?.role === 'string' ? req.body.role.trim().toLowerCase() : 'cliente';
+    const role: DemoLoginRole = DEMO_ALLOWED_ROLES.has(rawRole as DemoLoginRole)
+      ? (rawRole as DemoLoginRole)
+      : 'cliente';
+
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (password.length < 6 || password.length > 128) {
+      res.status(400).json({
+        error: 'A senha do modo Demo deve ter entre 6 e 128 caracteres.',
+      });
+      return;
+    }
+
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = hashPasswordScrypt(password, salt);
+    const now = new Date().toISOString();
+
+    try {
+      db.prepare(
+        'INSERT INTO demo_access_credentials (id, password_hash, salt, created_at) VALUES (1, ?, ?, ?)'
+      ).run(hash, salt, now);
+    } catch {
+      res.status(409).json({
+        error: 'A senha do modo Demo já foi definida anteriormente.',
+      });
+      return;
+    }
+
+    clearDemoFailedAttempts(req);
+
+    if (role === 'admin') {
+      const masterToken = signMasterToken(PRIMARY_MASTER_ADMIN_EMAIL);
+      setMasterSessionCookie(req, res, masterToken);
+      res.status(201).json({
+        ok: true,
+        role,
+        masterToken,
+        email: PRIMARY_MASTER_ADMIN_EMAIL,
+      });
+      return;
+    }
+
+    if (role === 'lojista') {
+      const storeToken = signUnifiedToken({
+        sub: 'loja.demo@zunet.com.br',
+        role: 'store_owner',
+        storeId: 'demo-store-1',
+      });
+      res.status(201).json({
+        ok: true,
+        role,
+        storeToken,
+        storeId: 'demo-store-1',
+        email: 'loja.demo@zunet.com.br',
+      });
+      return;
+    }
+
+    res.status(201).json({ ok: true, role });
+  });
+
+  app.post('/api/auth/demo-login', (req: Request, res: Response) => {
+    const rate = checkDemoRateLimit(req);
+    if (rate.blocked) {
+      res.status(429).json({
+        error: `Muitas tentativas incorretas. Aguarde ${Math.ceil(rate.retryAfterSec / 60)} min para tentar novamente.`,
+      });
+      return;
+    }
+
+    const rawRole = typeof req.body?.role === 'string' ? req.body.role.trim().toLowerCase() : '';
+    if (!DEMO_ALLOWED_ROLES.has(rawRole as DemoLoginRole)) {
+      res.status(400).json({ error: 'Perfil demo inválido.' });
+      return;
+    }
+    const role = rawRole as DemoLoginRole;
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+    if (!password) {
+      res.status(400).json({ error: 'Informe a senha do modo Demo.' });
+      return;
+    }
+
+    const envPass = getEnvDemoPassword();
+    if (envPass) {
+      if (!safeEqualStrings(password, envPass)) {
+        const remaining = recordDemoFailedAttempt(req);
+        res.status(401).json({
+          error:
+            remaining > 0
+              ? `Senha demo incorreta. Restam ${remaining} tentativa(s).`
+              : 'Muitas tentativas incorretas. Acesso bloqueado temporariamente.',
+        });
+        return;
+      }
+    } else {
+      const stored = getStoredDemoCredential();
+      if (!stored) {
+        res.status(412).json({
+          error: 'Defina a senha do modo Demo no primeiro acesso.',
+          setupRequired: true,
+        });
+        return;
+      }
+
+      const candidateHash = hashPasswordScrypt(password, stored.salt);
+      if (!safeEqualStrings(candidateHash, stored.password_hash)) {
+        const remaining = recordDemoFailedAttempt(req);
+        res.status(401).json({
+          error:
+            remaining > 0
+              ? `Senha demo incorreta. Restam ${remaining} tentativa(s).`
+              : 'Muitas tentativas incorretas. Acesso bloqueado temporariamente.',
+        });
+        return;
+      }
+    }
+
+    clearDemoFailedAttempts(req);
+
+    if (role === 'admin') {
+      const masterToken = signMasterToken(PRIMARY_MASTER_ADMIN_EMAIL);
+      setMasterSessionCookie(req, res, masterToken);
+      res.json({
+        ok: true,
+        role,
+        masterToken,
+        email: PRIMARY_MASTER_ADMIN_EMAIL,
+      });
+      return;
+    }
+
+    if (role === 'lojista') {
+      const storeToken = signUnifiedToken({
+        sub: 'loja.demo@zunet.com.br',
+        role: 'store_owner',
+        storeId: 'demo-store-1',
+      });
+      res.json({
+        ok: true,
+        role,
+        storeToken,
+        storeId: 'demo-store-1',
+        email: 'loja.demo@zunet.com.br',
+      });
+      return;
+    }
+
+    res.json({ ok: true, role });
+  });
+
+  // =====================================================================
+  // Auth Routes (Operational ADMIN & Store Owner Server-Side Auth)
+  // =====================================================================
+  app.post('/api/auth/admin-login', (req: Request, res: Response) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!email || !password) {
+      res.status(400).json({ error: 'Informe e-mail e senha do administrador.' });
+      return;
+    }
+    const row = db
+      .prepare('SELECT * FROM operational_admins WHERE lower(email) = lower(?)')
+      .get(email) as unknown as OperationalAdminRow | undefined;
+    if (!row) {
+      res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+      return;
+    }
+    if (row.active !== 1) {
+      res.status(403).json({
+        error: 'Conta de administrador suspensa pelo MASTER. Entre em contato com a coordenação.',
+      });
+      return;
+    }
+    const candidateHash = hashPasswordScrypt(password, row.salt);
+    if (!safeEqualStrings(candidateHash, row.password_hash)) {
+      res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+      return;
+    }
+    const permissions = parseAdminPermissions(row.permissions_json);
+    const token = signUnifiedToken({
+      sub: row.email,
+      role: 'operational_admin',
+      adminId: row.id,
+    });
+    recordAuditLog({
+      actorRole: 'operational_admin',
+      actorEmail: row.email,
+      action: 'admin_login',
+      targetType: 'admin',
+      targetId: row.id,
+      details: 'Login no painel operacional ADMIN.',
+    });
+    res.json({
+      ok: true,
+      token,
+      admin: {
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        active: row.active === 1,
+        permissions,
+      },
+    });
+  });
+
+  app.get('/api/auth/admin-verify', (req: Request, res: Response) => {
+    const actor = resolveRequestActor(req);
+    if (!actor || actor.role !== 'operational_admin' || !actor.adminId) {
+      res.status(401).json({ error: 'Sessão de administrador inválida ou expirada.' });
+      return;
+    }
+    const row = db
+      .prepare('SELECT * FROM operational_admins WHERE id = ?')
+      .get(actor.adminId) as unknown as OperationalAdminRow | undefined;
+    if (!row || row.active !== 1) {
+      res.status(403).json({ error: 'Administrador suspenso ou inativo.' });
+      return;
+    }
+    res.json({
+      ok: true,
+      admin: {
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        active: true,
+        permissions: parseAdminPermissions(row.permissions_json),
+      },
+    });
+  });
+
+  app.post('/api/auth/store-login', (req: Request, res: Response) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!email || !password) {
+      res.status(400).json({ error: 'Informe e-mail e senha da loja.' });
+      return;
+    }
+    const row = db
+      .prepare('SELECT * FROM managed_stores WHERE lower(owner_email) = lower(?)')
+      .get(email) as unknown as ManagedStoreRow | undefined;
+    if (!row || !row.owner_password_hash || !row.owner_salt) {
+      res.status(401).json({ error: 'E-mail ou senha da loja incorretos.' });
+      return;
+    }
+    const candidateHash = hashPasswordScrypt(password, row.owner_salt);
+    if (!safeEqualStrings(candidateHash, row.owner_password_hash)) {
+      res.status(401).json({ error: 'E-mail ou senha da loja incorretos.' });
+      return;
+    }
+    if (row.status === 'pausada') {
+      res.status(403).json({
+        error: 'Esta loja está suspensa pelo Admin Mestre. Acesso bloqueado até a reativação.',
+        status: row.status,
+      });
+      return;
+    }
+    if (row.status === 'recusada') {
+      res.status(403).json({
+        error: 'O cadastro desta loja foi recusado na moderação.',
+        status: row.status,
+      });
+      return;
+    }
+    const token = signUnifiedToken({
+      sub: row.owner_email,
+      role: 'store_owner',
+      storeId: row.id,
+    });
+    res.json({
+      ok: true,
+      token,
+      store: {
+        id: row.id,
+        name: row.name,
+        ownerName: row.owner_name,
+        ownerEmail: row.owner_email,
+        status: row.status,
+        verified: row.verified === 1,
+        docsVerified: row.docs_verified === 1,
+        plan: row.plan,
+        neighborhood: row.neighborhood,
+        city: row.city,
+        address: row.address,
+        whatsapp: row.whatsapp,
+        document: row.document,
+        categoryLabel: row.category_label,
+      },
+    });
+  });
+
+  app.post('/api/auth/store-register', (req: Request, res: Response) => {
+    const storeName = typeof req.body?.storeName === 'string' ? req.body.storeName.trim().slice(0, 100) : '';
+    const ownerName = typeof req.body?.ownerName === 'string' ? req.body.ownerName.trim().slice(0, 100) : '';
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 160) : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const storeId =
+      typeof req.body?.storeId === 'string' && /^[a-zA-Z0-9_-]{3,80}$/.test(req.body.storeId.trim())
+        ? req.body.storeId.trim()
+        : `store-${Date.now()}`;
+
+    if (!storeName || !ownerName || !email || !email.includes('@') || password.length < 8) {
+      res.status(400).json({ error: 'Dados inválidos para cadastro da loja.' });
+      return;
+    }
+
+    const exists = db
+      .prepare('SELECT id FROM managed_stores WHERE lower(owner_email) = lower(?) OR id = ?')
+      .get(email, storeId);
+    if (exists) {
+      res.status(409).json({ error: 'Já existe uma loja cadastrada com este e-mail.' });
+      return;
+    }
+
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = hashPasswordScrypt(password, salt);
+    const now = new Date().toISOString();
+    const rawPlan = typeof req.body?.plan === 'string' ? req.body.plan : 'gratis';
+    const validPlans = new Set<PlanIdValue>(['gratis', 'destaque', 'profissional', 'business']);
+    const plan = validPlans.has(rawPlan as PlanIdValue) ? rawPlan : 'gratis';
+
+    db.prepare(`
+      INSERT INTO managed_stores (
+        id, name, owner_name, owner_email, owner_password_hash, owner_salt,
+        document, whatsapp, address, neighborhood, city, category_label,
+        plan, status, verified, docs_verified, created_by_role, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'em_analise', 0, 0, 'self', ?, ?)
+    `).run(
+      storeId,
+      storeName,
+      ownerName,
+      email,
+      hash,
+      salt,
+      typeof req.body?.document === 'string' ? req.body.document.trim().slice(0, 32) : '',
+      typeof req.body?.whatsapp === 'string' ? req.body.whatsapp.replace(/\D/g, '').slice(0, 20) : '',
+      typeof req.body?.address === 'string' ? req.body.address.trim().slice(0, 180) : '',
+      typeof req.body?.neighborhood === 'string' ? req.body.neighborhood.trim().slice(0, 80) : 'Centro',
+      typeof req.body?.city === 'string' ? req.body.city.trim().slice(0, 80) : 'Balsas - MA',
+      typeof req.body?.categoryLabel === 'string' ? req.body.categoryLabel.trim().slice(0, 120) : 'Smartphones e Assistência',
+      plan,
+      now,
+      now
+    );
+
+    const token = signUnifiedToken({ sub: email, role: 'store_owner', storeId });
+    recordAuditLog({
+      actorRole: 'store_owner',
+      actorEmail: email,
+      action: 'store_registered',
+      targetType: 'store',
+      targetId: storeId,
+      details: `Loja "${storeName}" cadastrada (em análise).`,
+    });
+    res.status(201).json({ ok: true, token, storeId, status: 'em_analise' });
+  });
+
+  // =====================================================================
+  // MASTER-ONLY Management Routes (Administrators, Store Status, Audit Logs)
+  // =====================================================================
+  app.get('/api/master/admins', requireMasterAdmin, (_req: Request, res: Response) => {
+    const rows = db
+      .prepare('SELECT * FROM operational_admins ORDER BY created_at DESC')
+      .all() as unknown as OperationalAdminRow[];
+    res.json({
+      admins: rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        email: r.email,
+        active: r.active === 1,
+        permissions: parseAdminPermissions(r.permissions_json),
+        createdBy: r.created_by,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+      })),
+    });
+  });
+
+  app.post('/api/master/admins', requireMasterAdmin, (req: Request, res: Response) => {
+    const actor = resolveRequestActor(req);
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 100) : '';
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 160) : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const permissions = sanitizeAdminPermissions(req.body?.permissions);
+
+    if (name.length < 2) {
+      res.status(400).json({ error: 'Informe o nome completo do administrador.' });
+      return;
+    }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'Informe um e-mail válido.' });
+      return;
+    }
+    if (isAuthorizedMasterEmail(email)) {
+      res.status(409).json({ error: 'Este e-mail já pertence a uma conta MASTER.' });
+      return;
+    }
+    if (password.length < 8 || password.length > 128) {
+      res.status(400).json({ error: 'A senha do administrador deve ter entre 8 e 128 caracteres.' });
+      return;
+    }
+
+    const exists = db
+      .prepare('SELECT id FROM operational_admins WHERE lower(email) = lower(?)')
+      .get(email);
+    if (exists) {
+      res.status(409).json({ error: 'Já existe um administrador cadastrado com este e-mail.' });
+      return;
+    }
+
+    const id = `adm-${crypto.randomUUID()}`;
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = hashPasswordScrypt(password, salt);
+    const now = new Date().toISOString();
+
+    db.prepare(`
+      INSERT INTO operational_admins (
+        id, name, email, password_hash, salt, permissions_json, active, created_by, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+    `).run(
+      id,
+      name,
+      email,
+      hash,
+      salt,
+      JSON.stringify(permissions),
+      actor?.email ?? PRIMARY_MASTER_ADMIN_EMAIL,
+      now,
+      now
+    );
+
+    recordAuditLog({
+      actorRole: 'master_admin',
+      actorEmail: actor?.email ?? PRIMARY_MASTER_ADMIN_EMAIL,
+      action: 'admin_created',
+      targetType: 'admin',
+      targetId: id,
+      details: `Administrador "${name}" (${email}) criado.`,
+    });
+
+    res.status(201).json({
+      ok: true,
+      admin: {
+        id,
+        name,
+        email,
+        active: true,
+        permissions,
+        createdBy: actor?.email ?? PRIMARY_MASTER_ADMIN_EMAIL,
+        createdAt: now,
+        updatedAt: now,
+      },
+    });
+  });
+
+  app.patch('/api/master/admins/:id', requireMasterAdmin, (req: Request, res: Response) => {
+    const actor = resolveRequestActor(req);
+    const id = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM operational_admins WHERE id = ?')
+      .get(id) as unknown as OperationalAdminRow | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Administrador não encontrado.' });
+      return;
+    }
+    const nextActive =
+      req.body?.active !== undefined ? (req.body.active ? 1 : 0) : existing.active;
+    const nextPermissions =
+      req.body?.permissions !== undefined
+        ? sanitizeAdminPermissions(req.body.permissions)
+        : parseAdminPermissions(existing.permissions_json);
+    const nextName =
+      typeof req.body?.name === 'string' && req.body.name.trim().length >= 2
+        ? req.body.name.trim().slice(0, 100)
+        : existing.name;
+    const now = new Date().toISOString();
+
+    db.prepare(
+      'UPDATE operational_admins SET name = ?, permissions_json = ?, active = ?, updated_at = ? WHERE id = ?'
+    ).run(nextName, JSON.stringify(nextPermissions), nextActive, now, id);
+
+    recordAuditLog({
+      actorRole: 'master_admin',
+      actorEmail: actor?.email ?? PRIMARY_MASTER_ADMIN_EMAIL,
+      action: nextActive !== existing.active ? (nextActive ? 'admin_reactivated' : 'admin_suspended') : 'admin_updated',
+      targetType: 'admin',
+      targetId: id,
+      details: `Administrador "${nextName}" atualizado (ativo=${nextActive === 1}).`,
+    });
+
+    res.json({
+      ok: true,
+      admin: {
+        id,
+        name: nextName,
+        email: existing.email,
+        active: nextActive === 1,
+        permissions: nextPermissions,
+        createdBy: existing.created_by,
+        createdAt: existing.created_at,
+        updatedAt: now,
+      },
+    });
+  });
+
+  app.delete('/api/master/admins/:id', requireMasterAdmin, (req: Request, res: Response) => {
+    const actor = resolveRequestActor(req);
+    const id = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM operational_admins WHERE id = ?')
+      .get(id) as unknown as OperationalAdminRow | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Administrador não encontrado.' });
+      return;
+    }
+    db.prepare('DELETE FROM operational_admins WHERE id = ?').run(id);
+    recordAuditLog({
+      actorRole: 'master_admin',
+      actorEmail: actor?.email ?? PRIMARY_MASTER_ADMIN_EMAIL,
+      action: 'admin_deleted',
+      targetType: 'admin',
+      targetId: id,
+      details: `Administrador "${existing.name}" (${existing.email}) removido.`,
+    });
+    res.json({ ok: true });
+  });
+
+  app.patch('/api/master/stores/:id/status', requireMasterAdmin, (req: Request, res: Response) => {
+    const actor = resolveRequestActor(req);
+    const id = String(req.params.id || '').trim();
+    const rawStatus = typeof req.body?.status === 'string' ? req.body.status.trim() : '';
+    const validStatuses = new Set<StoreStatusValue>(['ativa', 'em_analise', 'pausada', 'recusada']);
+    if (!validStatuses.has(rawStatus as StoreStatusValue)) {
+      res.status(400).json({ error: 'Status de loja inválido.' });
+      return;
+    }
+    const nextStatus = rawStatus as StoreStatusValue;
+    const now = new Date().toISOString();
+    const existing = db
+      .prepare('SELECT * FROM managed_stores WHERE id = ?')
+      .get(id) as unknown as ManagedStoreRow | undefined;
+
+    if (!existing) {
+      // Sincroniza registro ausente caso a loja tenha sido criada apenas no estado local
+      const fallbackName =
+        typeof req.body?.name === 'string' && req.body.name.trim()
+          ? req.body.name.trim().slice(0, 100)
+          : id;
+      db.prepare(`
+        INSERT INTO managed_stores (
+          id, name, owner_name, owner_email, owner_password_hash, owner_salt,
+          status, created_by_role, created_at, updated_at
+        ) VALUES (?, ?, ?, '', '', '', ?, 'master_admin', ?, ?)
+      `).run(id, fallbackName, 'Responsável', nextStatus, now, now);
+    } else {
+      db.prepare('UPDATE managed_stores SET status = ?, updated_at = ? WHERE id = ?').run(
+        nextStatus,
+        now,
+        id
+      );
+    }
+
+    db.prepare(
+      'UPDATE store_rotation_registry SET status = ?, updated_at = ? WHERE id = ?'
+    ).run(nextStatus, now, id);
+
+    recordAuditLog({
+      actorRole: 'master_admin',
+      actorEmail: actor?.email ?? PRIMARY_MASTER_ADMIN_EMAIL,
+      action: `store_status_${nextStatus}`,
+      targetType: 'store',
+      targetId: id,
+      details: `Status da loja "${existing?.name ?? id}" alterado para ${nextStatus}.`,
+    });
+
+    const updated = db
+      .prepare('SELECT * FROM managed_stores WHERE id = ?')
+      .get(id) as unknown as ManagedStoreRow;
+
+    res.json({
+      ok: true,
+      store: {
+        id: updated.id,
+        name: updated.name,
+        ownerName: updated.owner_name,
+        ownerEmail: updated.owner_email,
+        status: updated.status,
+        verified: updated.verified === 1,
+        docsVerified: updated.docs_verified === 1,
+        plan: updated.plan,
+        neighborhood: updated.neighborhood,
+        city: updated.city,
+      },
+    });
+  });
+
+  app.patch('/api/master/stores/:id/verify', requireMasterAdmin, (req: Request, res: Response) => {
+    const actor = resolveRequestActor(req);
+    const id = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM managed_stores WHERE id = ?')
+      .get(id) as unknown as ManagedStoreRow | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Loja não encontrada.' });
+      return;
+    }
+    const nextVerified = req.body?.verified !== undefined ? (req.body.verified ? 1 : 0) : existing.verified === 1 ? 0 : 1;
+    const now = new Date().toISOString();
+    db.prepare('UPDATE managed_stores SET verified = ?, updated_at = ? WHERE id = ?').run(
+      nextVerified,
+      now,
+      id
+    );
+    recordAuditLog({
+      actorRole: 'master_admin',
+      actorEmail: actor?.email ?? PRIMARY_MASTER_ADMIN_EMAIL,
+      action: nextVerified ? 'store_verified' : 'store_unverified',
+      targetType: 'store',
+      targetId: id,
+      details: `Selo verificado da loja "${existing.name}" definido como ${nextVerified === 1}.`,
+    });
+    res.json({ ok: true, verified: nextVerified === 1 });
+  });
+
+  app.delete('/api/master/stores/:id', requireMasterAdmin, (req: Request, res: Response) => {
+    const actor = resolveRequestActor(req);
+    const id = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM managed_stores WHERE id = ?')
+      .get(id) as unknown as ManagedStoreRow | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Loja não encontrada.' });
+      return;
+    }
+    db.prepare('DELETE FROM store_products WHERE store_id = ?').run(id);
+    db.prepare('DELETE FROM store_product_categories WHERE store_id = ?').run(id);
+    db.prepare('DELETE FROM store_rotation_registry WHERE id = ?').run(id);
+    db.prepare('DELETE FROM managed_stores WHERE id = ?').run(id);
+    recordAuditLog({
+      actorRole: 'master_admin',
+      actorEmail: actor?.email ?? PRIMARY_MASTER_ADMIN_EMAIL,
+      action: 'store_deleted',
+      targetType: 'store',
+      targetId: id,
+      details: `Loja "${existing.name}" removida.`,
+    });
+    res.json({ ok: true });
+  });
+
+  app.get('/api/master/audit-logs', requireMasterAdmin, (_req: Request, res: Response) => {
+    const rows = db
+      .prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 100')
+      .all();
+    res.json({ logs: rows });
+  });
+
+  // =====================================================================
+  // ADMIN + MASTER Operational Routes (Enforces Delegated Permissions)
+  // =====================================================================
+  app.get('/api/admin/stores', (req: Request, res: Response) => {
+    const actor = authorizeAdminOrMaster(req, res);
+    if (!actor) return;
+    if (
+      actor.role === 'operational_admin' &&
+      !actor.permissions?.canManageStores &&
+      !actor.permissions?.canVerifyDocs &&
+      !actor.permissions?.canApproveStores &&
+      !actor.permissions?.canViewReports
+    ) {
+      res.status(403).json({ error: 'Sem permissão para listar lojas.' });
+      return;
+    }
+    const rows = db
+      .prepare('SELECT * FROM managed_stores ORDER BY created_at DESC')
+      .all() as unknown as ManagedStoreRow[];
+    res.json({
+      stores: rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        ownerName: r.owner_name,
+        ownerEmail: r.owner_email,
+        document: r.document,
+        whatsapp: r.whatsapp,
+        address: r.address,
+        neighborhood: r.neighborhood,
+        city: r.city,
+        categoryLabel: r.category_label,
+        plan: r.plan,
+        status: r.status,
+        verified: r.verified === 1,
+        docsVerified: r.docs_verified === 1,
+        createdByRole: r.created_by_role,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+      })),
+    });
+  });
+
+  app.post('/api/admin/stores', (req: Request, res: Response) => {
+    const actor = authorizeAdminOrMaster(req, res, 'canManageStores');
+    if (!actor) return;
+
+    const storeName = typeof req.body?.storeName === 'string' ? req.body.storeName.trim().slice(0, 100) : '';
+    const ownerName = typeof req.body?.ownerName === 'string' ? req.body.ownerName.trim().slice(0, 100) : '';
+    const ownerEmail = typeof req.body?.ownerEmail === 'string' ? req.body.ownerEmail.trim().toLowerCase().slice(0, 160) : '';
+    const ownerPassword = typeof req.body?.ownerPassword === 'string' ? req.body.ownerPassword : '';
+    const document = typeof req.body?.document === 'string' ? req.body.document.trim().slice(0, 32) : '';
+    const whatsapp = typeof req.body?.whatsapp === 'string' ? req.body.whatsapp.replace(/\D/g, '').slice(0, 20) : '';
+    const address = typeof req.body?.address === 'string' ? req.body.address.trim().slice(0, 180) : '';
+    const neighborhood = typeof req.body?.neighborhood === 'string' && req.body.neighborhood.trim() ? req.body.neighborhood.trim().slice(0, 80) : 'Centro';
+    const city = typeof req.body?.city === 'string' && req.body.city.trim() ? req.body.city.trim().slice(0, 80) : 'Balsas - MA';
+    const categoryLabel = typeof req.body?.categoryLabel === 'string' && req.body.categoryLabel.trim() ? req.body.categoryLabel.trim().slice(0, 120) : 'Smartphones e Assistência';
+    const rawPlan = typeof req.body?.plan === 'string' ? req.body.plan : 'gratis';
+    const validPlans = new Set<PlanIdValue>(['gratis', 'destaque', 'profissional', 'business']);
+    const plan: PlanIdValue = validPlans.has(rawPlan as PlanIdValue) ? (rawPlan as PlanIdValue) : 'gratis';
+
+    if (storeName.length < 2 || ownerName.length < 2 || !ownerEmail || !ownerEmail.includes('@')) {
+      res.status(400).json({ error: 'Informe nome da loja, responsável e e-mail válidos.' });
+      return;
+    }
+    if (ownerPassword.length < 8 || ownerPassword.length > 128) {
+      res.status(400).json({ error: 'A senha de acesso do lojista deve ter entre 8 e 128 caracteres.' });
+      return;
+    }
+
+    const exists = db
+      .prepare('SELECT id FROM managed_stores WHERE lower(owner_email) = lower(?)')
+      .get(ownerEmail);
+    if (exists) {
+      res.status(409).json({ error: 'Já existe uma loja cadastrada com este e-mail.' });
+      return;
+    }
+
+    const id = `store-${crypto.randomUUID().slice(0, 12)}`;
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = hashPasswordScrypt(ownerPassword, salt);
+    const now = new Date().toISOString();
+    // Lojas criadas por ADMIN operacional entram em análise para aprovação do MASTER;
+    // lojas criadas diretamente pelo MASTER já podem iniciar ativas (ou em análise se solicitado).
+    const initialStatus: StoreStatusValue =
+      actor.role === 'master_admin' && req.body?.status === 'ativa' ? 'ativa' : 'em_analise';
+
+    db.prepare(`
+      INSERT INTO managed_stores (
+        id, name, owner_name, owner_email, owner_password_hash, owner_salt,
+        document, whatsapp, address, neighborhood, city, category_label,
+        plan, status, verified, docs_verified, created_by_role, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?)
+    `).run(
+      id,
+      storeName,
+      ownerName,
+      ownerEmail,
+      hash,
+      salt,
+      document,
+      whatsapp,
+      address,
+      neighborhood,
+      city,
+      categoryLabel,
+      plan,
+      initialStatus,
+      actor.role,
+      now,
+      now
+    );
+
+    recordAuditLog({
+      actorRole: actor.role,
+      actorEmail: actor.email,
+      action: 'store_created',
+      targetType: 'store',
+      targetId: id,
+      details: `Loja "${storeName}" cadastrada com status ${initialStatus}.`,
+    });
+
+    res.status(201).json({
+      ok: true,
+      store: {
+        id,
+        name: storeName,
+        ownerName,
+        ownerEmail,
+        document,
+        whatsapp,
+        address,
+        neighborhood,
+        city,
+        categoryLabel,
+        plan,
+        status: initialStatus,
+        verified: false,
+        docsVerified: false,
+        createdByRole: actor.role,
+        createdAt: now,
+        updatedAt: now,
+      },
+    });
+  });
+
+  app.patch('/api/admin/stores/:id/verify-docs', (req: Request, res: Response) => {
+    const actor = authorizeAdminOrMaster(req, res, 'canVerifyDocs');
+    if (!actor) return;
+    const id = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM managed_stores WHERE id = ?')
+      .get(id) as unknown as ManagedStoreRow | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Loja não encontrada.' });
+      return;
+    }
+    const nextDocs = req.body?.docsVerified !== undefined ? (req.body.docsVerified ? 1 : 0) : 1;
+    const now = new Date().toISOString();
+    db.prepare('UPDATE managed_stores SET docs_verified = ?, updated_at = ? WHERE id = ?').run(
+      nextDocs,
+      now,
+      id
+    );
+    recordAuditLog({
+      actorRole: actor.role,
+      actorEmail: actor.email,
+      action: nextDocs ? 'store_docs_verified' : 'store_docs_unverified',
+      targetType: 'store',
+      targetId: id,
+      details: `Documentos da loja "${existing.name}" marcados como ${nextDocs ? 'verificados' : 'pendentes'}.`,
+    });
+    res.json({ ok: true, docsVerified: nextDocs === 1 });
+  });
+
+  app.patch('/api/admin/stores/:id/approve', (req: Request, res: Response) => {
+    const actor = authorizeAdminOrMaster(req, res, 'canApproveStores');
+    if (!actor) return;
+    const id = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM managed_stores WHERE id = ?')
+      .get(id) as unknown as ManagedStoreRow | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Loja não encontrada.' });
+      return;
+    }
+    const decision = req.body?.decision === 'recusada' ? 'recusada' : 'ativa';
+    const now = new Date().toISOString();
+    db.prepare('UPDATE managed_stores SET status = ?, updated_at = ? WHERE id = ?').run(
+      decision,
+      now,
+      id
+    );
+    db.prepare('UPDATE store_rotation_registry SET status = ?, updated_at = ? WHERE id = ?').run(
+      decision,
+      now,
+      id
+    );
+    recordAuditLog({
+      actorRole: actor.role,
+      actorEmail: actor.email,
+      action: decision === 'ativa' ? 'store_approved' : 'store_rejected',
+      targetType: 'store',
+      targetId: id,
+      details: `Loja "${existing.name}" ${decision === 'ativa' ? 'aprovada' : 'recusada'}.`,
+    });
+    res.json({ ok: true, status: decision });
+  });
+
+  app.get('/api/admin/reports', (req: Request, res: Response) => {
+    const actor = authorizeAdminOrMaster(req, res, 'canManageSupport');
+    if (!actor) return;
+    const rows = db
+      .prepare('SELECT * FROM reports_complaints ORDER BY created_at DESC LIMIT 100')
+      .all();
+    res.json({ reports: rows });
+  });
+
+  app.post('/api/admin/reports', (req: Request, res: Response) => {
+    const targetType =
+      req.body?.targetType === 'product' || req.body?.targetType === 'review'
+        ? req.body.targetType
+        : 'store';
+    const targetId = typeof req.body?.targetId === 'string' ? req.body.targetId.trim().slice(0, 128) : '';
+    const targetName = typeof req.body?.targetName === 'string' ? req.body.targetName.trim().slice(0, 120) : '';
+    const reporterName = typeof req.body?.reporterName === 'string' ? req.body.reporterName.trim().slice(0, 100) : 'Usuário ZUNET';
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 500) : '';
+    if (!targetId || !targetName || reason.length < 5) {
+      res.status(400).json({ error: 'Informe o alvo e o motivo da denúncia (mín. 5 caracteres).' });
+      return;
+    }
+    const id = `rep-${crypto.randomUUID().slice(0, 10)}`;
+    const now = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO reports_complaints (
+        id, target_type, target_id, target_name, reporter_name, reason, status, resolution_note, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 'aberta', '', ?, ?)
+    `).run(id, targetType, targetId, targetName, reporterName, reason, now, now);
+    res.status(201).json({ ok: true, id });
+  });
+
+  app.patch('/api/admin/reports/:id', (req: Request, res: Response) => {
+    const actor = authorizeAdminOrMaster(req, res, 'canManageSupport');
+    if (!actor) return;
+    const id = String(req.params.id || '').trim();
+    const rawStatus = typeof req.body?.status === 'string' ? req.body.status.trim() : 'resolvida';
+    const status =
+      rawStatus === 'aberta' || rawStatus === 'em_analise' || rawStatus === 'resolvida' || rawStatus === 'arquivada'
+        ? rawStatus
+        : 'resolvida';
+    const resolutionNote =
+      typeof req.body?.resolutionNote === 'string' ? req.body.resolutionNote.trim().slice(0, 400) : '';
+    const now = new Date().toISOString();
+    const result = db
+      .prepare('UPDATE reports_complaints SET status = ?, resolution_note = ?, updated_at = ? WHERE id = ?')
+      .run(status, resolutionNote, now, id);
+    if (!result.changes) {
+      res.status(404).json({ error: 'Denúncia não encontrada.' });
+      return;
+    }
+    recordAuditLog({
+      actorRole: actor.role,
+      actorEmail: actor.email,
+      action: `report_${status}`,
+      targetType: 'report',
+      targetId: id,
+      details: resolutionNote || `Denúncia atualizada para ${status}.`,
+    });
+    res.json({ ok: true, status });
+  });
+
+  app.get('/api/admin/audit-logs', (req: Request, res: Response) => {
+    const actor = authorizeAdminOrMaster(req, res);
+    if (!actor) return;
+    const rows =
+      actor.role === 'master_admin'
+        ? db.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 100').all()
+        : db
+            .prepare('SELECT * FROM audit_logs WHERE actor_email = ? ORDER BY created_at DESC LIMIT 100')
+            .all(actor.email);
+    res.json({ logs: rows });
   });
 
   // =====================================================================
@@ -1930,8 +3447,20 @@ async function createServer() {
         ? req.query.storeId.trim().slice(0, 80)
         : undefined;
     const includeOutOfStock = req.query.includeOutOfStock !== '0';
+    const actor = resolveRequestActor(req);
+    const inactiveStoreIds = getActiveManagedStoreIds();
+    let products = listStoreProductsFromDb(storeId, includeOutOfStock);
+    // Oculta produtos de lojas suspensas/pendentes/recusadas no marketplace público
+    if (inactiveStoreIds && inactiveStoreIds.size > 0) {
+      const canSeeAll = actor?.role === 'master_admin' || actor?.role === 'operational_admin';
+      if (!canSeeAll) {
+        products = products.filter(
+          (p) => !inactiveStoreIds.has(p.storeId) || (actor?.role === 'store_owner' && actor.storeId === p.storeId)
+        );
+      }
+    }
     res.json({
-      products: listStoreProductsFromDb(storeId, includeOutOfStock),
+      products,
       categories: listStoreCategoriesFromDb(storeId),
     });
   });
@@ -1942,6 +3471,8 @@ async function createServer() {
       res.status(400).json({ error: 'Identificador da loja inválido.' });
       return;
     }
+    const actor = authorizeStoreMutation(req, res, storeId);
+    if (!actor) return;
 
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     if (name.length < 2 || name.length > 120) {
@@ -2088,6 +3619,8 @@ async function createServer() {
       res.status(403).json({ error: 'Este produto pertence a outra loja.' });
       return;
     }
+    const actor = authorizeStoreMutation(req, res, existing.store_id);
+    if (!actor) return;
 
     const name =
       typeof req.body?.name === 'string' ? req.body.name.trim() : existing.name;
@@ -2251,6 +3784,8 @@ async function createServer() {
       res.status(403).json({ error: 'Este produto pertence a outra loja.' });
       return;
     }
+    const actor = authorizeStoreMutation(req, res, existing.store_id);
+    if (!actor) return;
 
     let nextPrice = existing.price;
     if (req.body?.price !== undefined) {
@@ -2329,6 +3864,8 @@ async function createServer() {
       res.status(403).json({ error: 'Este produto pertence a outra loja.' });
       return;
     }
+    const actor = authorizeStoreMutation(req, res, existing.store_id);
+    if (!actor) return;
 
     db.prepare('DELETE FROM store_products WHERE id = ?').run(id);
     if (existing.image_url) {
@@ -2350,6 +3887,8 @@ async function createServer() {
       res.status(400).json({ error: 'Identificador da loja inválido.' });
       return;
     }
+    const actor = authorizeStoreMutation(req, res, storeId);
+    if (!actor) return;
     if (name.length < 2 || name.length > 40) {
       res.status(400).json({ error: 'O nome da categoria deve ter entre 2 e 40 caracteres.' });
       return;
@@ -2401,6 +3940,8 @@ async function createServer() {
       res.status(403).json({ error: 'Esta categoria pertence a outra loja.' });
       return;
     }
+    const actor = authorizeStoreMutation(req, res, existing.store_id);
+    if (!actor) return;
 
     const now = new Date().toISOString();
     try {
@@ -2426,6 +3967,422 @@ async function createServer() {
       products: listStoreProductsFromDb(),
       categories: listStoreCategoriesFromDb(),
     });
+  });
+
+  // =====================================================================
+  // Public Order Tracking (PIN 4 digits, 5-attempt lockout, delivery expiry, client linking)
+  // =====================================================================
+  interface OrderTrackingRow {
+    order_id: string;
+    order_code: string;
+    store_id: string;
+    store_name: string;
+    store_whatsapp: string;
+    client_name: string;
+    client_phone: string;
+    cliente_id: string | null;
+    service_name: string;
+    device_model: string;
+    delivery_mode: string;
+    estimated_delivery_label: string;
+    total: number;
+    status: string;
+    status_history_json: string;
+    pin: string | null;
+    pin_expira_em: string | null;
+    failed_attempts: number;
+    last_whatsapp_stage: string | null;
+    last_whatsapp_sent_at: string | null;
+    created_at: string;
+    updated_at: string;
+  }
+
+  interface StoreClientRow {
+    id: string;
+    store_id: string;
+    name: string;
+    whatsapp: string;
+    created_at: string;
+    updated_at: string;
+  }
+
+  const MAX_PIN_ATTEMPTS = 5;
+  const VALID_TRACKING_STATUSES = new Set([
+    'recebido',
+    'diagnostico',
+    'em_reparo',
+    'pronto',
+    'entregue',
+    'cancelado',
+  ]);
+
+  function normalizePhoneDigits(raw: unknown): string {
+    return typeof raw === 'string' ? raw.replace(/\D/g, '').slice(0, 15) : '';
+  }
+
+  function generateUniqueServerPin(excludeOrderId?: string): string {
+    for (let i = 0; i < 60; i++) {
+      const candidate = String(crypto.randomInt(0, 10000)).padStart(4, '0');
+      const conflict = excludeOrderId
+        ? db
+            .prepare('SELECT order_id FROM order_tracking WHERE pin = ? AND order_id != ?')
+            .get(candidate, excludeOrderId)
+        : db.prepare('SELECT order_id FROM order_tracking WHERE pin = ?').get(candidate);
+      if (!conflict) return candidate;
+    }
+    return String(crypto.randomInt(1000, 10000));
+  }
+
+  function isPinExpired(row: OrderTrackingRow): boolean {
+    if (row.status === 'entregue' || row.status === 'cancelado') return true;
+    if (row.pin_expira_em) {
+      const expMs = Date.parse(row.pin_expira_em);
+      if (!Number.isNaN(expMs) && expMs <= Date.now()) return true;
+    }
+    return false;
+  }
+
+  function parseHistoryJson(raw: string): Array<{ status: string; timestamp: string; note?: string }> {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  app.post('/api/order-tracking/sync', (req: Request, res: Response) => {
+    const orderId = typeof req.body?.orderId === 'string' ? req.body.orderId.trim().slice(0, 128) : '';
+    const orderCode =
+      typeof req.body?.orderCode === 'string'
+        ? req.body.orderCode.replace(/^#/, '').trim().slice(0, 24)
+        : '';
+    const storeId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim().slice(0, 128) : '';
+    const storeName =
+      typeof req.body?.storeName === 'string' ? req.body.storeName.trim().slice(0, 100) : '';
+    const storeWhatsapp = normalizePhoneDigits(req.body?.storeWhatsapp);
+    const clientName =
+      typeof req.body?.clientName === 'string' ? req.body.clientName.trim().slice(0, 100) : 'Cliente';
+    const incomingPhone = normalizePhoneDigits(req.body?.clientPhone);
+    const serviceName =
+      typeof req.body?.serviceName === 'string' ? req.body.serviceName.trim().slice(0, 140) : 'Serviço';
+    const deviceModel =
+      typeof req.body?.deviceModel === 'string' ? req.body.deviceModel.trim().slice(0, 100) : 'Aparelho';
+    const deliveryMode = req.body?.deliveryMode === 'entrega' ? 'entrega' : 'retirada';
+    const estimatedDeliveryLabel =
+      typeof req.body?.estimatedDeliveryLabel === 'string'
+        ? req.body.estimatedDeliveryLabel.trim().slice(0, 100)
+        : '';
+    const total = Number.isFinite(Number(req.body?.total)) ? Math.max(0, Number(req.body.total)) : 0;
+    const rawStatus = typeof req.body?.status === 'string' ? req.body.status.trim() : 'recebido';
+    const status = VALID_TRACKING_STATUSES.has(rawStatus) ? rawStatus : 'recebido';
+    const statusHistoryJson = JSON.stringify(
+      Array.isArray(req.body?.statusHistory) ? req.body.statusHistory.slice(0, 20) : []
+    );
+
+    if (!orderId || !orderCode || !storeId || !storeName) {
+      res.status(400).json({ error: 'Dados obrigatórios do pedido ausentes para sincronização.' });
+      return;
+    }
+
+    const actor = authorizeStoreMutation(req, res, storeId);
+    if (!actor) return;
+
+    const existing = db
+      .prepare('SELECT * FROM order_tracking WHERE order_id = ? OR order_code = ?')
+      .get(orderId, orderCode) as unknown as OrderTrackingRow | undefined;
+
+    const now = new Date().toISOString();
+
+    let resolvedPin: string | null = existing?.pin ?? null;
+    const requestedPin =
+      typeof req.body?.pin === 'string' && /^\d{4}$/.test(req.body.pin.trim())
+        ? req.body.pin.trim()
+        : null;
+
+    if (!resolvedPin && requestedPin) {
+      const pinTaken = db
+        .prepare('SELECT order_id FROM order_tracking WHERE pin = ? AND order_id != ?')
+        .get(requestedPin, orderId);
+      resolvedPin = pinTaken ? generateUniqueServerPin(orderId) : requestedPin;
+    } else if (!resolvedPin && req.body?.generatePin === true) {
+      resolvedPin = generateUniqueServerPin(orderId);
+    }
+
+    let resolvedExpiry: string | null = existing?.pin_expira_em ?? null;
+    if (status === 'entregue' || status === 'cancelado') {
+      resolvedExpiry = resolvedExpiry ?? now;
+    } else if (typeof req.body?.pin_expira_em === 'string' && req.body.pin_expira_em.trim()) {
+      resolvedExpiry = req.body.pin_expira_em.trim().slice(0, 64);
+    }
+
+    const incomingClienteId =
+      typeof req.body?.cliente_id === 'string' && req.body.cliente_id.trim()
+        ? req.body.cliente_id.trim().slice(0, 128)
+        : null;
+    const resolvedClienteId = existing?.cliente_id ?? incomingClienteId;
+    const resolvedPhone = existing?.client_phone || incomingPhone;
+
+    try {
+      if (existing) {
+        db.prepare(
+          `UPDATE order_tracking
+           SET order_code = ?, store_id = ?, store_name = ?, store_whatsapp = ?,
+               client_name = ?, client_phone = ?, cliente_id = ?, service_name = ?,
+               device_model = ?, delivery_mode = ?, estimated_delivery_label = ?,
+               total = ?, status = ?, status_history_json = ?, pin = ?,
+               pin_expira_em = ?, updated_at = ?
+           WHERE order_id = ?`
+        ).run(
+          orderCode,
+          storeId,
+          storeName,
+          storeWhatsapp || existing.store_whatsapp,
+          clientName,
+          resolvedPhone,
+          resolvedClienteId,
+          serviceName,
+          deviceModel,
+          deliveryMode,
+          estimatedDeliveryLabel,
+          total,
+          status,
+          statusHistoryJson,
+          resolvedPin,
+          resolvedExpiry,
+          now,
+          existing.order_id
+        );
+      } else {
+        db.prepare(
+          `INSERT INTO order_tracking (
+            order_id, order_code, store_id, store_name, store_whatsapp,
+            client_name, client_phone, cliente_id, service_name, device_model,
+            delivery_mode, estimated_delivery_label, total, status,
+            status_history_json, pin, pin_expira_em, failed_attempts,
+            created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`
+        ).run(
+          orderId,
+          orderCode,
+          storeId,
+          storeName,
+          storeWhatsapp,
+          clientName,
+          resolvedPhone,
+          resolvedClienteId,
+          serviceName,
+          deviceModel,
+          deliveryMode,
+          estimatedDeliveryLabel,
+          total,
+          status,
+          statusHistoryJson,
+          resolvedPin,
+          resolvedExpiry,
+          now,
+          now
+        );
+      }
+    } catch (err) {
+      console.error('Erro ao sincronizar acompanhamento do pedido:', err);
+      res.status(500).json({ error: 'Falha ao sincronizar acompanhamento do pedido.' });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      pin: resolvedPin ?? undefined,
+      pin_expira_em: resolvedExpiry,
+      cliente_id: resolvedClienteId,
+    });
+  });
+
+  app.get('/api/order-tracking/:code', (req: Request, res: Response) => {
+    const code = String(req.params.code || '').replace(/^#/, '').trim();
+    if (!code || code.length > 24) {
+      res.status(400).json({ error: 'Código do pedido inválido.' });
+      return;
+    }
+    const row = db
+      .prepare('SELECT * FROM order_tracking WHERE lower(order_code) = lower(?)')
+      .get(code) as unknown as OrderTrackingRow | undefined;
+    if (!row) {
+      res.status(404).json({ error: 'Pedido não encontrado. Verifique o link enviado pela loja.' });
+      return;
+    }
+
+    const expired = isPinExpired(row);
+    const locked = row.failed_attempts >= MAX_PIN_ATTEMPTS;
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      meta: {
+        orderId: row.order_id,
+        orderCode: row.order_code,
+        storeId: row.store_id,
+        storeName: row.store_name,
+        storeWhatsapp: row.store_whatsapp,
+        expired,
+        locked,
+        remainingAttempts: Math.max(0, MAX_PIN_ATTEMPTS - row.failed_attempts),
+        hasPin: Boolean(row.pin),
+      },
+    });
+  });
+
+  app.post('/api/order-tracking/:code/verify', (req: Request, res: Response) => {
+    const code = String(req.params.code || '').replace(/^#/, '').trim();
+    const submittedPin = typeof req.body?.pin === 'string' ? req.body.pin.replace(/\D/g, '') : '';
+    const submittedWhatsapp = normalizePhoneDigits(req.body?.whatsapp);
+
+    if (!code || code.length > 24) {
+      res.status(400).json({ ok: false, error: 'Código do pedido inválido.' });
+      return;
+    }
+    if (!/^\d{4}$/.test(submittedPin)) {
+      res.status(400).json({ ok: false, error: 'Informe os 4 dígitos do PIN enviado pela loja.' });
+      return;
+    }
+    if (submittedWhatsapp.length < 10 || submittedWhatsapp.length > 13) {
+      res.status(400).json({
+        ok: false,
+        error: 'Informe um número de WhatsApp válido com DDD para receber avisos.',
+      });
+      return;
+    }
+
+    const row = db
+      .prepare('SELECT * FROM order_tracking WHERE lower(order_code) = lower(?)')
+      .get(code) as unknown as OrderTrackingRow | undefined;
+
+    if (!row) {
+      res.status(404).json({ ok: false, error: 'Pedido não encontrado.' });
+      return;
+    }
+
+    if (isPinExpired(row)) {
+      res.status(410).json({
+        ok: false,
+        expired: true,
+        error: 'Este PIN expirou porque o pedido já foi entregue.',
+      });
+      return;
+    }
+
+    if (row.failed_attempts >= MAX_PIN_ATTEMPTS) {
+      res.status(423).json({
+        ok: false,
+        locked: true,
+        remainingAttempts: 0,
+        error: 'PIN bloqueado após 5 tentativas incorretas. Fale com a loja para continuar.',
+      });
+      return;
+    }
+
+    if (!row.pin || !safeEqualStrings(submittedPin, row.pin)) {
+      const nextAttempts = row.failed_attempts + 1;
+      const now = new Date().toISOString();
+      db.prepare('UPDATE order_tracking SET failed_attempts = ?, updated_at = ? WHERE order_id = ?').run(
+        nextAttempts,
+        now,
+        row.order_id
+      );
+      const remaining = Math.max(0, MAX_PIN_ATTEMPTS - nextAttempts);
+      if (nextAttempts >= MAX_PIN_ATTEMPTS) {
+        res.status(423).json({
+          ok: false,
+          locked: true,
+          remainingAttempts: 0,
+          error: 'PIN bloqueado após 5 tentativas incorretas. Fale com a loja para obter ajuda.',
+        });
+        return;
+      }
+      res.status(401).json({
+        ok: false,
+        locked: false,
+        remainingAttempts: remaining,
+        error: `PIN incorreto. Você ainda tem ${remaining} ${remaining === 1 ? 'tentativa' : 'tentativas'}.`,
+      });
+      return;
+    }
+
+    // PIN validado: cria ou vincula o cliente à loja e atualiza cliente_id no pedido
+    const now = new Date().toISOString();
+    let existingClient = db
+      .prepare('SELECT * FROM store_clients WHERE store_id = ? AND whatsapp = ?')
+      .get(row.store_id, submittedWhatsapp) as unknown as StoreClientRow | undefined;
+
+    let createdClient = false;
+    let clienteId = existingClient?.id ?? '';
+
+    if (!existingClient) {
+      clienteId = `cli-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+      db.prepare(
+        `INSERT INTO store_clients (id, store_id, name, whatsapp, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      ).run(clienteId, row.store_id, row.client_name, submittedWhatsapp, now, now);
+      createdClient = true;
+    } else {
+      db.prepare('UPDATE store_clients SET updated_at = ? WHERE id = ?').run(now, existingClient.id);
+    }
+
+    db.prepare(
+      `UPDATE order_tracking
+       SET failed_attempts = 0, cliente_id = ?, client_phone = ?, updated_at = ?
+       WHERE order_id = ?`
+    ).run(clienteId, submittedWhatsapp, now, row.order_id);
+
+    res.json({
+      ok: true,
+      cliente_id: clienteId,
+      createdClient,
+      order: {
+        orderId: row.order_id,
+        orderCode: row.order_code,
+        storeId: row.store_id,
+        storeName: row.store_name,
+        storeWhatsapp: row.store_whatsapp,
+        clientName: row.client_name,
+        clientPhone: submittedWhatsapp,
+        cliente_id: clienteId,
+        serviceName: row.service_name,
+        deviceModel: row.device_model,
+        deliveryMode: row.delivery_mode === 'entrega' ? 'entrega' : 'retirada',
+        estimatedDeliveryLabel: row.estimated_delivery_label,
+        total: row.total,
+        status: row.status,
+        pin_expira_em: row.pin_expira_em,
+        statusHistory: parseHistoryJson(row.status_history_json),
+        updatedAt: now,
+      },
+    });
+  });
+
+  app.post('/api/order-tracking/:code/notify', (req: Request, res: Response) => {
+    const code = String(req.params.code || '').replace(/^#/, '').trim();
+    const stage = typeof req.body?.stage === 'string' ? req.body.stage.trim() : '';
+    if (!code || !VALID_TRACKING_STATUSES.has(stage)) {
+      res.status(400).json({ ok: false, error: 'Parâmetros inválidos para registro de envio.' });
+      return;
+    }
+    const existing = db
+      .prepare('SELECT store_id FROM order_tracking WHERE lower(order_code) = lower(?)')
+      .get(code) as { store_id?: string } | undefined;
+    if (!existing?.store_id) {
+      res.status(404).json({ ok: false, error: 'Pedido não encontrado.' });
+      return;
+    }
+    const actor = authorizeStoreMutation(req, res, existing.store_id);
+    if (!actor) return;
+    const now = new Date().toISOString();
+    db.prepare(
+      `UPDATE order_tracking
+       SET last_whatsapp_stage = ?, last_whatsapp_sent_at = ?, updated_at = ?
+       WHERE lower(order_code) = lower(?)`
+    ).run(stage, now, now, code);
+    res.json({ ok: true, sentAt: now });
   });
 
   // =====================================================================

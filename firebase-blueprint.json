@@ -619,6 +619,23 @@
           "type": "boolean",
           "description": "Whether the customer has submitted a review."
         },
+        "pin": {
+          "type": "string",
+          "pattern": "^[0-9]{4}$",
+          "description": "Unique 4-digit tracking PIN for customer order access."
+        },
+        "pin_expira_em": {
+          "type": ["string", "null"],
+          "maxLength": 64,
+          "description": "ISO timestamp when the tracking PIN expires (set upon order delivery)."
+        },
+        "cliente_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Linked store customer ID created or matched when validating the tracking PIN."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

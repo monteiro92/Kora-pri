@@ -9,20 +9,22 @@ import {
   Layers,
   LayoutGrid,
   List,
+  Lock,
   LogOut,
   PackageCheck,
   Plus,
   QrCode,
   Receipt,
+  Settings,
   Store as StoreIcon,
   Trash2,
   Upload,
   Wrench,
+  X,
 } from 'lucide-react';
 import { useKora } from '../../context/KoraContext';
 import { Order, OrderStatus, ServiceCategory, ServiceItem } from '../../types';
 import {
-  buildWhatsAppUrl,
   formatBRL,
   formatBRLCents,
   getOrderStatusStyle,
@@ -33,9 +35,30 @@ import {
   readImageAsLogoDataUrl,
 } from '../../utils/format';
 import { formatPhoneBR } from '../../utils/masks';
+import {
+  buildStorePromoWhatsAppMessage,
+  buildStorePublicUrl,
+  buildWhatsAppLinkWithOptionalPhone,
+  triggerExternalLink,
+} from '../../utils/whatsappTracking';
 import { EmptyState, MobileShell, StoreAvatar } from '../BrandUI';
 import { ReviewPlaqueGenerator } from './ReviewPlaqueGenerator';
 import { StoreLojaSection } from './StoreLojaSection';
+import { useZunetTheme } from '../../context/ThemeContext';
+import { ThemeSwitcher } from '../ThemeSwitcher';
+
+function WhatsAppIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.84 11.84 0 0 0 5.72 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.44-8.42ZM12.06 21.8h-.01a9.85 9.85 0 0 1-5.02-1.38l-.36-.21-3.76.99 1-3.66-.23-.37a9.82 9.82 0 0 1-1.51-5.27c0-5.44 4.43-9.88 9.89-9.88 2.64 0 5.12 1.03 6.98 2.9a9.82 9.82 0 0 1 2.9 6.98c0 5.45-4.43 9.9-9.88 9.9Zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.47 1.07 2.89 1.22 3.09.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z" />
+    </svg>
+  );
+}
 
 type StoreTab = 'resumo' | 'loja' | 'pedidos' | 'catalogo' | 'financeiro' | 'placa';
 type CatalogFilter = 'Todos' | ServiceCategory;
@@ -61,7 +84,9 @@ export function StoreAdminApp({
     logout,
     toggleStoreOpen,
     updateStoreLogo,
+    updateStoreProfile,
     advanceOrderStatus,
+    ensureOrderPin,
     sendOrderQuote,
     updateOrderInternalNotes,
     addService,
@@ -72,11 +97,29 @@ export function StoreAdminApp({
   } = useKora();
 
   const handleLogout = onLogout ?? logout;
+  const { theme } = useZunetTheme();
+  const isRedTheme = theme === 'vermelho';
+  const isDarkTheme = theme === 'escuro';
 
   const [tab, setTab] = useState<StoreTab>('resumo');
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'todos'>('recebido');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [catalogFilter, setCatalogFilter] = useState<CatalogFilter>('Todos');
+
+  // Prévia de envio no WhatsApp com PIN + aviso automático por etapa
+  const [whatsappPreview, setWhatsappPreview] = useState<{
+    orderId: string;
+    pin: string;
+    trackingUrl: string;
+    message: string;
+    whatsappUrl: string;
+  } | null>(null);
+  const [stageWhatsappAlert, setStageWhatsappAlert] = useState<{
+    orderId: string;
+    message: string;
+    whatsappUrl: string;
+    stageLabel: string;
+  } | null>(null);
 
   // Modais
   const [quoteOrder, setQuoteOrder] = useState<Order | null>(null);
@@ -94,11 +137,40 @@ export function StoreAdminApp({
   const [srvWarranty, setSrvWarranty] = useState('90');
 
   const [premiumModalOpen, setPremiumModalOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profName, setProfName] = useState('');
+  const [profWhatsapp, setProfWhatsapp] = useState('');
+  const [profAddress, setProfAddress] = useState('');
+  const [profNeighborhood, setProfNeighborhood] = useState('');
+  const [profCategory, setProfCategory] = useState('');
+  const [profFreeDelivery, setProfFreeDelivery] = useState(false);
   const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setFeedbackToast(msg);
     setTimeout(() => setFeedbackToast(null), 2600);
+  };
+
+  const handleAdvanceWithWhatsApp = (orderId: string, nextStatus: OrderStatus) => {
+    const res = advanceOrderStatus(orderId, nextStatus);
+    if (!res.ok) {
+      showToast(res.error || 'Não foi possível atualizar o pedido.');
+      return;
+    }
+    const stageLabel = ORDER_STATUS_LABEL[nextStatus];
+    if (res.whatsappUrl && res.whatsappMessage) {
+      setStageWhatsappAlert({
+        orderId,
+        message: res.whatsappMessage,
+        whatsappUrl: res.whatsappUrl,
+        stageLabel,
+      });
+      triggerExternalLink(res.whatsappUrl);
+    }
+    if (nextStatus === 'entregue' || nextStatus === 'cancelado') {
+      setWhatsappPreview(null);
+    }
+    showToast(`Status atualizado para "${stageLabel}" e aviso disparado no WhatsApp.`);
   };
 
   const handleStoreLogoUpload = async (
@@ -163,6 +235,65 @@ export function StoreAdminApp({
       </MobileShell>
     );
   }
+
+  // Bloqueio imediato quando a loja foi suspensa (pausada) ou recusada pelo MASTER
+  if (currentStore.status === 'pausada' || currentStore.status === 'recusada') {
+    const isRejected = currentStore.status === 'recusada';
+    return (
+      <MobileShell>
+        <div className="flex-1 flex flex-col items-center justify-center p-6 bg-[#FAFAFB]">
+          <div className="w-full max-w-[350px] bg-white border border-[#F5C2CB] rounded-[20px] p-6 text-center space-y-3.5 shadow-sm">
+            <div className="w-12 h-12 rounded-2xl bg-[#FDECEF] text-[#A8203A] mx-auto flex items-center justify-center">
+              <Lock size={24} />
+            </div>
+            <h1 className="text-[19px] font-extrabold text-[#16181D]">
+              {isRejected ? 'Cadastro de loja recusado' : 'Acesso da loja suspenso'}
+            </h1>
+            <p className="text-[13.5px] text-[#4B5563] leading-relaxed">
+              {isRejected
+                ? `O cadastro de "${currentStore.name}" foi recusado na moderação da ZUNET. Entre em contato com o suporte para revisar os dados.`
+                : `A loja "${currentStore.name}" foi suspensa temporariamente pelo Admin Mestre. Seus produtos ficam ocultos no marketplace e a operação do painel permanece bloqueada até a reativação.`}
+            </p>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full h-[46px] rounded-[12px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[14px] font-bold transition-colors"
+            >
+              Sair da conta
+            </button>
+          </div>
+        </div>
+      </MobileShell>
+    );
+  }
+
+  const openProfileModal = () => {
+    setProfName(currentStore.name);
+    setProfWhatsapp(currentStore.whatsapp);
+    setProfAddress(currentStore.address);
+    setProfNeighborhood(currentStore.neighborhood);
+    setProfCategory(currentStore.categoryLabel);
+    setProfFreeDelivery(currentStore.freeDelivery);
+    setProfileModalOpen(true);
+  };
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profName.trim()) {
+      showToast('Informe o nome da loja.');
+      return;
+    }
+    updateStoreProfile(currentStore.id, {
+      name: profName.trim(),
+      whatsapp: profWhatsapp.replace(/\D/g, '') || currentStore.whatsapp,
+      address: profAddress.trim() || currentStore.address,
+      neighborhood: profNeighborhood.trim() || currentStore.neighborhood,
+      categoryLabel: profCategory.trim() || currentStore.categoryLabel,
+      freeDelivery: profFreeDelivery,
+    });
+    setProfileModalOpen(false);
+    showToast('Perfil comercial da loja atualizado.');
+  };
 
   const activePlan = state.plans.find((p) => p.id === currentStore.plan);
   const recommendedPlan =
@@ -254,10 +385,31 @@ export function StoreAdminApp({
   if (selectedOrder) {
     const stepIndex = ORDER_STEPS.indexOf(selectedOrder.status);
     const nextAction = NEXT_ORDER_STATUS[selectedOrder.status];
-    const whatsappClientUrl = buildWhatsAppUrl(
-      selectedOrder.clientPhone,
-      `Olá ${selectedOrder.clientName}, aqui é da ${currentStore.name} sobre o pedido #${selectedOrder.code} (${selectedOrder.serviceName}).`
-    );
+    const activePreview =
+      whatsappPreview && whatsappPreview.orderId === selectedOrder.id
+        ? whatsappPreview
+        : null;
+    const activeStageAlert =
+      stageWhatsappAlert && stageWhatsappAlert.orderId === selectedOrder.id
+        ? stageWhatsappAlert
+        : null;
+    const isOrderTerminal =
+      selectedOrder.status === 'entregue' || selectedOrder.status === 'cancelado';
+
+    const handlePrepareOrderWhatsApp = () => {
+      const res = ensureOrderPin(selectedOrder.id);
+      if (!res.ok || !res.pin || !res.whatsappMessage || !res.whatsappUrl || !res.trackingUrl) {
+        showToast(res.error || 'Não foi possível gerar o PIN do pedido.');
+        return;
+      }
+      setWhatsappPreview({
+        orderId: selectedOrder.id,
+        pin: res.pin,
+        trackingUrl: res.trackingUrl,
+        message: res.whatsappMessage,
+        whatsappUrl: res.whatsappUrl,
+      });
+    };
 
     return (
       <MobileShell>
@@ -265,7 +417,10 @@ export function StoreAdminApp({
           <div className="bg-white px-4 zunet-header-safe-top pb-3.5 border-b border-[#ECEDF0] flex items-center gap-1 shrink-0">
             <button
               type="button"
-              onClick={() => setSelectedOrderId(null)}
+              onClick={() => {
+                setSelectedOrderId(null);
+                setWhatsappPreview(null);
+              }}
               aria-label="Voltar"
               className="w-[44px] h-[44px] -ml-2.5 flex items-center justify-center text-[#16181D]"
             >
@@ -330,31 +485,118 @@ export function StoreAdminApp({
               )}
             </div>
 
-            {/* Cliente + WhatsApp */}
-            <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-[15px] font-bold truncate">
-                  {selectedOrder.clientName}
+            {/* Cliente + Envio de acompanhamento no WhatsApp */}
+            <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[15px] font-bold truncate">
+                    {selectedOrder.clientName}
+                  </div>
+                  {selectedOrder.clientPhone && (
+                    <div className="text-[12.5px] font-medium text-[#374151] mt-0.5 tabular-nums">
+                      {formatPhoneBR(selectedOrder.clientPhone)}
+                    </div>
+                  )}
+                  <div className="text-[13px] text-[#5F6368] mt-0.5 truncate">
+                    {selectedOrder.deliveryMode === 'retirada'
+                      ? 'Retirada na loja'
+                      : selectedOrder.deliveryAddress ?? 'Entrega em Balsas'}
+                  </div>
                 </div>
-                {selectedOrder.clientPhone && (
-                  <div className="text-[12.5px] font-medium text-[#374151] mt-0.5 tabular-nums">
-                    {formatPhoneBR(selectedOrder.clientPhone)}
+                {selectedOrder.pin && (
+                  <div className="text-right shrink-0">
+                    <span className="inline-block text-[11px] font-bold uppercase tracking-[0.04em] text-[#5F6368]">
+                      PIN
+                    </span>
+                    <div className="text-[15px] font-extrabold text-[#16181D] tabular-nums">
+                      {selectedOrder.pin}
+                    </div>
                   </div>
                 )}
-                <div className="text-[13px] text-[#5F6368] mt-0.5 truncate">
-                  {selectedOrder.deliveryMode === 'retirada'
-                    ? 'Retirada na loja'
-                    : selectedOrder.deliveryAddress ?? 'Entrega em Balsas'}
-                </div>
               </div>
-              <a
-                href={whatsappClientUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="h-[44px] px-3.5 rounded-[12px] border border-[#BFE3CB] bg-[#EAF6EE] text-[#17692F] text-[13px] font-bold flex items-center justify-center shrink-0"
-              >
-                WhatsApp
-              </a>
+
+              {selectedOrder.cliente_id && (
+                <div className="text-[12px] font-semibold text-[#0B5A31] bg-[#DFF3E7] rounded-[10px] px-2.5 py-1.5">
+                  Cliente vinculado à loja via WhatsApp
+                </div>
+              )}
+
+              {!isOrderTerminal ? (
+                <button
+                  type="button"
+                  onClick={handlePrepareOrderWhatsApp}
+                  className="w-full h-[52px] rounded-[14px] bg-[#0E7A3E] hover:bg-[#0B6332] text-white text-[15px] font-bold flex items-center justify-center gap-2 transition-colors"
+                >
+                  <WhatsAppIcon className="w-5 h-5 shrink-0" />
+                  <span>Enviar no WhatsApp</span>
+                </button>
+              ) : (
+                <div className="text-[12.5px] font-semibold text-[#5F6368] bg-[#F3F4F6] rounded-[10px] px-3 py-2">
+                  PIN de acompanhamento expirado na finalização do pedido.
+                </div>
+              )}
+
+              {/* Prévia da mensagem em balão (#DFF3E7) antes de enviar */}
+              {activePreview && (
+                <div className="space-y-2.5 pt-1">
+                  <div className="flex items-center justify-between text-[12px] font-semibold text-[#374151]">
+                    <span>Prévia da mensagem</span>
+                    <span className="tabular-nums text-[#0B5A31]">
+                      PIN {activePreview.pin} · expira na entrega
+                    </span>
+                  </div>
+                  <div className="rounded-[16px] rounded-tl-[4px] bg-[#DFF3E7] px-3.5 py-3 text-[13.5px] text-[#0B5A31] leading-relaxed break-words">
+                    {activePreview.message}
+                  </div>
+                  <div className="flex gap-2">
+                    <a
+                      href={activePreview.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 h-[48px] rounded-[14px] bg-[#0E7A3E] hover:bg-[#0B6332] text-white text-[14px] font-bold flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                      <span>Abrir WhatsApp</span>
+                    </a>
+                    <a
+                      href={activePreview.trackingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-[48px] px-3.5 rounded-[14px] border border-[#D5D8DF] bg-white text-[#16181D] text-[13px] font-semibold flex items-center justify-center shrink-0"
+                    >
+                      Ver link
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {/* Aviso automático disparado ao mudar de etapa */}
+              {activeStageAlert && (
+                <div className="rounded-[14px] bg-[#DFF3E7] p-3 space-y-2 border border-[#BFE3CB]">
+                  <div className="flex items-center justify-between gap-2 text-[12px] font-bold text-[#0B5A31]">
+                    <span>Aviso automático · {activeStageAlert.stageLabel}</span>
+                    <button
+                      type="button"
+                      onClick={() => setStageWhatsappAlert(null)}
+                      className="text-[11px] font-semibold underline"
+                    >
+                      Fechar
+                    </button>
+                  </div>
+                  <p className="text-[12.5px] text-[#0B5A31] leading-relaxed break-words">
+                    {activeStageAlert.message}
+                  </p>
+                  <a
+                    href={activeStageAlert.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#0E7A3E] underline"
+                  >
+                    <WhatsAppIcon className="w-3.5 h-3.5" />
+                    <span>Abrir mensagem no WhatsApp</span>
+                  </a>
+                </div>
+              )}
             </div>
 
             {/* Resumo técnico */}
@@ -406,10 +648,7 @@ export function StoreAdminApp({
               <div className="absolute left-0 right-0 bottom-0 px-4 pt-3 pb-6 bg-white border-t border-[#ECEDF0] flex gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    advanceOrderStatus(selectedOrder.id, 'cancelado');
-                    showToast('Pedido cancelado e cliente notificado.');
-                  }}
+                  onClick={() => handleAdvanceWithWhatsApp(selectedOrder.id, 'cancelado')}
                   className="flex-1 h-[52px] rounded-[14px] border border-[#D5D8DF] bg-white text-[15px] font-semibold text-[#16181D]"
                 >
                   Cancelar
@@ -417,12 +656,7 @@ export function StoreAdminApp({
                 {nextAction && (
                   <button
                     type="button"
-                    onClick={() => {
-                      advanceOrderStatus(selectedOrder.id, nextAction.next);
-                      showToast(
-                        `Status atualizado para "${ORDER_STATUS_LABEL[nextAction.next]}" e cliente notificado.`
-                      );
-                    }}
+                    onClick={() => handleAdvanceWithWhatsApp(selectedOrder.id, nextAction.next)}
                     className="flex-[2] h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[16px] font-bold"
                   >
                     {nextAction.label}
@@ -452,8 +686,17 @@ export function StoreAdminApp({
     <MobileShell>
       {/* ===================== ABA RESUMO ===================== */}
       {tab === 'resumo' && (
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <div className="bg-white px-4 zunet-header-safe-top pb-3.5 border-b border-[#ECEDF0] shrink-0">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--z-canvas)]">
+          <div
+            data-theme-static="true"
+            className={`px-4 zunet-header-safe-top pb-3.5 border-b shrink-0 transition-colors duration-200 ${
+              isRedTheme
+                ? 'bg-[#B01E23] text-[#FFFFFF] border-[#FFFFFF]/15'
+                : isDarkTheme
+                ? 'bg-[#111115] text-[#F4F4F5] border-[#27272F]'
+                : 'bg-[#FFFFFF] text-[#09090B] border-[#E4E4E7]'
+            }`}
+          >
             <div className="flex items-center justify-between gap-2 min-h-[44px]">
               <div className="flex items-center gap-2.5 min-w-0">
                 <label
@@ -472,7 +715,15 @@ export function StoreAdminApp({
                   />
                 </label>
                 <div className="min-w-0">
-                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                  <div
+                    className={`text-[12px] font-semibold ${
+                      isRedTheme
+                        ? 'text-[#FFE4E6]/85'
+                        : isDarkTheme
+                        ? 'text-[#A1A1AA]'
+                        : 'text-[#5F6368]'
+                    }`}
+                  >
                     Painel da loja
                   </div>
                   <div className="text-[19px] font-extrabold tracking-[-0.5px] truncate">
@@ -504,23 +755,67 @@ export function StoreAdminApp({
                   />
                   {currentStore.status === 'em_analise'
                     ? 'Em análise'
-                    : currentStore.status === 'pausada'
-                    ? 'Pausada'
                     : currentStore.isOpen
                     ? 'Loja aberta'
                     : 'Loja fechada'}
                 </button>
                 <button
                   type="button"
+                  onClick={openProfileModal}
+                  aria-label="Configurações da loja"
+                  title="Configurações da loja"
+                  className={`h-[40px] w-[40px] rounded-[12px] border inline-flex items-center justify-center shrink-0 transition-colors ${
+                    isRedTheme
+                      ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/12 hover:bg-[#FFFFFF]/20 text-[#FFFFFF]'
+                      : isDarkTheme
+                      ? 'border-[#2E2E3A] bg-[#1A1A22] hover:bg-[#272731] text-[#F4F4F5]'
+                      : 'border-[#E3E4E8] bg-white hover:bg-[#F3F4F6] text-[#16181D]'
+                  }`}
+                >
+                  <Settings size={16} strokeWidth={2.1} />
+                </button>
+                <button
+                  type="button"
                   onClick={handleLogout}
                   aria-label="Sair da conta da loja"
                   title="Sair"
-                  className="h-[40px] px-2.5 rounded-[12px] border border-[#E3E4E8] bg-white hover:bg-[#FDECEF] hover:border-[#F5C2CB] text-[#16181D] hover:text-[#A8203A] text-[12.5px] font-bold inline-flex items-center gap-1 shrink-0 transition-colors"
+                  className={`h-[40px] px-2.5 rounded-[12px] border text-[12.5px] font-bold inline-flex items-center gap-1 shrink-0 transition-colors ${
+                    isRedTheme
+                      ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/12 hover:bg-[#FFFFFF]/20 text-[#FFFFFF]'
+                      : isDarkTheme
+                      ? 'border-[#2E2E3A] bg-[#1A1A22] hover:bg-[#2B1318] text-[#F4F4F5] hover:text-[#FCA5A5]'
+                      : 'border-[#E3E4E8] bg-white hover:bg-[#FDECEF] hover:border-[#F5C2CB] text-[#16181D] hover:text-[#A8203A]'
+                  }`}
                 >
                   <LogOut size={15} strokeWidth={2.1} className="shrink-0" />
                   <span>Sair</span>
                 </button>
               </div>
+            </div>
+
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <span
+                className={`text-[11.5px] font-bold uppercase tracking-[0.05em] ${
+                  isRedTheme
+                    ? 'text-[#FFE4E6]/85'
+                    : isDarkTheme
+                    ? 'text-[#A1A1AA]'
+                    : 'text-[#5F6368]'
+                }`}
+              >
+                Tema
+              </span>
+              <ThemeSwitcher
+                variant="compact"
+                surfaceTone={isRedTheme ? 'red' : isDarkTheme ? 'dark' : 'light'}
+                onThemeChange={(next) =>
+                  showToast(
+                    `Tema alterado para ${
+                      next === 'vermelho' ? 'Vermelho' : next === 'escuro' ? 'Escuro' : 'Claro'
+                    }.`
+                  )
+                }
+              />
             </div>
           </div>
 
@@ -530,13 +825,6 @@ export function StoreAdminApp({
                 <strong className="block text-[14px]">Cadastro em análise</strong>
                 Sua loja já pode montar o catálogo, mas só aparece no app do cliente
                 depois de aprovada pelo admin mestre.
-              </div>
-            )}
-
-            {currentStore.status === 'pausada' && (
-              <div className="mb-3 rounded-[14px] bg-[#FDECEF] border border-[#F5C2CB] p-3.5 text-[13px] text-[#A8203A]">
-                <strong className="block text-[14px]">Loja pausada</strong>
-                Sua loja está oculta no app do cliente no momento.
               </div>
             )}
 
@@ -613,6 +901,23 @@ export function StoreAdminApp({
                 <EmptyState
                   title="Nenhum pedido nesta etapa"
                   description="Novos pedidos dos clientes de Balsas aparecerão aqui."
+                  action={
+                    <a
+                      href={buildWhatsAppLinkWithOptionalPhone(
+                        undefined,
+                        buildStorePromoWhatsAppMessage({
+                          storeName: currentStore.name,
+                          storeUrl: buildStorePublicUrl(currentStore.id),
+                        })
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full h-[46px] px-4 rounded-[14px] border border-[#D5D8DF] bg-white hover:bg-[#F6F6F6] text-[#16181D] text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <WhatsAppIcon className="w-4 h-4 text-[#0E7A3E] shrink-0" />
+                      <span>Divulgar minha loja no WhatsApp</span>
+                    </a>
+                  }
                 />
               ) : (
                 filteredOrders.map((ord) => {
@@ -647,12 +952,7 @@ export function StoreAdminApp({
                         <div className="flex gap-2 mt-2.5">
                           <button
                             type="button"
-                            onClick={() => {
-                              advanceOrderStatus(ord.id, 'diagnostico');
-                              showToast(
-                                `Pedido #${ord.code} aceito e cliente notificado.`
-                              );
-                            }}
+                            onClick={() => handleAdvanceWithWhatsApp(ord.id, 'diagnostico')}
                             className="flex-1 h-[44px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
                           >
                             Aceitar
@@ -1106,8 +1406,15 @@ export function StoreAdminApp({
 
       {/* ===================== MENU INFERIOR LOJISTA ===================== */}
       <nav
+        data-theme-static="true"
         aria-label="Navegação do painel da loja"
-        className="shrink-0 w-full h-[76px] pb-[env(safe-area-inset-bottom)] bg-white border-t border-[#ECEDF0] flex px-1 pt-1.5 z-30 shadow-[0_-2px_10px_rgba(22,24,29,0.04)]"
+        className={`shrink-0 w-full h-[76px] pb-[env(safe-area-inset-bottom)] border-t flex px-1 pt-1.5 z-30 transition-colors duration-200 ${
+          isDarkTheme
+            ? 'bg-[#111115] border-[#27272F]'
+            : isRedTheme
+            ? 'bg-[#FFF3F4] border-[#EBC3C9]'
+            : 'bg-[#FFFFFF] border-[#ECEDF0] shadow-[0_-2px_10px_rgba(22,24,29,0.04)]'
+        }`}
       >
         {(
           [
@@ -1127,7 +1434,13 @@ export function StoreAdminApp({
               onClick={() => setTab(item.id)}
               className={`flex-1 min-w-0 h-[54px] flex flex-col items-center justify-center gap-1 text-[10.5px] whitespace-nowrap ${
                 active
-                  ? 'font-bold text-[var(--brand)]'
+                  ? isDarkTheme
+                    ? 'font-bold text-[#F87171]'
+                    : 'font-bold text-[#B01E23]'
+                  : isDarkTheme
+                  ? 'font-semibold text-[#A1A1AA]'
+                  : isRedTheme
+                  ? 'font-semibold text-[#6E323A]'
                   : 'font-semibold text-[#5F6368]'
               }`}
             >
@@ -1364,6 +1677,116 @@ export function StoreAdminApp({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ===================== MODAL PERFIL / CONFIGURAÇÕES DA LOJA ===================== */}
+      {profileModalOpen && (
+        <div className="absolute inset-0 bg-black/45 z-40 flex items-end">
+          <form
+            onSubmit={handleSaveProfile}
+            className="w-full bg-white rounded-t-[20px] p-4 pb-6 space-y-3 max-h-[88%] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between">
+              <div className="text-[17px] font-extrabold text-[#16181D]">
+                Perfil comercial e configurações
+              </div>
+              <button
+                type="button"
+                aria-label="Fechar"
+                onClick={() => setProfileModalOpen(false)}
+                className="w-[36px] h-[36px] rounded-full hover:bg-[#F3F4F6] flex items-center justify-center"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <label className="block">
+              <span className="text-[12px] font-bold text-[#5F6368]">Nome da loja</span>
+              <input
+                type="text"
+                required
+                value={profName}
+                onChange={(e) => setProfName(e.target.value)}
+                className="w-full h-[44px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-[12px] font-bold text-[#5F6368]">WhatsApp de atendimento</span>
+              <input
+                type="text"
+                value={profWhatsapp}
+                onChange={(e) => setProfWhatsapp(e.target.value)}
+                className="w-full h-[44px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-[12px] font-bold text-[#5F6368]">Endereço</span>
+              <input
+                type="text"
+                value={profAddress}
+                onChange={(e) => setProfAddress(e.target.value)}
+                className="w-full h-[44px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
+              />
+            </label>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="block">
+                <span className="text-[12px] font-bold text-[#5F6368]">Bairro</span>
+                <input
+                  type="text"
+                  value={profNeighborhood}
+                  onChange={(e) => setProfNeighborhood(e.target.value)}
+                  className="w-full h-[44px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
+                />
+              </label>
+              <label className="block">
+                <span className="text-[12px] font-bold text-[#5F6368]">Especialidade</span>
+                <input
+                  type="text"
+                  value={profCategory}
+                  onChange={(e) => setProfCategory(e.target.value)}
+                  className="w-full h-[44px] mt-1 px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
+                />
+              </label>
+            </div>
+
+            <label className="flex items-center gap-2.5 text-[13.5px] font-semibold text-[#16181D] pt-1">
+              <input
+                type="checkbox"
+                checked={profFreeDelivery}
+                onChange={(e) => setProfFreeDelivery(e.target.checked)}
+              />
+              <span>Oferecer entrega grátis na cidade</span>
+            </label>
+
+            <div className="pt-1">
+              <ThemeSwitcher
+                variant="cards"
+                compactCards
+                title="Tema global do aplicativo"
+                className="px-0 py-2 border-b-0"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(false)}
+                className="flex-1 h-[46px] rounded-[12px] border border-[#D5D8DF] text-[14px] font-semibold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="flex-[1.5] h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+              >
+                Salvar perfil
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

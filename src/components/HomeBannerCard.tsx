@@ -70,6 +70,7 @@ export function HomeBannerCard({
 
   const content = (
     <div
+      data-theme-static="true"
       className={`relative overflow-hidden w-full min-h-[144px] px-4 py-4 text-left text-[#FFFFFF] flex items-center justify-between gap-3 ${
         hasImage ? 'bg-[#111827]' : `bg-gradient-to-br ${theme.gradient}`
       }`}

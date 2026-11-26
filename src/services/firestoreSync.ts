@@ -389,7 +389,7 @@ export async function saveOrderToFirestore(
   const path = `orders/${orderId}`;
 
   try {
-    await setDoc(doc(db, 'orders', orderId), {
+    const payload: Record<string, unknown> = {
       id: orderId,
       code: clampString(order.code, 24, '#0001'),
       clientId,
@@ -410,7 +410,17 @@ export async function saveOrderToFirestore(
       reviewed: false,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (order.pin && /^\d{4}$/.test(order.pin)) {
+      payload.pin = order.pin;
+    }
+    if (order.pin_expira_em !== undefined) {
+      payload.pin_expira_em = order.pin_expira_em ? clampString(order.pin_expira_em, 64, '') : null;
+    }
+    if (order.cliente_id) {
+      payload.cliente_id = sanitizeId(order.cliente_id, 128, 'cli');
+    }
+    await setDoc(doc(db, 'orders', orderId), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -419,16 +429,46 @@ export async function saveOrderToFirestore(
 export async function updateOrderStatusInFirestore(
   orderIdRaw: string,
   status: OrderStatus,
-  internalNotes: string
+  internalNotes: string,
+  pinExpiraEm?: string | null
 ): Promise<void> {
   const orderId = sanitizeId(orderIdRaw, 128, 'ord');
   const path = `orders/${orderId}`;
   try {
-    await updateDoc(doc(db, 'orders', orderId), {
+    const patch: Record<string, unknown> = {
       status,
       internalNotes: clampString(internalNotes, 500, ''),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (pinExpiraEm !== undefined) {
+      patch.pin_expira_em = pinExpiraEm ? clampString(pinExpiraEm, 64, '') : null;
+    }
+    await updateDoc(doc(db, 'orders', orderId), patch);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function updateOrderTrackingInFirestore(
+  orderIdRaw: string,
+  fields: { pin?: string; pin_expira_em?: string | null; cliente_id?: string }
+): Promise<void> {
+  const orderId = sanitizeId(orderIdRaw, 128, 'ord');
+  const path = `orders/${orderId}`;
+  try {
+    const patch: Record<string, unknown> = {
+      updatedAt: serverTimestamp(),
+    };
+    if (fields.pin && /^\d{4}$/.test(fields.pin)) {
+      patch.pin = fields.pin;
+    }
+    if (fields.pin_expira_em !== undefined) {
+      patch.pin_expira_em = fields.pin_expira_em ? clampString(fields.pin_expira_em, 64, '') : null;
+    }
+    if (fields.cliente_id) {
+      patch.cliente_id = sanitizeId(fields.cliente_id, 128, 'cli');
+    }
+    await updateDoc(doc(db, 'orders', orderId), patch);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }

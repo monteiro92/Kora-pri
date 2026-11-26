@@ -205,7 +205,8 @@ service cloud.firestore {
           'id', 'code', 'clientId', 'clientName', 'storeId', 'storeOwnerId',
           'storeName', 'serviceId', 'serviceName', 'deviceModel', 'deliveryMode',
           'paymentMethod', 'status', 'total', 'estimatedTime', 'warrantyDays',
-          'internalNotes', 'reviewed', 'createdAt', 'updatedAt'
+          'internalNotes', 'reviewed', 'pin', 'pin_expira_em', 'cliente_id',
+          'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         data.id == orderId &&
@@ -226,6 +227,9 @@ service cloud.firestore {
         data.warrantyDays is number && data.warrantyDays >= 0 && data.warrantyDays <= 3650 &&
         data.internalNotes is string && data.internalNotes.size() <= 500 &&
         data.reviewed is bool &&
+        (!('pin' in data) || (data.pin is string && data.pin.matches('^[0-9]{4}$'))) &&
+        (!('pin_expira_em' in data) || data.pin_expira_em == null || (data.pin_expira_em is string && data.pin_expira_em.size() <= 64)) &&
+        (!('cliente_id' in data) || isValidId(data.cliente_id)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -628,13 +632,15 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         (
           isAdmin() ||
-          // Action 1: Store Owner progresses active (non-terminal) order step-by-step or updates notes
+          // Action 1: Store Owner progresses active (non-terminal) order step-by-step, updates notes, or manages tracking PIN/client link
           (
             existing().storeOwnerId == request.auth.uid &&
             existing().status != 'entregue' &&
             existing().status != 'cancelado' &&
             isValidOrderStatusTransition(existing().status, incoming().status) &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'internalNotes', 'updatedAt'])
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'internalNotes', 'pin', 'pin_expira_em', 'cliente_id', 'updatedAt'
+            ])
           ) ||
           // Action 2: Client cancels order only while still in initial 'recebido' state
           (
