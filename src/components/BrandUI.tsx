@@ -37,17 +37,17 @@ export function ZunetLogo({
       {dark ? (
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          viewBox="40 250 1330 950"
-          className={`${iconHeightClass} w-auto shrink-0`}
+          viewBox="40 240 1330 960"
+          className={`${iconHeightClass} w-auto shrink-0 block`}
           role="img"
           aria-label="ZUNET"
         >
-          <g fill={markFill}>
+          <g fill="#FFFFFF" fillOpacity="1" strokeOpacity="1">
             <path d="M430,730 L480,662 Q520,615 593,606 L1205,606 Q1250,610 1255,655 Q1255,690 1215,725 L768,1020 L1221,1022 Q1190,1070 1150,1110 Q1080,1170 990,1176 L313,1175 L838,730 Z" />
             <path
               d="M575,550 C575,380 660,297 792,297 C925,297 1005,380 1005,550"
               fill="none"
-              stroke={markFill}
+              stroke="#FFFFFF"
               strokeWidth="64"
               strokeLinecap="round"
             />

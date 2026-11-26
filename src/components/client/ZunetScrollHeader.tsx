@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bell,
   ChevronDown,
@@ -43,10 +43,70 @@ export function ZunetScrollHeader({
   scrollContainerRef,
 }: ZunetScrollHeaderProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const [transitioning, setTransitioning] = useState(false);
   const collapsedRef = useRef(false);
   const lastScrollYRef = useRef(0);
-  const ignoreUntilRef = useRef(0);
+  const blockCollapseUntilRef = useRef(0);
   const rafIdRef = useRef<number | null>(null);
+  const settleTimerRef = useRef<number | null>(null);
+  const innerRef = useRef<HTMLDivElement | null>(null);
+
+  const settleFinalState = useCallback((isCollapsed: boolean) => {
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
+    setTransitioning(false);
+    const node = innerRef.current;
+    if (!node) return;
+    if (isCollapsed) {
+      node.style.opacity = '0';
+      node.style.visibility = 'hidden';
+      node.style.overflow = 'hidden';
+    } else {
+      node.style.opacity = '1';
+      node.style.transform = 'none';
+      node.style.visibility = 'visible';
+      node.style.overflow = 'visible';
+    }
+  }, []);
+
+  const applyCollapsedState = useCallback(
+    (nextCollapsed: boolean) => {
+      if (collapsedRef.current === nextCollapsed) return;
+      collapsedRef.current = nextCollapsed;
+
+      const node = innerRef.current;
+      if (node) {
+        // Limpa estilos forçados antes da transição para o CSS conduzir o estado binário
+        node.style.opacity = '';
+        node.style.transform = '';
+        node.style.visibility = nextCollapsed ? '' : 'visible';
+        node.style.overflow = '';
+      }
+
+      const prefersReducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+
+      setCollapsed(nextCollapsed);
+
+      if (prefersReducedMotion) {
+        settleFinalState(nextCollapsed);
+        return;
+      }
+
+      setTransitioning(true);
+      if (settleTimerRef.current !== null) {
+        window.clearTimeout(settleTimerRef.current);
+      }
+      // Garantia caso o browser não dispare transitionend
+      settleTimerRef.current = window.setTimeout(() => {
+        settleFinalState(collapsedRef.current);
+      }, 260);
+    },
+    [settleFinalState]
+  );
 
   useEffect(() => {
     const scrollTarget: HTMLElement | Window = scrollContainerRef?.current ?? window;
@@ -75,29 +135,24 @@ export function ZunetScrollHeader({
       const delta = y - prevY;
       lastScrollYRef.current = y;
 
-      // Estado binário: reabre imediatamente no topo (scrollY <= 8px)
-      if (y <= 8) {
+      // Reabre de imediato no topo ou ao rolar para cima, sem aguardar o fim do momentum do iOS
+      if (y <= 8 || delta < -6) {
         if (collapsedRef.current) {
-          collapsedRef.current = false;
-          ignoreUntilRef.current = performance.now() + 250;
-          setCollapsed(false);
+          blockCollapseUntilRef.current = performance.now() + 250;
+          applyCollapsedState(false);
         }
         return;
       }
 
-      // Aguarda a conclusão da transição de 220ms para evitar oscilações
-      if (performance.now() < ignoreUntilRef.current) {
-        return;
-      }
-
-      if (!collapsedRef.current && delta > 0 && y > 36 && maxScroll > 96) {
-        collapsedRef.current = true;
-        ignoreUntilRef.current = performance.now() + 250;
-        setCollapsed(true);
-      } else if (collapsedRef.current && delta < -6) {
-        collapsedRef.current = false;
-        ignoreUntilRef.current = performance.now() + 250;
-        setCollapsed(false);
+      // Recolhe apenas ao descer além de 36px e fora da janela de estabilização após reabrir
+      if (
+        !collapsedRef.current &&
+        delta > 0 &&
+        y > 36 &&
+        maxScroll > 96 &&
+        performance.now() >= blockCollapseUntilRef.current
+      ) {
+        applyCollapsedState(true);
       }
     };
 
@@ -113,8 +168,21 @@ export function ZunetScrollHeader({
         window.cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
       }
+      if (settleTimerRef.current !== null) {
+        window.clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = null;
+      }
     };
-  }, [scrollContainerRef]);
+  }, [scrollContainerRef, applyCollapsedState]);
+
+  const handleTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
+    if (
+      e.propertyName === 'grid-template-rows' ||
+      e.propertyName === 'opacity'
+    ) {
+      settleFinalState(collapsedRef.current);
+    }
+  };
 
   return (
     <>
@@ -126,12 +194,17 @@ export function ZunetScrollHeader({
 
       <header
         data-collapsed={collapsed ? 'true' : 'false'}
-        className="shrink-0 sticky top-0 z-30 bg-[#B91C1C] text-white"
+        data-transitioning={transitioning ? 'true' : 'false'}
+        className="shrink-0 sticky top-0 z-30 bg-[#B91C1C] text-[#FFFFFF]"
       >
         <div className="bg-[#B91C1C] pt-[max(16px,env(safe-area-inset-top))] px-4">
-          {/* (a) Linha superior binária: grid 1fr (aberto, overflow:visible) -> 0fr (recolhido, overflow:hidden) */}
-          <div className="zunet-header-collapse">
+          {/* (a) Linha superior binária: grid 1fr (aberto, 100% nítido) -> 0fr (recolhido) */}
+          <div
+            className="zunet-header-collapse"
+            onTransitionEnd={handleTransitionEnd}
+          >
             <div
+              ref={innerRef}
               aria-hidden={collapsed}
               inert={collapsed}
               className="zunet-header-collapse-inner"
@@ -141,16 +214,15 @@ export function ZunetScrollHeader({
                   type="button"
                   onClick={onOpenMenu}
                   aria-label="Abrir menu"
-                  className="w-[44px] h-[44px] m-1 -ml-1 rounded-full hover:bg-[#A61919] active:bg-[#991B1B] transition-colors flex items-center justify-center text-white shrink-0"
+                  className="w-[44px] h-[44px] m-1 -ml-1 rounded-full hover:bg-[#A61919] active:bg-[#991B1B] transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
                 >
-                  <Menu className="w-6 h-6 text-white" strokeWidth={2.1} />
+                  <Menu className="w-6 h-6" color="#FFFFFF" strokeWidth={2.1} />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => {
-                    collapsedRef.current = false;
-                    setCollapsed(false);
+                    applyCollapsedState(false);
                     onLogoClick?.();
                   }}
                   aria-label="Início ZUNET"
@@ -164,11 +236,11 @@ export function ZunetScrollHeader({
                     type="button"
                     onClick={onOpenNotifications}
                     aria-label="Notificações"
-                    className="relative w-[44px] h-[44px] m-1 rounded-full hover:bg-[#A61919] active:bg-[#991B1B] transition-colors flex items-center justify-center text-white shrink-0"
+                    className="relative w-[44px] h-[44px] m-1 rounded-full hover:bg-[#A61919] active:bg-[#991B1B] transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
                   >
-                    <Bell className="w-[22px] h-[22px] text-white" strokeWidth={1.9} />
+                    <Bell className="w-[22px] h-[22px]" color="#FFFFFF" strokeWidth={1.9} />
                     {unreadNotificationsCount > 0 ? (
-                      <span className="absolute top-[2px] right-[2px] min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] text-white text-[10px] font-extrabold tabular-nums flex items-center justify-center ring-[1.5px] ring-[#B91C1C]">
+                      <span className="absolute top-[2px] right-[2px] min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] text-[#FFFFFF] text-[10px] font-extrabold tabular-nums flex items-center justify-center ring-[1.5px] ring-[#B91C1C]">
                         {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                       </span>
                     ) : (
@@ -183,10 +255,10 @@ export function ZunetScrollHeader({
                     type="button"
                     onClick={onOpenBag}
                     aria-label={`Sacola (${bagCount})`}
-                    className="relative w-[44px] h-[44px] m-1 rounded-full hover:bg-[#A61919] active:bg-[#991B1B] transition-colors flex items-center justify-center text-white shrink-0"
+                    className="relative w-[44px] h-[44px] m-1 rounded-full hover:bg-[#A61919] active:bg-[#991B1B] transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
                   >
-                    <ShoppingBag className="w-[22px] h-[22px] text-white" strokeWidth={1.9} />
-                    <span className="absolute top-[2px] right-[2px] min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[#B91C1C] text-[10.5px] font-extrabold tabular-nums flex items-center justify-center shadow-sm">
+                    <ShoppingBag className="w-[22px] h-[22px]" color="#FFFFFF" strokeWidth={1.9} />
+                    <span className="absolute top-[2px] right-[2px] min-w-[18px] h-[18px] px-1 rounded-full bg-[#FFFFFF] text-[#B91C1C] text-[10.5px] font-extrabold tabular-nums flex items-center justify-center">
                       {bagCount > 99 ? '99+' : bagCount}
                     </span>
                   </button>
@@ -197,7 +269,7 @@ export function ZunetScrollHeader({
 
           {/* (b) Barra de pesquisa sempre visível (sobe sem salto de layout) */}
           <div className="pt-1.5 pb-3">
-            <div className="bg-white rounded-full h-[44px] pl-3.5 pr-1.5 flex items-center gap-2 shadow-sm focus-within:ring-2 focus-within:ring-white transition-shadow">
+            <div className="bg-[#FFFFFF] rounded-full h-[44px] pl-3.5 pr-1.5 flex items-center gap-2 focus-within:ring-2 focus-within:ring-[#FFFFFF] transition-shadow">
               <Search className="w-4 h-4 text-gray-400 shrink-0" strokeWidth={2.1} />
               <input
                 type="text"
