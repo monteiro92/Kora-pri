@@ -75,28 +75,28 @@ export function ZunetScrollHeader({
       const delta = y - prevY;
       lastScrollYRef.current = y;
 
-      // Sempre reabre no topo (scrollY <= 8px)
+      // Estado binário: reabre imediatamente no topo (scrollY <= 8px)
       if (y <= 8) {
         if (collapsedRef.current) {
           collapsedRef.current = false;
-          ignoreUntilRef.current = performance.now() + 240;
+          ignoreUntilRef.current = performance.now() + 250;
           setCollapsed(false);
         }
         return;
       }
 
-      // Evita tremor causado pelo redimensionamento do contentor durante a transição de 220ms
+      // Aguarda a conclusão da transição de 220ms para evitar oscilações
       if (performance.now() < ignoreUntilRef.current) {
         return;
       }
 
       if (!collapsedRef.current && delta > 0 && y > 36 && maxScroll > 96) {
         collapsedRef.current = true;
-        ignoreUntilRef.current = performance.now() + 240;
+        ignoreUntilRef.current = performance.now() + 250;
         setCollapsed(true);
       } else if (collapsedRef.current && delta < -6) {
         collapsedRef.current = false;
-        ignoreUntilRef.current = performance.now() + 240;
+        ignoreUntilRef.current = performance.now() + 250;
         setCollapsed(false);
       }
     };
@@ -129,71 +129,75 @@ export function ZunetScrollHeader({
         className="shrink-0 sticky top-0 z-30 bg-[#B91C1C] text-white"
       >
         <div className="bg-[#B91C1C] pt-[max(16px,env(safe-area-inset-top))] px-4">
-          {/* (a) Linha superior (Menu, Logo, Notificações, Sacola) — recolhe 56px -> 0 */}
-          <div
-            aria-hidden={collapsed}
-            inert={collapsed}
-            className="zunet-header-top-row relative flex items-center justify-between"
-          >
-            <button
-              type="button"
-              onClick={onOpenMenu}
-              aria-label="Abrir menu"
-              className="w-[44px] h-[44px] -ml-1.5 rounded-full hover:bg-white/10 active:bg-white/20 transition-colors flex items-center justify-center text-white shrink-0"
+          {/* (a) Linha superior binária: grid 1fr (aberto, overflow:visible) -> 0fr (recolhido, overflow:hidden) */}
+          <div className="zunet-header-collapse">
+            <div
+              aria-hidden={collapsed}
+              inert={collapsed}
+              className="zunet-header-collapse-inner"
             >
-              <Menu className="w-6 h-6 text-white" strokeWidth={2.1} />
-            </button>
+              <div className="relative min-h-[64px] py-2 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={onOpenMenu}
+                  aria-label="Abrir menu"
+                  className="w-[44px] h-[44px] m-1 -ml-1 rounded-full hover:bg-[#A61919] active:bg-[#991B1B] transition-colors flex items-center justify-center text-white shrink-0"
+                >
+                  <Menu className="w-6 h-6 text-white" strokeWidth={2.1} />
+                </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                collapsedRef.current = false;
-                setCollapsed(false);
-                onLogoClick?.();
-              }}
-              aria-label="Início ZUNET"
-              className="absolute left-1/2 -translate-x-1/2 h-[48px] flex items-center justify-center shrink-0 select-none"
-            >
-              <ZunetLogo size="xl" dark showWordmark={false} />
-            </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    collapsedRef.current = false;
+                    setCollapsed(false);
+                    onLogoClick?.();
+                  }}
+                  aria-label="Início ZUNET"
+                  className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center shrink-0 select-none py-0.5"
+                >
+                  <ZunetLogo size="xl" dark showWordmark={false} />
+                </button>
 
-            <div className="flex items-center gap-1 -mr-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={onOpenNotifications}
-                aria-label="Notificações"
-                className="relative w-[44px] h-[44px] rounded-full hover:bg-white/10 active:bg-white/20 transition-colors flex items-center justify-center text-white shrink-0"
-              >
-                <Bell className="w-[23px] h-[23px] text-white" strokeWidth={1.9} />
-                {unreadNotificationsCount > 0 ? (
-                  <span className="absolute top-1.5 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] text-white text-[10.5px] font-extrabold tabular-nums flex items-center justify-center ring-[1.5px] ring-[#B91C1C]">
-                    {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
-                  </span>
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-[#EF4444] ring-2 ring-[#B91C1C]"
-                  />
-                )}
-              </button>
+                <div className="flex items-center -mr-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={onOpenNotifications}
+                    aria-label="Notificações"
+                    className="relative w-[44px] h-[44px] m-1 rounded-full hover:bg-[#A61919] active:bg-[#991B1B] transition-colors flex items-center justify-center text-white shrink-0"
+                  >
+                    <Bell className="w-[22px] h-[22px] text-white" strokeWidth={1.9} />
+                    {unreadNotificationsCount > 0 ? (
+                      <span className="absolute top-[2px] right-[2px] min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] text-white text-[10px] font-extrabold tabular-nums flex items-center justify-center ring-[1.5px] ring-[#B91C1C]">
+                        {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                      </span>
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-[6px] right-[6px] w-2.5 h-2.5 rounded-full bg-[#EF4444] ring-2 ring-[#B91C1C]"
+                      />
+                    )}
+                  </button>
 
-              <button
-                type="button"
-                onClick={onOpenBag}
-                aria-label={`Sacola (${bagCount})`}
-                className="relative w-[44px] h-[44px] rounded-full hover:bg-white/10 active:bg-white/20 transition-colors flex items-center justify-center text-white shrink-0"
-              >
-                <ShoppingBag className="w-[23px] h-[23px] text-white" strokeWidth={1.9} />
-                <span className="absolute top-1.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[#B91C1C] text-[11px] font-extrabold tabular-nums flex items-center justify-center shadow">
-                  {bagCount > 99 ? '99+' : bagCount}
-                </span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={onOpenBag}
+                    aria-label={`Sacola (${bagCount})`}
+                    className="relative w-[44px] h-[44px] m-1 rounded-full hover:bg-[#A61919] active:bg-[#991B1B] transition-colors flex items-center justify-center text-white shrink-0"
+                  >
+                    <ShoppingBag className="w-[22px] h-[22px] text-white" strokeWidth={1.9} />
+                    <span className="absolute top-[2px] right-[2px] min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[#B91C1C] text-[10.5px] font-extrabold tabular-nums flex items-center justify-center shadow-sm">
+                      {bagCount > 99 ? '99+' : bagCount}
+                    </span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
           {/* (b) Barra de pesquisa sempre visível (sobe sem salto de layout) */}
-          <div className="pt-2 pb-3">
-            <div className="bg-white rounded-full h-[44px] pl-3.5 pr-1.5 flex items-center gap-2 shadow-sm focus-within:ring-2 focus-within:ring-white/60 transition-shadow">
+          <div className="pt-1.5 pb-3">
+            <div className="bg-white rounded-full h-[44px] pl-3.5 pr-1.5 flex items-center gap-2 shadow-sm focus-within:ring-2 focus-within:ring-white transition-shadow">
               <Search className="w-4 h-4 text-gray-400 shrink-0" strokeWidth={2.1} />
               <input
                 type="text"
@@ -226,7 +230,7 @@ export function ZunetScrollHeader({
         </div>
 
         {/* (c) Faixa de localização sempre visível (cidade + loop de frases) */}
-        <div className="bg-[#FDF2F2] px-4 py-2 flex items-center justify-between gap-2 border-b border-red-100/70">
+        <div className="bg-[#FDF2F2] px-4 py-2 flex items-center justify-between gap-2 border-b border-[#F5D0D0]">
           <button
             type="button"
             onClick={onOpenCityPicker}
