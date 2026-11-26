@@ -262,7 +262,7 @@ export function StoreAdminApp({
     return (
       <MobileShell>
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FAFAFB] relative">
-          <div className="bg-white px-4 pt-5 pb-3.5 border-b border-[#ECEDF0] flex items-center gap-1 shrink-0">
+          <div className="bg-white px-4 zunet-header-safe-top pb-3.5 border-b border-[#ECEDF0] flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => setSelectedOrderId(null)}
@@ -453,7 +453,7 @@ export function StoreAdminApp({
       {/* ===================== ABA RESUMO ===================== */}
       {tab === 'resumo' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <div className="bg-white px-4 pt-5 pb-3.5 border-b border-[#ECEDF0] shrink-0">
+          <div className="bg-white px-4 zunet-header-safe-top pb-3.5 border-b border-[#ECEDF0] shrink-0">
             <div className="flex items-center justify-between gap-2 min-h-[44px]">
               <div className="flex items-center gap-2.5 min-w-0">
                 <label
@@ -702,7 +702,7 @@ export function StoreAdminApp({
       {/* ===================== ABA PEDIDOS ===================== */}
       {tab === 'pedidos' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <div className="bg-white px-4 pt-5 pb-3.5 border-b border-[#ECEDF0] shrink-0">
+          <div className="bg-white px-4 zunet-header-safe-top pb-3.5 border-b border-[#ECEDF0] shrink-0">
             <div className="text-[12px] text-[#5F6368] font-semibold">
               {currentStore.name}
             </div>
@@ -786,7 +786,7 @@ export function StoreAdminApp({
       {/* ===================== ABA CATÁLOGO ===================== */}
       {tab === 'catalogo' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <div className="bg-white px-4 pt-5 pb-3.5 border-b border-[#ECEDF0] shrink-0">
+          <div className="bg-white px-4 zunet-header-safe-top pb-3.5 border-b border-[#ECEDF0] shrink-0">
             <div className="flex items-center justify-between gap-2 h-[44px]">
               <div className="min-w-0">
                 <div className="text-[12px] text-[#5F6368] font-semibold truncate">
@@ -921,7 +921,7 @@ export function StoreAdminApp({
       {/* ===================== ABA FINANCEIRO ===================== */}
       {tab === 'financeiro' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <div className="bg-white px-4 pt-5 pb-3.5 border-b border-[#ECEDF0] shrink-0">
+          <div className="bg-white px-4 zunet-header-safe-top pb-3.5 border-b border-[#ECEDF0] shrink-0">
             <div className="text-[12px] text-[#5F6368] font-semibold">
               {currentStore.name}
             </div>

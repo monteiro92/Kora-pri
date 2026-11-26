@@ -658,7 +658,7 @@ export function StoreLojaSection({
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F7F8FA] relative">
       {/* Header */}
-      <div className="bg-white px-4 pt-[max(16px,env(safe-area-inset-top))] pb-3 border-b border-[#ECEDF0] shrink-0">
+      <div className="bg-white px-4 zunet-header-safe-top pb-3 border-b border-[#ECEDF0] shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-[12px] text-[#5F6368] font-medium truncate">

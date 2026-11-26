@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
   ChevronLeft,
   Clock,
   CreditCard,
@@ -12,6 +13,7 @@ import {
   MessageCircle,
   Package,
   Plus,
+  Shield,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
@@ -46,6 +48,138 @@ import { InternalRouteMap } from './InternalRouteMap';
 
 /* ========================= 1. STORE DETAIL ========================= */
 
+const GENERIC_DEVICE_REGEX =
+  /^(linha\s|todas\s|todos\s|universal|qualquer|aparelho\s+molhado)/i;
+
+function extractDeviceModelsFromService(deviceModel: string): string[] {
+  const cleaned = deviceModel.trim();
+  if (!cleaned || GENERIC_DEVICE_REGEX.test(cleaned)) return [];
+
+  const parts = cleaned
+    .split(/[\/,]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  if (parts.length === 0) return [];
+
+  const first = parts[0];
+  let brandPrefix = '';
+  const iphoneMatch = first.match(/^(iPhone)\s+/i);
+  const galaxyMatch = first.match(/^(?:Samsung\s+)?(Galaxy)\s+/i);
+  const redmiMatch = first.match(/^(Redmi\s+Note|Redmi|Poco|Xiaomi)\s+/i);
+  const motoMatch = first.match(/^(Moto\s+[A-Z]|Motorola)\s+/i);
+
+  if (iphoneMatch) brandPrefix = 'iPhone';
+  else if (galaxyMatch) brandPrefix = 'Galaxy';
+  else if (redmiMatch) brandPrefix = redmiMatch[1];
+  else if (motoMatch) brandPrefix = motoMatch[1];
+
+  const models: string[] = [];
+  for (const part of parts) {
+    let label = part.replace(/^Samsung\s+Galaxy\s+/i, 'Galaxy ').trim();
+    if (brandPrefix && !label.toLowerCase().startsWith(brandPrefix.toLowerCase())) {
+      if (/^[0-9A-Z]{1,4}(\s+(Pro|Max|Plus|Ultra|Mini|Lite))?$/i.test(label)) {
+        label = `${brandPrefix} ${label}`;
+      }
+    }
+    // Normaliza sufixos como "iPhone 13 Pro" para o modelo base "iPhone 13" nos filtros
+    const baseIphone = label.match(/^(iPhone\s+(?:\d{1,2}|XR|XS|SE))/i);
+    const normalized = baseIphone ? baseIphone[1] : label;
+    if (normalized && !models.includes(normalized)) {
+      models.push(normalized);
+    }
+  }
+  return models;
+}
+
+function serviceMatchesDevice(srv: ServiceItem, selectedDevice: string): boolean {
+  if (selectedDevice === 'Todos') return true;
+  if (GENERIC_DEVICE_REGEX.test(srv.deviceModel.trim())) return true;
+  const models = extractDeviceModelsFromService(srv.deviceModel);
+  return (
+    models.some((m) => m.toLowerCase() === selectedDevice.toLowerCase()) ||
+    srv.deviceModel.toLowerCase().includes(selectedDevice.toLowerCase())
+  );
+}
+
+function formatTwelveInstallments(price: number): string {
+  const installment = price / 12;
+  const isWhole = Math.abs(installment - Math.round(installment)) < 0.005;
+  const formatted = installment.toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: isWhole ? 0 : 2,
+    maximumFractionDigits: isWhole ? 0 : 2,
+  });
+  return `12x de ${formatted}`;
+}
+
+function parseMinutesFromTime(label: string): number {
+  const lower = label.toLowerCase();
+  if (lower.includes('imediato')) return 0;
+  let total = 0;
+  const hMatch = lower.match(/(\d+)\s*h/);
+  if (hMatch) total += Number(hMatch[1]) * 60;
+  const mMatch = lower.match(/(\d+)\s*min/);
+  if (mMatch) total += Number(mMatch[1]);
+  return total;
+}
+
+function formatDurationMinutes(totalMinutes: number): string {
+  if (totalMinutes <= 0) return '';
+  if (totalMinutes < 60) return `${totalMinutes} min`;
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  return mins > 0 ? `${hours}h ${mins}min` : `${hours}h`;
+}
+
+function getReadyTimeLabel(store: Store): string {
+  if (!store.isOpen) {
+    return `abre às ${store.hours.weekdaysStart}`;
+  }
+  const [closeH = 18, closeM = 0] = store.hours.weekdaysEnd.split(':').map(Number);
+  const closeTotalMin = closeH * 60 + closeM;
+  const now = new Date();
+  const readyTotalMin = now.getHours() * 60 + now.getMinutes() + 60;
+  if (readyTotalMin <= closeTotalMin) {
+    const readyHour = Math.min(closeH, Math.ceil(readyTotalMin / 60));
+    return `pronto hoje às ${readyHour}h`;
+  }
+  return `pronto amanhã a partir das ${store.hours.weekdaysStart}`;
+}
+
+function getComboDiscountPrice(price: number): number {
+  if (price === 119) return 99;
+  const discounted = Math.round((price * 0.84) / 5) * 5;
+  return Math.max(1, discounted < price ? discounted : Math.max(1, price - 10));
+}
+
+function getStoreProfileTags(store: Store): string[] {
+  const raw = store.categoryLabel.trim();
+  if (/iphone/i.test(raw) && /assist[eê]ncia/i.test(raw) && /express/i.test(raw)) {
+    return ['iPhone', 'Assistência técnica', 'Express'];
+  }
+  const tokens = raw
+    .split(/[&·,|/]/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .flatMap((t) => {
+      if (/^assist[eê]ncia\s+express$/i.test(t)) return ['Assistência técnica', 'Express'];
+      if (/^assist[eê]ncia$/i.test(t)) return ['Assistência técnica'];
+      return [t];
+    });
+  return Array.from(new Set(tokens)).slice(0, 3);
+}
+
+function formatDistanceKm(distanceKm: number): string {
+  return `${distanceKm.toFixed(1).replace('.', ',')} km`;
+}
+
+function estimateTravelMinutes(distanceKm: number): string {
+  const mins = Math.max(2, Math.round(distanceKm * 5));
+  return `${mins} min`;
+}
+
 export function StoreDetailScreen({
   store,
   initialTab = 'servicos',
@@ -64,22 +198,71 @@ export function StoreDetailScreen({
     currentUser,
     toggleFavoriteStore,
     addToCart,
+    removeFromCart,
     addProductToCart,
     getProductsForStoreLive,
   } = useKora();
   const [activeTab, setActiveTab] = useState<'servicos' | 'loja'>(initialTab);
   const [productCategory, setProductCategory] = useState<StoreProductCategory | 'Todos'>('Todos');
-  const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
-  const [deviceInput, setDeviceInput] = useState('');
+  const [selectedDevice, setSelectedDevice] = useState<string>('Todos');
   const [addedToast, setAddedToast] = useState<string | null>(null);
   const [recentlyAddedProductId, setRecentlyAddedProductId] = useState<string | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [verifiedTooltipOpen, setVerifiedTooltipOpen] = useState(false);
 
   const [routeMapOpen, setRouteMapOpen] = useState(false);
+  const reviewsSectionRef = useRef<HTMLDivElement | null>(null);
 
-  const activeServices = state.services.filter(
-    (s) => s.storeId === store.id && s.active
+  const activeServices = useMemo(
+    () => state.services.filter((s) => s.storeId === store.id && s.active),
+    [state.services, store.id]
   );
+
+  const deviceChips = useMemo(() => {
+    const set = new Set<string>();
+    activeServices.forEach((srv) => {
+      extractDeviceModelsFromService(srv.deviceModel).forEach((m) => set.add(m));
+    });
+    return Array.from(set);
+  }, [activeServices]);
+
+  const effectiveSelectedDevice =
+    selectedDevice !== 'Todos' && !deviceChips.includes(selectedDevice)
+      ? 'Todos'
+      : selectedDevice;
+
+  const filteredServices = useMemo(
+    () => activeServices.filter((srv) => serviceMatchesDevice(srv, effectiveSelectedDevice)),
+    [activeServices, effectiveSelectedDevice]
+  );
+
+  const repairServices = useMemo(
+    () => filteredServices.filter((srv) => srv.category !== 'Acessórios'),
+    [filteredServices]
+  );
+  const accessoryServices = useMemo(
+    () => filteredServices.filter((srv) => srv.category === 'Acessórios'),
+    [filteredServices]
+  );
+  const mainCatalogServices = repairServices.length > 0 ? repairServices : filteredServices;
+  const upsellAccessory = repairServices.length > 0 ? accessoryServices[0] ?? null : null;
+
+  const storeCartItems = useMemo(
+    () => state.cart.filter((item) => item.storeId === store.id),
+    [state.cart, store.id]
+  );
+  const storeCartTotal = useMemo(
+    () => storeCartItems.reduce((acc, item) => acc + item.price, 0),
+    [storeCartItems]
+  );
+  const storeCartDuration = useMemo(() => {
+    const mins = storeCartItems.reduce(
+      (acc, item) => acc + parseMinutesFromTime(item.estimatedTime),
+      0
+    );
+    return formatDurationMinutes(mins);
+  }, [storeCartItems]);
+
   const storeProducts = getProductsForStoreLive(store.id);
   const productCategories = Array.from(
     new Set(storeProducts.map((p) => p.category))
@@ -109,13 +292,17 @@ export function StoreDetailScreen({
     }
   };
 
-  const handleConfirmAdd = () => {
-    if (!selectedService) return;
-    addToCart(selectedService, deviceInput.trim() || selectedService.deviceModel);
-    setAddedToast(`${selectedService.name} adicionado à sacola.`);
-    setSelectedService(null);
-    setDeviceInput('');
-    setTimeout(() => setAddedToast(null), 2600);
+  const handleToggleServiceInBag = (srv: ServiceItem, priceOverride?: number) => {
+    const existing = storeCartItems.find((item) => item.serviceId === srv.id);
+    if (existing) {
+      removeFromCart(existing.id);
+      return;
+    }
+    const targetDevice =
+      effectiveSelectedDevice !== 'Todos' ? effectiveSelectedDevice : srv.deviceModel;
+    const itemToAdd =
+      typeof priceOverride === 'number' ? { ...srv, price: priceOverride } : srv;
+    addToCart(itemToAdd, targetDevice);
   };
 
   const handleAddProductToBag = (product: StoreProduct) => {
@@ -128,21 +315,28 @@ export function StoreDetailScreen({
     setTimeout(() => setAddedToast(null), 2800);
   };
 
+  const readyLabel = getReadyTimeLabel(store);
+  const hasScreenRepair = repairServices.some((s) => s.category === 'Tela');
+  const profileTags = useMemo(() => getStoreProfileTags(store), [store]);
+  const totalReviewsCount = Math.max(store.reviewCount ?? 0, storeReviews.length);
+
+  const handleScrollToReviews = () => {
+    reviewsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F8F9] relative">
-      <div className="bg-[#FFFFFF] px-4 pt-[max(16px,env(safe-area-inset-top))] pb-3 border-b border-[#E4E4E7] flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-1 min-w-0">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Voltar"
-            className="w-[44px] h-[44px] -ml-2.5 flex items-center justify-center text-[#09090B] shrink-0"
-          >
-            <ChevronLeft size={22} strokeWidth={2} />
-          </button>
-          <div className="text-[18px] font-extrabold tracking-[-0.4px] text-[#09090B] truncate">
-            {store.name}
-          </div>
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F6F6F6] font-['Inter',sans-serif] relative">
+      <header className="bg-[#FFFFFF] px-3 zunet-header-safe-top pb-2.5 border-b border-[#E6E6E6] grid grid-cols-[44px_1fr_44px] items-center shrink-0">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Voltar"
+          className="w-[44px] h-[44px] flex items-center justify-center rounded-full text-[#111111] hover:bg-[#F6F6F6] active:scale-95 transition-all"
+        >
+          <ChevronLeft size={22} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+        <div className="text-[17px] font-bold tracking-[-0.3px] text-[#111111] text-center truncate px-2">
+          {store.name}
         </div>
         <button
           type="button"
@@ -153,101 +347,263 @@ export function StoreDetailScreen({
             }
             toggleFavoriteStore(store.id);
           }}
-          aria-label="Favoritar loja"
-          className="w-[44px] h-[44px] -mr-2 flex items-center justify-center shrink-0"
+          aria-label={isFavorite ? 'Remover loja dos favoritos' : 'Favoritar loja'}
+          aria-pressed={isFavorite}
+          className="w-[44px] h-[44px] flex items-center justify-center rounded-full hover:bg-[#F6F6F6] active:scale-95 transition-all"
         >
           <Heart
-            size={20}
-            className={isFavorite ? 'text-[#A62632]' : 'text-[#52525B]'}
-            fill={isFavorite ? '#A62632' : 'none'}
+            size={21}
+            strokeWidth={2}
+            aria-hidden="true"
+            className={isFavorite ? 'text-[#E11D48]' : 'text-[#444444]'}
+            fill={isFavorite ? '#E11D48' : 'none'}
           />
         </button>
-      </div>
+      </header>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-10">
-        <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-4">
-          <div className="flex gap-3">
-            <StoreAvatar store={store} size="lg" />
+      <div
+        className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-10"
+        onClick={() => {
+          if (verifiedTooltipOpen) setVerifiedTooltipOpen(false);
+        }}
+      >
+        <section
+          aria-label={`Perfil da loja ${store.name}`}
+          className="bg-[#FFFFFF] border border-[#E6E6E6] rounded-[20px] p-4"
+        >
+          {/* 1. Logo 64px azul (#2A45C4, raio 16) + Nome 21px bold + selo verificado com tooltip */}
+          <div className="flex items-start gap-3.5">
+            {store.logoUrl ? (
+              <div className="w-16 h-16 rounded-[16px] bg-[#2A45C4] overflow-hidden shrink-0 flex items-center justify-center border border-[#E6E6E6]">
+                <img
+                  src={store.logoUrl}
+                  alt={`Logo de ${store.name}`}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ) : (
+              <div
+                aria-hidden="true"
+                className="w-16 h-16 rounded-[16px] bg-[#2A45C4] text-[#FFFFFF] shrink-0 flex items-center justify-center shadow-[0_2px_8px_rgba(42,69,196,0.22)]"
+              >
+                <Smartphone size={28} strokeWidth={2} />
+              </div>
+            )}
+
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h1 className="text-[17px] font-extrabold text-[#09090B]">
+              <div className="relative flex items-center gap-1.5 flex-wrap">
+                <h1 className="text-[21px] font-bold text-[#111111] leading-tight tracking-[-0.35px]">
                   {store.name}
                 </h1>
                 {store.verified && (
-                  <span
-                    title="Loja verificada"
-                    aria-label="Loja verificada"
-                    className="inline-flex items-center justify-center shrink-0"
-                  >
-                    <img
-                      src="/assets/aistudio/verificar_30083126.png"
-                      alt="Loja verificada"
-                      className="w-[18px] h-[18px] object-contain shrink-0 select-none"
-                    />
-                  </span>
+                  <div className="relative inline-flex items-center">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setVerifiedTooltipOpen((prev) => !prev);
+                      }}
+                      aria-label="Loja verificada — tocar para saber mais"
+                      aria-expanded={verifiedTooltipOpen}
+                      aria-describedby={verifiedTooltipOpen ? 'verified-badge-tooltip' : undefined}
+                      className="min-w-[28px] min-h-[28px] -m-1 inline-flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2A45C4]"
+                    >
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M12 2L14.8 3.9L18.2 3.8L19.4 7L22 9.2L21.3 12.5L22 15.8L19.4 18L18.2 21.2L14.8 21.1L12 23L9.2 21.1L5.8 21.2L4.6 18L2 15.8L2.7 12.5L2 9.2L4.6 7L5.8 3.8L9.2 3.9L12 2Z"
+                          fill="#2A45C4"
+                        />
+                        <path
+                          d="M8.5 12.4L10.8 14.7L15.6 9.8"
+                          stroke="#FFFFFF"
+                          strokeWidth="2.3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+
+                    {verifiedTooltipOpen && (
+                      <div
+                        id="verified-badge-tooltip"
+                        role="tooltip"
+                        onClick={(e) => e.stopPropagation()}
+                        className="absolute right-0 sm:left-0 top-full mt-2 w-[235px] rounded-xl bg-[#111111] text-[#FFFFFF] text-[12.5px] leading-relaxed p-3 shadow-lg z-30"
+                      >
+                        <div className="font-bold text-[#FFFFFF] mb-0.5">
+                          Loja verificada
+                        </div>
+                        <p className="text-[#E6E6E6]">
+                          CNPJ/CPF, endereço físico e histórico de atendimento validados pela equipe ZUNET.
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
-              <div className="text-[13px] text-[#52525B] mt-0.5 flex items-center gap-1">
-                <Star size={13} className="text-[#F59E0B] shrink-0" fill="#F59E0B" />
-                <strong className="text-[#09090B]">
+
+              {/* 2. Avaliação clicável -> lista de avaliações */}
+              <button
+                type="button"
+                onClick={handleScrollToReviews}
+                aria-label={`Ver ${totalReviewsCount} avaliações da loja`}
+                className="mt-1 inline-flex items-center gap-1 text-[14px] text-[#444444] hover:underline underline-offset-2 text-left min-h-[28px]"
+              >
+                <Star
+                  size={15}
+                  className="text-[#EAB308] shrink-0"
+                  fill="#EAB308"
+                  aria-hidden="true"
+                />
+                <strong className="font-bold text-[#111111] tabular-nums">
                   {store.rating ? store.rating.toFixed(1).replace('.', ',') : 'Novo'}
                 </strong>
-                <span>· {store.categoryLabel}</span>
-              </div>
-              <div className="text-[12px] text-[#52525B] mt-1 flex items-center gap-1">
-                <MapPin size={13} className="shrink-0 text-[#A62632]" />
-                <span className="truncate">{store.address}</span>
-              </div>
-              <div className="text-[12px] text-[#52525B] mt-0.5 flex items-center gap-1">
-                <Clock size={13} className="shrink-0" />
                 <span>
-                  Seg–Sex {store.hours.weekdaysStart}–{store.hours.weekdaysEnd} · Sáb{' '}
-                  {store.hours.saturdayStart}–{store.hours.saturdayEnd}
+                  · {totalReviewsCount}{' '}
+                  {totalReviewsCount === 1 ? 'avaliação' : 'avaliações'}
                 </span>
-              </div>
-              <div className="mt-2.5 flex items-center gap-2 text-[12px] font-semibold flex-wrap">
-                <span
-                  className={`px-2.5 py-0.5 rounded-full ${
-                    store.isOpen
-                      ? 'bg-[#09090B] text-[#FFFFFF]'
-                      : 'bg-[#F4F4F5] text-[#52525B]'
-                  }`}
-                >
-                  {store.isOpen ? 'Aberta agora' : 'Fechada no momento'}
-                </span>
-                {store.freeDelivery && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#FDF2F3] text-[#A62632]">
-                    Entrega grátis
-                  </span>
-                )}
-              </div>
+              </button>
+
+              {/* 3. Tags em pílula cinza */}
+              {profileTags.length > 0 && (
+                <div className="mt-2 flex items-center flex-wrap gap-1.5">
+                  {profileTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="px-2.5 py-1 rounded-full bg-[#F0F0F0] text-[#333333] text-[12px] font-medium leading-none"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Ações rápidas: Traçar rota (navegação interna ZUNET) + WhatsApp da loja */}
-          <div className="mt-3 pt-3 border-t border-[#F4F4F5] grid grid-cols-2 gap-2">
+          {/* 4. Endereço com ícone de pin vinho (#8E1F32) + distância e tempo em negrito */}
+          <div className="mt-4 pt-3.5 border-t border-[#EFEFEF] flex items-start gap-2.5">
+            <MapPin
+              size={18}
+              strokeWidth={2.2}
+              className="text-[#8E1F32] shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <p className="text-[14px] text-[#333333] leading-snug">
+                {store.address}
+              </p>
+              <p className="text-[13.5px] font-bold text-[#111111] mt-0.5 tabular-nums">
+                {formatDistanceKm(store.distanceKm)} · {estimateTravelMinutes(store.distanceKm)}
+              </p>
+            </div>
+          </div>
+
+          {/* 5. Horário em seção expansível (<details>/<summary>) + 6. Pílula Entrega grátis */}
+          <div className="mt-3.5 flex flex-col items-start gap-2.5">
+            <details className="group w-full">
+              <summary className="list-none [&::-webkit-details-marker]:hidden inline-flex items-center gap-1.5 cursor-pointer select-none min-h-[36px] rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]/30">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 -mx-3 -my-1.5 rounded-full ${
+                    store.isOpen
+                      ? 'bg-[#DFF3E7] text-[#0B5A31]'
+                      : 'bg-[#F0F0F0] text-[#333333]'
+                  }`}
+                >
+                  <span>
+                    {store.isOpen
+                      ? `Aberta agora · fecha às ${store.hours.weekdaysEnd}`
+                      : `Fechada agora · abre amanhã às ${store.hours.weekdaysStart}`}
+                  </span>
+                  <ChevronDown
+                    size={15}
+                    strokeWidth={2.3}
+                    aria-hidden="true"
+                    className="transition-transform duration-200 group-open:rotate-180 shrink-0"
+                  />
+                </span>
+              </summary>
+
+              <dl className="mt-2.5 rounded-xl bg-[#F6F6F6] border border-[#E6E6E6] px-3.5 py-2.5 space-y-1.5 text-[13px]">
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-[#444444]">Segunda a sexta</dt>
+                  <dd className="font-semibold text-[#111111] tabular-nums">
+                    {store.hours.weekdaysStart}–{store.hours.weekdaysEnd}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-[#444444]">Sábado</dt>
+                  <dd className="font-semibold text-[#111111] tabular-nums">
+                    {store.hours.saturdayStart}–{store.hours.saturdayEnd}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-[#444444]">Domingo</dt>
+                  <dd className="font-semibold text-[#444444]">Fechado</dd>
+                </div>
+              </dl>
+            </details>
+
+            {store.freeDelivery && (
+              <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#FBEAEC] text-[#8E1F32] text-[13px] font-semibold leading-none">
+                Entrega grátis
+              </span>
+            )}
+          </div>
+
+          {/* 7. Dois botões lado a lado (altura 52px, raio 14px): Traçar rota + WhatsApp */}
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => setRouteMapOpen((prev) => !prev)}
               aria-expanded={routeMapOpen}
               aria-controls="zunet-internal-route-map"
-              className={`h-[38px] px-2.5 rounded-xl border text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+              className={`h-[52px] px-3 rounded-[14px] border text-[14.5px] font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-colors active:scale-[0.98] ${
                 routeMapOpen
-                  ? 'border-[#A62632]/40 bg-[#FDF2F3] text-[#A62632]'
-                  : 'border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F8F8F9] hover:border-[#09090B]/25 text-[#09090B]'
+                  ? 'border-[#8E1F32] bg-[#FBEAEC]/60 text-[#111111]'
+                  : 'border-[#D4D4D4] bg-[#FFFFFF] hover:bg-[#F6F6F6] text-[#111111]'
               }`}
             >
-              <MapPin size={14} strokeWidth={2.1} className="text-[#A62632] shrink-0" />
+              <MapPin
+                size={18}
+                strokeWidth={2.2}
+                className="text-[#8E1F32] shrink-0"
+                aria-hidden="true"
+              />
               <span>Traçar rota</span>
             </button>
+
             <a
               href={storeWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-[38px] px-2.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F8F8F9] hover:border-[#09090B]/25 text-[#09090B] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+              className={`h-[52px] px-3 rounded-[14px] text-[14.5px] font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-colors active:scale-[0.98] ${
+                store.isOpen
+                  ? 'bg-[#0E7A3E] hover:bg-[#0B6432] text-[#FFFFFF]'
+                  : 'border-2 border-[#0E7A3E] bg-[#FFFFFF] hover:bg-[#DFF3E7]/40 text-[#0E7A3E]'
+              }`}
             >
-              <MessageCircle size={14} strokeWidth={2.1} className="text-[#09090B] shrink-0" />
-              <span>WhatsApp da loja</span>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="shrink-0"
+                aria-hidden="true"
+              >
+                <path
+                  d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.33.16 11.9c0 2.1.55 4.15 1.59 5.96L0 24l6.32-1.66a11.88 11.88 0 0 0 5.74 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42ZM12.07 21.79h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.75.98 1-3.66-.24-.38a9.87 9.87 0 0 1-1.51-5.24c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 7c0 5.45-4.44 9.88-9.89 9.88Zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"
+                  fill="currentColor"
+                />
+              </svg>
+              <span>WhatsApp</span>
             </a>
           </div>
 
@@ -259,26 +615,26 @@ export function StoreDetailScreen({
               destinationCity={store.city}
             />
           )}
-        </div>
+        </section>
 
         {/* Abas: Serviços e catálogo | Loja */}
-        <div className="mt-5 mb-3 space-y-2.5">
-          <div className="flex items-center bg-[#F4F4F5] p-1 rounded-xl border border-[#E4E4E7]">
+        <div className="mt-5 mb-2">
+          <div className="flex items-center bg-[#EFEFF1] p-1 rounded-xl border border-[#E4E4E7]">
             <button
               type="button"
               onClick={() => setActiveTab('servicos')}
               className={`flex-1 h-[38px] px-2 rounded-lg text-[12.5px] whitespace-nowrap transition-all flex items-center justify-center gap-1.5 ${
                 activeTab === 'servicos'
-                  ? 'bg-[#FFFFFF] text-[#09090B] font-bold border border-[#E4E4E7] shadow-xs'
-                  : 'text-[#52525B] font-semibold hover:text-[#09090B]'
+                  ? 'bg-[#FFFFFF] text-[#111111] font-bold border border-[#E4E4E7] shadow-xs'
+                  : 'text-[#555555] font-semibold hover:text-[#111111]'
               }`}
             >
               <span>Serviços e catálogo</span>
               <span
                 className={`text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${
                   activeTab === 'servicos'
-                    ? 'bg-[#FDF2F3] text-[#A62632] font-bold'
-                    : 'bg-[#E4E4E7]/80 text-[#52525B]'
+                    ? 'bg-[#FBEDEE] text-[#9B2F36] font-bold'
+                    : 'bg-[#E4E4E7]/80 text-[#555555]'
                 }`}
               >
                 {activeServices.length}
@@ -290,16 +646,16 @@ export function StoreDetailScreen({
               onClick={() => setActiveTab('loja')}
               className={`flex-1 h-[38px] px-2 rounded-lg text-[12.5px] whitespace-nowrap transition-all flex items-center justify-center gap-1.5 ${
                 activeTab === 'loja'
-                  ? 'bg-[#FFFFFF] text-[#09090B] font-bold border border-[#E4E4E7] shadow-xs'
-                  : 'text-[#52525B] font-semibold hover:text-[#09090B]'
+                  ? 'bg-[#FFFFFF] text-[#111111] font-bold border border-[#E4E4E7] shadow-xs'
+                  : 'text-[#555555] font-semibold hover:text-[#111111]'
               }`}
             >
               <span>Loja</span>
               <span
                 className={`text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${
                   activeTab === 'loja'
-                    ? 'bg-[#FDF2F3] text-[#A62632] font-bold'
-                    : 'bg-[#E4E4E7]/80 text-[#52525B]'
+                    ? 'bg-[#FBEDEE] text-[#9B2F36] font-bold'
+                    : 'bg-[#E4E4E7]/80 text-[#555555]'
                 }`}
               >
                 {storeProducts.length}
@@ -307,16 +663,59 @@ export function StoreDetailScreen({
             </button>
           </div>
 
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[15px] font-bold tracking-[-0.2px] text-[#09090B]">
-              {activeTab === 'servicos' ? 'Serviços e catálogo' : 'Produtos da loja'}
-            </h2>
-            <span className="text-[12px] font-semibold text-[#52525B] tabular-nums">
-              {activeTab === 'servicos'
-                ? `${activeServices.length} ${activeServices.length === 1 ? 'serviço' : 'serviços'}`
-                : `${filteredProducts.length} ${filteredProducts.length === 1 ? 'item' : 'itens'} · WhatsApp`}
-            </span>
-          </div>
+          {activeTab === 'servicos' ? (
+            <div className="pt-4 pb-1">
+              <h2 className="text-[22px] font-extrabold tracking-[-0.4px] text-[#111111] leading-tight">
+                Serviços e catálogo
+              </h2>
+              {deviceChips.length > 0 && (
+                <p className="text-[14px] text-[#555555] mt-0.5">
+                  Qual é o seu aparelho?
+                </p>
+              )}
+
+              {deviceChips.length > 0 && (
+                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-2.5 -mx-4 px-4">
+                  {(['Todos', ...deviceChips] as string[]).map((device) => {
+                    const isSelected = effectiveSelectedDevice === device;
+                    return (
+                      <button
+                        key={device}
+                        type="button"
+                        onClick={() => setSelectedDevice(device)}
+                        className={`shrink-0 rounded-full px-4 py-2.5 text-[14px] font-semibold transition-colors active:scale-[0.98] ${
+                          isSelected
+                            ? 'bg-[#9B2F36] text-[#FFFFFF] border border-[#9B2F36]'
+                            : 'bg-[#FFFFFF] text-[#222222] border border-[#D5D5D8] hover:border-[#9B2F36]/40'
+                        }`}
+                      >
+                        {device}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="pt-1 pb-1.5 text-[14px] text-[#555555]">
+                {filteredServices.length}{' '}
+                {filteredServices.length === 1 ? 'serviço' : 'serviços'}
+                {effectiveSelectedDevice !== 'Todos'
+                  ? ` para o ${effectiveSelectedDevice}`
+                  : ''}{' '}
+                · {readyLabel}
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 mt-3 mb-1">
+              <h2 className="text-[15px] font-bold tracking-[-0.2px] text-[#09090B]">
+                Produtos da loja
+              </h2>
+              <span className="text-[12px] font-semibold text-[#52525B] tabular-nums">
+                {filteredProducts.length}{' '}
+                {filteredProducts.length === 1 ? 'item' : 'itens'} · WhatsApp
+              </span>
+            </div>
+          )}
         </div>
 
         {activeTab === 'servicos' ? (
@@ -327,47 +726,116 @@ export function StoreDetailScreen({
               description="Esta loja ainda não publicou serviços ativos no catálogo."
             />
           ) : (
-            <div className="grid grid-cols-2 gap-3">
-              {activeServices.map((srv) => (
-                <div
-                  key={srv.id}
-                  className="bg-[#FFFFFF] rounded-2xl p-3 border border-[#E4E4E7] shadow-sm flex flex-col justify-between"
-                >
-                  <div>
-                    <h3 className="font-bold text-[#09090B] text-sm leading-tight">
-                      {srv.name}
-                    </h3>
-                    <p className="text-xs text-[#52525B] mt-1">
-                      {srv.deviceModel}
-                    </p>
+            <div className="flex flex-col gap-3.5 pt-1">
+              {mainCatalogServices.map((srv) => {
+                const isInBag = storeCartItems.some((item) => item.serviceId === srv.id);
+                const showsStartingFrom =
+                  srv.deviceModel.split('/').length >= 3 ||
+                  GENERIC_DEVICE_REGEX.test(srv.deviceModel.trim());
 
-                    <div className="flex flex-wrap gap-1.5 mt-2.5">
-                      <span className="text-[11px] bg-[#F4F4F5] text-[#09090B] px-2 py-0.5 rounded-full font-medium">
-                        {srv.estimatedTime}
+                return (
+                  <div
+                    key={srv.id}
+                    className="bg-[#FFFFFF] rounded-[20px] p-[18px] flex flex-col gap-2.5 shadow-[0_1px_4px_rgba(0,0,0,0.08)]"
+                  >
+                    <div>
+                      <h3 className="text-[17px] font-bold text-[#111111] leading-snug">
+                        {srv.name}
+                      </h3>
+                      <p className="text-[14px] text-[#555555] mt-1 leading-snug">
+                        {srv.deviceModel}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center flex-wrap gap-2">
+                      <span className="inline-flex items-center gap-[5px] bg-[#EFEFF1] text-[#222222] rounded-full px-2.5 py-[5px] text-[13px] font-medium">
+                        <Clock size={14} strokeWidth={2} className="shrink-0" />
+                        <span>{srv.estimatedTime}</span>
                       </span>
-                      <span className="text-[11px] bg-[#FDF2F3] text-[#A62632] px-2 py-0.5 rounded-full font-medium">
-                        {srv.warrantyDays} dias de garantia
+                      <span className="inline-flex items-center gap-[5px] bg-[#E3F3E8] text-[#17623A] rounded-full px-2.5 py-[5px] text-[13px] font-semibold">
+                        <Shield size={14} strokeWidth={2} className="shrink-0" />
+                        <span>{srv.warrantyDays} dias</span>
                       </span>
                     </div>
-                  </div>
 
-                  <div className="mt-3 pt-2.5 border-t border-[#F4F4F5] flex flex-col gap-2">
-                    <span className="font-extrabold text-[#09090B] text-base tabular-nums">
-                      {formatBRL(srv.price)}
-                    </span>
+                    <div className="flex items-center justify-between gap-3 mt-1">
+                      <div>
+                        {showsStartingFrom && (
+                          <div className="text-[12px] text-[#555555] leading-tight">
+                            a partir de
+                          </div>
+                        )}
+                        <div className="text-[22px] font-extrabold text-[#111111] leading-tight tabular-nums">
+                          {formatBRL(srv.price)}
+                        </div>
+                        <div className="text-[12px] text-[#555555] leading-tight mt-0.5 tabular-nums">
+                          {formatTwelveInstallments(srv.price)}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleServiceInBag(srv)}
+                        className={`min-h-[44px] px-[22px] rounded-full text-[15px] font-semibold transition-all active:scale-[0.98] inline-flex items-center justify-center gap-1.5 shrink-0 ${
+                          isInBag
+                            ? 'bg-[#E3F3E8] text-[#17623A]'
+                            : 'bg-[#9B2F36] hover:bg-[#82252B] text-[#FFFFFF]'
+                        }`}
+                      >
+                        {isInBag ? (
+                          <>
+                            <Check size={16} strokeWidth={2.5} />
+                            <span>Adicionado</span>
+                          </>
+                        ) : (
+                          'Adicionar'
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {upsellAccessory && (() => {
+                const comboPrice = getComboDiscountPrice(upsellAccessory.price);
+                const isIncluded = storeCartItems.some(
+                  (item) => item.serviceId === upsellAccessory.id
+                );
+                return (
+                  <div className="bg-[#FBEDEE] rounded-[16px] p-[14px] flex items-center justify-between gap-2.5">
+                    <div className="min-w-0">
+                      <div className="text-[14px] font-bold text-[#111111] leading-snug">
+                        Leve junto: {upsellAccessory.name}
+                      </div>
+                      <div className="text-[13px] text-[#555555] mt-0.5 leading-snug">
+                        <s>{formatBRL(upsellAccessory.price)}</s> por{' '}
+                        <strong className="text-[#7E2128] font-bold">
+                          {formatBRL(comboPrice)}
+                        </strong>{' '}
+                        {hasScreenRepair ? 'com a troca de tela' : 'junto com o reparo'}
+                      </div>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedService(srv);
-                        setDeviceInput(srv.deviceModel);
-                      }}
-                      className="w-full bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-xs font-semibold py-2 rounded-xl transition-colors"
+                      onClick={() => handleToggleServiceInBag(upsellAccessory, comboPrice)}
+                      className={`shrink-0 min-h-[44px] px-4 rounded-full text-[14px] font-semibold transition-all active:scale-[0.98] inline-flex items-center justify-center gap-1 ${
+                        isIncluded
+                          ? 'bg-[#9B2F36] text-[#FFFFFF] border-2 border-[#9B2F36]'
+                          : 'bg-[#FFFFFF] text-[#9B2F36] border-2 border-[#9B2F36] hover:bg-[#FDF2F3]'
+                      }`}
                     >
-                      Adicionar
+                      {isIncluded ? (
+                        <>
+                          <Check size={15} strokeWidth={2.5} />
+                          <span>Incluído</span>
+                        </>
+                      ) : (
+                        'Incluir'
+                      )}
                     </button>
                   </div>
-                </div>
-              ))}
+                );
+              })()}
             </div>
           )
         ) : (
@@ -548,9 +1016,9 @@ export function StoreDetailScreen({
           </div>
         )}
 
-        <div className="mt-6 mb-2.5">
-          <h2 className="text-[16px] font-bold tracking-[-0.2px] text-[#09090B]">
-            Avaliações ({storeReviews.length})
+        <div ref={reviewsSectionRef} id="store-reviews-section" className="mt-6 mb-2.5 scroll-mt-4">
+          <h2 className="text-[16px] font-bold tracking-[-0.2px] text-[#111111]">
+            Avaliações ({totalReviewsCount})
           </h2>
         </div>
 
@@ -590,67 +1058,39 @@ export function StoreDetailScreen({
         )}
       </div>
 
-      {addedToast && (
-        <div className="fixed sm:absolute bottom-[calc(16px+env(safe-area-inset-bottom))] left-4 right-4 bg-[#09090B] text-[#FFFFFF] rounded-2xl px-4 py-3 flex items-center justify-between shadow-lg z-30">
-          <span className="text-[13px] font-semibold">{addedToast}</span>
+      {storeCartItems.length > 0 ? (
+        <div className="shrink-0 bg-[#FFFFFF] shadow-[0_-2px_10px_rgba(0,0,0,0.10)] px-4 pt-3.5 pb-[max(20px,env(safe-area-inset-bottom))] flex items-center justify-between gap-3 z-20">
+          <div className="min-w-0">
+            <div className="text-[13px] text-[#555555] leading-snug truncate">
+              {storeCartItems.length}{' '}
+              {storeCartItems.length === 1 ? 'serviço' : 'serviços'}
+              {storeCartDuration ? ` · ${storeCartDuration}` : ''}
+            </div>
+            <div className="text-[20px] font-extrabold text-[#111111] leading-tight tabular-nums">
+              {formatBRL(storeCartTotal)}
+            </div>
+          </div>
           <button
             type="button"
             onClick={onGoToBag}
-            className="px-3 py-1.5 rounded-full bg-[#A62632] text-[#FFFFFF] text-[12px] font-bold shrink-0"
+            className="min-h-[48px] px-[26px] rounded-full bg-[#9B2F36] hover:bg-[#82252B] active:scale-[0.98] text-[#FFFFFF] text-[16px] font-bold transition-all shrink-0"
           >
-            Ver sacola
+            Agendar
           </button>
         </div>
-      )}
-
-      {selectedService && (
-        <div
-          onClick={() => setSelectedService(null)}
-          className="fixed inset-0 sm:absolute sm:inset-0 bg-[#09090B]/50 z-50 flex items-end"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-[calc(24px+env(safe-area-inset-bottom))] border-t border-[#E4E4E7]"
-          >
-            <div className="text-[17px] font-extrabold text-[#09090B]">
-              {selectedService.name}
-            </div>
-            <div className="text-[13px] text-[#52525B] mt-0.5">
-              {store.name} · {formatBRL(selectedService.price)} ·{' '}
-              {selectedService.warrantyDays} dias de garantia
-            </div>
-
-            <label className="block mt-4">
-              <span className="text-[13px] font-bold text-[#09090B]">
-                Modelo do seu aparelho
-              </span>
-              <input
-                type="text"
-                value={deviceInput}
-                onChange={(e) => setDeviceInput(e.target.value)}
-                placeholder="Ex.: iPhone 13 128GB"
-                className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] text-[14.5px] text-[#09090B] outline-none focus:border-[#A62632]"
-              />
-            </label>
-
-            <div className="flex gap-2 mt-4">
-              <button
-                type="button"
-                onClick={() => setSelectedService(null)}
-                className="flex-1 h-[46px] rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[14px] font-semibold text-[#09090B]"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmAdd}
-                className="flex-[1.6] h-[46px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[14px] font-bold transition-colors"
-              >
-                Adicionar à sacola
-              </button>
-            </div>
+      ) : (
+        addedToast && (
+          <div className="fixed sm:absolute bottom-[calc(16px+env(safe-area-inset-bottom))] left-4 right-4 bg-[#09090B] text-[#FFFFFF] rounded-2xl px-4 py-3 flex items-center justify-between shadow-lg z-30">
+            <span className="text-[13px] font-semibold">{addedToast}</span>
+            <button
+              type="button"
+              onClick={onGoToBag}
+              className="px-3 py-1.5 rounded-full bg-[#9B2F36] text-[#FFFFFF] text-[12px] font-bold shrink-0"
+            >
+              Ver sacola
+            </button>
           </div>
-        </div>
+        )
       )}
     </div>
   );
@@ -677,7 +1117,7 @@ export function TrackOrderScreen({
   );
 
   return (
-    <div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-white pt-[env(safe-area-inset-top)] relative">
+    <div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-white zunet-safe-top relative">
       <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-28 bg-[#F8F8F9]">
         <div className="flex items-center h-[44px]">
           <button
@@ -895,7 +1335,7 @@ export function ReviewOrderScreen({
   };
 
   return (
-    <div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-white pt-[env(safe-area-inset-top)] relative">
+    <div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-white zunet-safe-top relative">
       <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-28 bg-[#F8F8F9]">
         <div className="flex items-center h-[44px]">
           <button
@@ -1067,7 +1507,7 @@ export function ProfileSubScreen({
   );
 
   return (
-    <div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-white pt-[env(safe-area-inset-top)]">
+    <div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-white zunet-safe-top">
       <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-8 bg-[#F8F8F9]">
         <div className="flex items-center h-[44px]">
           <button

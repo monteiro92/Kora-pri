@@ -209,15 +209,17 @@ export function ZunetScrollHeader({
               inert={collapsed}
               className="zunet-header-collapse-inner"
             >
-              <div className="relative min-h-[64px] py-2 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={onOpenMenu}
-                  aria-label="Abrir menu"
-                  className="w-[44px] h-[44px] m-1 -ml-1 rounded-full hover:bg-[#A61919] active:bg-[#991B1B] transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
-                >
-                  <Menu className="w-6 h-6" color="#FFFFFF" strokeWidth={2.1} />
-                </button>
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center min-h-[64px] py-2">
+                <div className="flex items-center justify-start">
+                  <button
+                    type="button"
+                    onClick={onOpenMenu}
+                    aria-label="Abrir menu"
+                    className="w-[44px] h-[44px] my-1 -ml-1 rounded-full hover:bg-[#A61919] active:bg-[#991B1B] transition-colors flex items-center justify-center text-[#FFFFFF] shrink-0"
+                  >
+                    <Menu className="w-6 h-6" color="#FFFFFF" strokeWidth={2.1} />
+                  </button>
+                </div>
 
                 <button
                   type="button"
@@ -226,12 +228,12 @@ export function ZunetScrollHeader({
                     onLogoClick?.();
                   }}
                   aria-label="Início ZUNET"
-                  className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center shrink-0 select-none py-0.5"
+                  className="justify-self-center flex items-center justify-center shrink-0 select-none"
                 >
                   <ZunetLogo size="xl" dark showWordmark={false} />
                 </button>
 
-                <div className="flex items-center -mr-1 shrink-0">
+                <div className="flex items-center justify-end -mr-1 shrink-0">
                   <button
                     type="button"
                     onClick={onOpenNotifications}

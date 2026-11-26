@@ -57,7 +57,7 @@ export function CitySelectScreen({
     <MobileShell>
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F8F9]">
         {/* Cabeçalho */}
-        <div className="bg-[#FFFFFF] px-4 pt-[max(16px,env(safe-area-inset-top))] pb-4 border-b border-[#E4E4E7] shrink-0">
+        <div className="bg-[#FFFFFF] px-4 zunet-header-safe-top pb-4 border-b border-[#E4E4E7] shrink-0">
           <div className="flex items-center justify-between h-[44px]">
             <div className="flex items-center gap-1">
               {onBack && (

@@ -109,6 +109,15 @@
   );
 }
 
+.zunet-safe-top {
+  /* Para cabeçalhos/wrappers que já têm altura própria (0px sem notch;
+     env + 28px no iPhone com iOS 26 para ficar 100% fora do blur superior). */
+  padding-top: calc(
+    env(safe-area-inset-top, 0px) +
+    min(28px, env(safe-area-inset-top, 0px))
+  );
+}
+
 .zunet-header-collapse {
   display: grid;
   grid-template-rows: 1fr;

@@ -365,7 +365,7 @@ export function NotificationsScreen({
     <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F9FA]">
 
       {/* Cabeçalho Fixo Minimalista */}
-      <header className="shrink-0 bg-[#FFFFFF]/95 backdrop-blur-md border-b border-[#ECEEF2] px-4 pt-3.5 pb-3 z-10">
+      <header className="shrink-0 bg-[#FFFFFF] border-b border-[#ECEEF2] px-4 zunet-header-safe-top pb-3 z-10">
         <div className="flex items-center justify-between gap-2 min-h-[44px]">
           <div className="flex items-center gap-1 min-w-0">
             <button

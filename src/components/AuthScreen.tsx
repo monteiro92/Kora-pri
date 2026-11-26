@@ -385,7 +385,7 @@ export function AuthScreen({
     <MobileShell bgClassName="bg-white">
       <div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-white">
         {/* Topo fixo com botão voltar à esquerda e logo ZUNET centralizado */}
-        <header className="shrink-0 bg-white pt-[env(safe-area-inset-top)] border-b border-[#F3F4F6] z-20">
+        <header className="shrink-0 bg-white zunet-safe-top border-b border-[#F3F4F6] z-20">
           <div className="flex items-center justify-between h-[64px] px-4">
             <button
               type="button"

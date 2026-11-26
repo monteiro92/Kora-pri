@@ -445,7 +445,7 @@ export function SacolaScreen({
   return (
     <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F9FA]">
       {/* Cabeçalho Fixo + Controle Segmentado */}
-      <header className="shrink-0 bg-[#FFFFFF] border-b border-[#E5E7EB] px-4 pt-[max(14px,env(safe-area-inset-top))] pb-3 z-10">
+      <header className="shrink-0 bg-[#FFFFFF] border-b border-[#E5E7EB] px-4 zunet-header-safe-top pb-3 z-10">
         <div className="flex items-center justify-between gap-2 min-h-[44px]">
           <div className="flex items-center gap-1 min-w-0">
             <button

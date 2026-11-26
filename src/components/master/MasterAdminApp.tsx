@@ -323,7 +323,7 @@ export function MasterAdminApp({
   };
 
   return (
-    <div className="min-h-dvh w-full flex flex-col lg:flex-row bg-white pt-[env(safe-area-inset-top)] text-[#16181D]">
+    <div className="min-h-dvh w-full flex flex-col lg:flex-row bg-white zunet-safe-top text-[#16181D]">
       {/* ===================== MENU LATERAL ESCURO ===================== */}
       <aside className="w-full lg:w-[232px] bg-[#16181D] text-white px-3 py-5 flex flex-col shrink-0">
         <div className="px-3 pb-5 flex items-center justify-between">

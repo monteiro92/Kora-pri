@@ -1263,7 +1263,7 @@ export function ClientApp({
       {/* ===================== ABA BUSCA ===================== */}
       {tab === 'busca' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F8F9]">
-          <div className="bg-[#FFFFFF] px-4 pt-[max(16px,env(safe-area-inset-top))] pb-3 border-b border-[#E4E4E7] shrink-0">
+          <div className="bg-[#FFFFFF] px-4 zunet-header-safe-top pb-3 border-b border-[#E4E4E7] shrink-0">
             <h1 className="text-[20px] font-extrabold tracking-[-0.5px] text-[#09090B]">
               Buscar em {selectedCity?.name ?? 'Balsas'}
             </h1>
@@ -1453,7 +1453,7 @@ export function ClientApp({
       {/* ===================== ABA PERFIL ===================== */}
       {tab === 'perfil' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-white">
-          <div className="bg-white px-4 pt-[max(14px,env(safe-area-inset-top))] pb-3 border-b border-[#E4E4E7] shrink-0">
+          <div className="bg-white px-4 zunet-header-safe-top pb-3 border-b border-[#E4E4E7] shrink-0">
             <div className="flex items-center justify-between h-[44px]">
               <h1 className="text-[22px] font-extrabold tracking-[-0.5px] text-[#09090B]">
                 Perfil
@@ -2169,9 +2169,8 @@ export function ClientApp({
             aria-label="Menu principal"
             className="w-[82%] max-w-[300px] h-full bg-[#FFFFFF] flex flex-col shadow-2xl overflow-hidden"
           >
-            <div className="bg-[#B91C1C] px-4 pt-[max(16px,env(safe-area-inset-top))] pb-4 text-[#FFFFFF]">
-              <div className="flex items-center justify-between">
-                <ZunetLogo size="sm" dark showWordmark />
+            <div className="bg-[#B91C1C] px-4 zunet-header-safe-top pb-4 text-[#FFFFFF]">
+              <div className="flex items-center justify-end">
                 <button
                   type="button"
                   onClick={() => setMenuDrawerOpen(false)}
