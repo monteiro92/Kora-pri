@@ -99,6 +99,16 @@
 /* =====================================================================
    ZUNET — Cabeçalho colapsável binário (grid 1fr -> 0fr, 220ms)
    ===================================================================== */
+.zunet-header-safe-top {
+  /* No iPhone com iOS 26 (Liquid Glass), o blur progressivo da barra de estado
+     desce ~28px abaixo do env(safe-area-inset-top). Em telas sem notch (env=0px),
+     mantém apenas 14px de respiro. */
+  padding-top: calc(
+    max(14px, env(safe-area-inset-top, 0px)) +
+    min(28px, env(safe-area-inset-top, 0px))
+  );
+}
+
 .zunet-header-collapse {
   display: grid;
   grid-template-rows: 1fr;

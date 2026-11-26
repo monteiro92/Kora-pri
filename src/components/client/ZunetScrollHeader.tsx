@@ -197,7 +197,7 @@ export function ZunetScrollHeader({
         data-transitioning={transitioning ? 'true' : 'false'}
         className="shrink-0 sticky top-0 z-30 bg-[#B91C1C] text-[#FFFFFF]"
       >
-        <div className="bg-[#B91C1C] pt-[max(16px,env(safe-area-inset-top))] px-4">
+        <div className="bg-[#B91C1C] zunet-header-safe-top px-4">
           {/* (a) Linha superior binária: grid 1fr (aberto, 100% nítido) -> 0fr (recolhido) */}
           <div
             className="zunet-header-collapse"
