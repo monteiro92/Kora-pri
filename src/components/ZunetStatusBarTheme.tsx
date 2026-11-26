@@ -10,14 +10,15 @@ export function ZunetStatusBarTheme({ isCrimsonHeader }: StatusBarThemeProps) {
     const barStyle = isCrimsonHeader ? 'black-translucent' : 'default';
 
     if (isCrimsonHeader) {
-      // Metade superior vermelha (barra de status) + metade inferior branca (safe-area do fundo)
-      document.documentElement.style.background =
-        'linear-gradient(to bottom, #B91C1C 0%, #B91C1C 50%, #FFFFFF 50%, #FFFFFF 100%)';
-      document.body.style.background =
-        'linear-gradient(to bottom, #B91C1C 0%, #B91C1C 50%, #FFFFFF 50%, #FFFFFF 100%)';
+      document.documentElement.style.background = '';
+      document.body.style.background = '';
+      document.documentElement.style.backgroundColor = '#B91C1C';
+      document.body.style.backgroundColor = '#B91C1C';
     } else {
-      document.documentElement.style.background = '#FFFFFF';
-      document.body.style.background = '#FFFFFF';
+      document.documentElement.style.background = '';
+      document.body.style.background = '';
+      document.documentElement.style.backgroundColor = '#FFFFFF';
+      document.body.style.backgroundColor = '#FFFFFF';
     }
 
     // Atualiza a meta theme-color

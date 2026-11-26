@@ -76,7 +76,7 @@ interface LocationTickerProps {
   onAction: (action: PhraseAction) => void;
 }
 
-export function ZunetLocationTicker({
+export const ZunetLocationTicker = React.memo(function ZunetLocationTicker({
   phrases,
   enabled,
   intervalMs,
@@ -147,7 +147,7 @@ export function ZunetLocationTicker({
       {content}
     </div>
   );
-}
+});
 
 /* ============================================================================
  * 2. GERENCIADOR DO LOOP DE FRASES (PAINEL MASTER ADMIN)

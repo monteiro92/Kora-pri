@@ -17,7 +17,7 @@ export function ZunetBottomNav({
   return (
     <nav
       aria-label="Navegação principal"
-      className="relative shrink-0 z-40 w-full border-t border-gray-200 bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.05)] pb-[max(0px,calc(env(safe-area-inset-bottom,0px)-10px))]"
+      className="relative shrink-0 z-40 w-full border-t border-[#F3E2DF] bg-[#FFF9F8] shadow-[0_-4px_20px_rgba(0,0,0,0.04)] pb-[max(12px,env(safe-area-inset-bottom))]"
     >
       <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-end">
         {/* Aba 1: Início */}
@@ -54,7 +54,7 @@ export function ZunetBottomNav({
             type="button"
             onClick={onQuickAction}
             aria-label="Solicitar orçamento rápido"
-            className="w-14 h-14 -mt-6 rounded-full bg-gradient-to-b from-[#B91C1C] to-[#991B1B] hover:from-[#DC2626] hover:to-[#991B1B] text-white ring-4 ring-white shadow-lg shadow-red-950/35 flex items-center justify-center transition-all duration-150 active:scale-90"
+            className="w-14 h-14 -mt-6 rounded-full bg-gradient-to-b from-[#B91C1C] to-[#991B1B] hover:from-[#DC2626] hover:to-[#991B1B] text-white ring-4 ring-[#FFF9F8] shadow-lg shadow-red-950/35 flex items-center justify-center transition-all duration-150 active:scale-90"
           >
             <Plus className="w-7 h-7 stroke-[2.5]" />
           </button>

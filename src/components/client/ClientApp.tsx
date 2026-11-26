@@ -122,7 +122,7 @@ export function ClientApp({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<HomeCategory | null>(null);
   const [homeFilter, setHomeFilter] = useState<HomeFilter>('todos');
-  const [homeHeaderCompact, setHomeHeaderCompact] = useState(false);
+  const homeScrollRef = useRef<HTMLElement | null>(null);
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
@@ -144,7 +144,6 @@ export function ClientApp({
   const lastReportedCycleRef = useRef<string | null>(null);
 
   useEffect(() => {
-    setHomeHeaderCompact(false);
     if (tab === 'inicio') {
       void refreshPublicBanners();
       void refreshStoreRotation(cityLabel);
@@ -943,13 +942,13 @@ export function ClientApp({
   };
 
   return (
-    <MobileShell>
+    <MobileShell bgClassName={tab === 'inicio' ? 'bg-[#FFF9F8]' : 'bg-[#F8F9FA]'}>
       {!suppressStatusBarTheme && (
         <ZunetStatusBarTheme isCrimsonHeader={tab === 'inicio'} />
       )}
       {/* ===================== ABA INÍCIO ===================== */}
       {tab === 'inicio' && (
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FFFFFF]">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FFF9F8]">
           {/* Header Carmesim que recolhe ao rolar mantendo busca e cidade sempre acessíveis */}
           <ZunetScrollHeader
             searchQuery={searchQuery}
@@ -957,13 +956,13 @@ export function ClientApp({
             cityName={selectedCity?.name ?? 'Balsas'}
             bagCount={sacolaBadgeCount}
             unreadNotificationsCount={unreadNotificationsCount}
-            compact={homeHeaderCompact}
+            scrollContainerRef={homeScrollRef}
             onOpenMenu={() => setMenuDrawerOpen(true)}
             onLogoClick={() => {
               setSelectedCategory(null);
               setHomeFilter('todos');
               setSearchQuery('');
-              setHomeHeaderCompact(false);
+              homeScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onOpenNotifications={() => {
               if (!currentUser) {
@@ -995,17 +994,8 @@ export function ClientApp({
           />
 
           <main
-            onScroll={(e) => {
-              const el = e.currentTarget;
-              const currentY = el.scrollTop;
-              const maxScroll = el.scrollHeight - el.clientHeight;
-              setHomeHeaderCompact((prev) => {
-                if (!prev && currentY > 36 && maxScroll > 90) return true;
-                if (prev && currentY < 14) return false;
-                return prev;
-              });
-            }}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-8 bg-[#FFFFFF]"
+            ref={homeScrollRef}
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-8 bg-[#FFF9F8]"
           >
             {/* Barra de Categorias Rápidas (5 cartões quadrados brancos) */}
             <div className="px-4 pt-4 pb-3 flex items-center gap-2.5 overflow-x-auto no-scrollbar">
