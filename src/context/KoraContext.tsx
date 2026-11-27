@@ -1624,7 +1624,26 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: 'Login com Google cancelado.' };
       }
       if (code === 'auth/popup-blocked') {
-        return { ok: false, error: 'Pop-up bloqueado pelo navegador. Libere pop-ups para entrar com Google.' };
+        return {
+          ok: false,
+          error: 'Pop-up bloqueado pelo navegador. Libere pop-ups para entrar com Google.',
+        };
+      }
+      if (code === 'auth/unauthorized-domain') {
+        const currentHost =
+          typeof window !== 'undefined' && window.location?.hostname
+            ? window.location.hostname
+            : 'este domínio';
+        return {
+          ok: false,
+          error: `Domínio não autorizado no Firebase Auth (${currentHost}). Autorize este domínio no Firebase Console ou entre com e-mail e senha.`,
+        };
+      }
+      if (code === 'auth/network-request-failed') {
+        return {
+          ok: false,
+          error: 'Sem conexão com o serviço do Google. Verifique sua internet e tente novamente.',
+        };
       }
       return {
         ok: false,
