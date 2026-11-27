@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zunet-pwa-v11';
+const CACHE_NAME = 'zunet-pwa-v13';
 const CORE_ASSETS = [
   '/',
   '/manifest.json?v=5',

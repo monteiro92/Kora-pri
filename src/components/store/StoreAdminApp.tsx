@@ -1,25 +1,32 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
+  Bell,
   Camera,
   CheckCircle2,
   ChevronLeft,
   ClipboardList,
+  CreditCard,
   Inbox,
   Layers,
   LayoutGrid,
   List,
   Lock,
   LogOut,
+  MapPin,
+  Menu,
   PackageCheck,
+  Phone,
   Plus,
   QrCode,
   Receipt,
   RefreshCw,
   Settings,
+  ShieldCheck,
   Store as StoreIcon,
   Trash2,
   Upload,
+  User,
   Wrench,
   X,
 } from 'lucide-react';
@@ -29,6 +36,7 @@ import { Order, OrderStatus, ServiceCategory, ServiceItem } from '../../types';
 import {
   formatBRL,
   formatBRLCents,
+  formatShortDate,
   getOrderStatusStyle,
   getPlanLabel,
   NEXT_ORDER_STATUS,
@@ -43,6 +51,7 @@ import {
   buildWhatsAppLinkWithOptionalPhone,
   triggerExternalLink,
 } from '../../utils/whatsappTracking';
+import { playNotificationSound } from '../../utils/notificationSounds';
 import { EmptyState, MobileShell, StoreAvatar } from '../BrandUI';
 import { ReviewPlaqueGenerator } from './ReviewPlaqueGenerator';
 import { StoreLojaSection } from './StoreLojaSection';
@@ -151,10 +160,16 @@ export function StoreAdminApp({
   const [profFreeDelivery, setProfFreeDelivery] = useState(false);
   const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
   const [syncingOrders, setSyncingOrders] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+  const [notifFilter, setNotifFilter] = useState<'nao_lidas' | 'todas'>('nao_lidas');
+  const [readOrderIds, setReadOrderIds] = useState<string[]>([]);
+  const knownOrderIdsRef = useRef<Set<string> | null>(null);
+  const lastStoreIdRef = useRef<string | null>(null);
 
   const showToast = (msg: string) => {
     setFeedbackToast(msg);
-    setTimeout(() => setFeedbackToast(null), 2600);
+    setTimeout(() => setFeedbackToast(null), 3200);
   };
 
   const storeApiToken = storeOwnerToken || masterAdminToken;
@@ -189,7 +204,7 @@ export function StoreAdminApp({
       if (document.visibilityState === 'visible') {
         void refreshStoreOrdersFromServer(true);
       }
-    }, 10000);
+    }, 5000);
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
         void refreshStoreOrdersFromServer(true);
@@ -202,12 +217,40 @@ export function StoreAdminApp({
     };
   }, [currentStore, storeApiToken, refreshStoreOrdersFromServer]);
 
+  const persistReadOrderIds = useCallback(
+    (nextIds: string[]) => {
+      if (!currentStore) return;
+      try {
+        localStorage.setItem(
+          `zunet_store_owner_read_orders_${currentStore.id}`,
+          JSON.stringify(nextIds)
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+    },
+    [currentStore]
+  );
+
+  const markOrderNotificationRead = useCallback(
+    (orderId: string) => {
+      setReadOrderIds((prev) => {
+        if (prev.includes(orderId)) return prev;
+        const next = [...prev, orderId];
+        persistReadOrderIds(next);
+        return next;
+      });
+    },
+    [persistReadOrderIds]
+  );
+
   const handleAdvanceWithWhatsApp = (orderId: string, nextStatus: OrderStatus) => {
     const res = advanceOrderStatus(orderId, nextStatus);
     if (!res.ok) {
       showToast(res.error || 'Não foi possível atualizar o pedido.');
       return;
     }
+    markOrderNotificationRead(orderId);
     const stageLabel = ORDER_STATUS_LABEL[nextStatus];
     if (res.whatsappUrl && res.whatsappMessage) {
       setStageWhatsappAlert({
@@ -244,10 +287,99 @@ export function StoreAdminApp({
   const storeOrders = useMemo(
     () =>
       currentStore
-        ? state.orders.filter((o) => o.storeId === currentStore.id)
+        ? state.orders
+            .filter((o) => o.storeId === currentStore.id)
+            .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
         : [],
     [state.orders, currentStore]
   );
+
+  // Carrega notificações lidas da loja e detecta novos pedidos recebidos em tempo real
+  useEffect(() => {
+    if (!currentStore) return;
+    if (lastStoreIdRef.current !== currentStore.id) {
+      lastStoreIdRef.current = currentStore.id;
+      knownOrderIdsRef.current = new Set(storeOrders.map((o) => o.id));
+      try {
+        const raw = localStorage.getItem(
+          `zunet_store_owner_read_orders_${currentStore.id}`
+        );
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            setReadOrderIds(parsed.filter((id): id is string => typeof id === 'string'));
+            return;
+          }
+        }
+      } catch {
+        // Ignore parse error
+      }
+      // Primeira abertura: mantém pedidos novos ('recebido') como não lidos e marca antigos já encerrados como lidos
+      const initialRead = storeOrders
+        .filter((o) => o.status !== 'recebido')
+        .map((o) => o.id);
+      setReadOrderIds(initialRead);
+      return;
+    }
+
+    const prevKnown = knownOrderIdsRef.current;
+    if (!prevKnown) {
+      knownOrderIdsRef.current = new Set(storeOrders.map((o) => o.id));
+      return;
+    }
+
+    const newlyArrived = storeOrders.filter((o) => !prevKnown.has(o.id));
+    if (newlyArrived.length > 0) {
+      newlyArrived.forEach((o) => prevKnown.add(o.id));
+      const newest = newlyArrived[0];
+      playNotificationSound('notify', false);
+      showToast(
+        newlyArrived.length === 1
+          ? `Novo pedido #${newest.code} de ${newest.clientName} (${newest.serviceName})`
+          : `${newlyArrived.length} novos pedidos recebidos na loja!`
+      );
+      setReadOrderIds((prev) => {
+        const arrivedIds = new Set(newlyArrived.map((o) => o.id));
+        const filtered = prev.filter((id) => !arrivedIds.has(id));
+        if (filtered.length !== prev.length) {
+          persistReadOrderIds(filtered);
+        }
+        return filtered;
+      });
+    }
+  }, [currentStore, storeOrders, persistReadOrderIds]);
+
+  const readOrderIdSet = useMemo(() => new Set(readOrderIds), [readOrderIds]);
+
+  const unreadNotificationOrders = useMemo(
+    () =>
+      storeOrders.filter(
+        (o) => !readOrderIdSet.has(o.id) && o.status !== 'cancelado'
+      ),
+    [storeOrders, readOrderIdSet]
+  );
+
+  const unreadNotificationsCount = unreadNotificationOrders.length;
+
+  const latestUnreadOrder = useMemo(
+    () =>
+      unreadNotificationOrders.find((o) => o.status === 'recebido') ??
+      unreadNotificationOrders[0] ??
+      null,
+    [unreadNotificationOrders]
+  );
+
+  const filteredNotificationOrders = useMemo(
+    () =>
+      notifFilter === 'nao_lidas' ? unreadNotificationOrders : storeOrders,
+    [notifFilter, unreadNotificationOrders, storeOrders]
+  );
+
+  const markAllOrderNotificationsRead = useCallback(() => {
+    const allIds = storeOrders.map((o) => o.id);
+    setReadOrderIds(allIds);
+    persistReadOrderIds(allIds);
+  }, [storeOrders, persistReadOrderIds]);
 
   const storeServices = useMemo(
     () =>
@@ -596,7 +728,7 @@ export function StoreAdminApp({
                       PIN {activePreview.pin} · expira na entrega
                     </span>
                   </div>
-                  <div className="rounded-[16px] rounded-tl-[4px] bg-[#DFF3E7] px-3.5 py-3 text-[13.5px] text-[#0B5A31] leading-relaxed break-words">
+                  <div className="rounded-[16px] rounded-tl-[4px] bg-[#DFF3E7] px-3.5 py-3 text-[13.5px] text-[#0B5A31] leading-relaxed break-words whitespace-pre-wrap">
                     {activePreview.message}
                   </div>
                   <div className="flex gap-2">
@@ -634,7 +766,7 @@ export function StoreAdminApp({
                       Fechar
                     </button>
                   </div>
-                  <p className="text-[12.5px] text-[#0B5A31] leading-relaxed break-words">
+                  <p className="text-[12.5px] text-[#0B5A31] leading-relaxed break-words whitespace-pre-wrap">
                     {activeStageAlert.message}
                   </p>
                   <a
@@ -769,7 +901,7 @@ export function StoreAdminApp({
                   <div
                     className={`text-[12px] font-semibold ${
                       isRedTheme
-                        ? 'text-[#FFE4E6]/85'
+                        ? 'text-[#FFFFFF]/85'
                         : isDarkTheme
                         ? 'text-[#A1A1AA]'
                         : 'text-[#5F6368]'
@@ -807,16 +939,18 @@ export function StoreAdminApp({
                   {currentStore.status === 'em_analise'
                     ? 'Em análise'
                     : currentStore.isOpen
-                    ? 'Loja aberta'
-                    : 'Loja fechada'}
+                    ? 'Aberta'
+                    : 'Fechada'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => void refreshStoreOrdersFromServer(false)}
-                  disabled={syncingOrders}
-                  aria-label="Atualizar pedidos"
-                  title="Atualizar pedidos"
-                  className={`h-[40px] w-[40px] rounded-[12px] border inline-flex items-center justify-center shrink-0 transition-colors ${
+                  onClick={() => {
+                    playNotificationSound('tap', false);
+                    setNotificationsOpen(true);
+                  }}
+                  aria-label="Notificações de pedidos"
+                  title="Notificações de pedidos"
+                  className={`relative h-[40px] w-[40px] rounded-[12px] border inline-flex items-center justify-center shrink-0 transition-colors ${
                     isRedTheme
                       ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/12 hover:bg-[#FFFFFF]/20 text-[#FFFFFF]'
                       : isDarkTheme
@@ -824,54 +958,121 @@ export function StoreAdminApp({
                       : 'border-[#E3E4E8] bg-white hover:bg-[#F3F4F6] text-[#16181D]'
                   }`}
                 >
-                  <RefreshCw size={15} strokeWidth={2.1} className={syncingOrders ? 'animate-spin' : ''} />
+                  <Bell size={16} strokeWidth={2.1} />
+                  {unreadNotificationsCount > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 rounded-full bg-[#B01E23] text-[#FFFFFF] text-[10.5px] font-extrabold leading-none flex items-center justify-center ring-2 ring-white tabular-nums">
+                      {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                    </span>
+                  )}
                 </button>
-                <button
-                  type="button"
-                  onClick={openProfileModal}
-                  aria-label="Configurações da loja"
-                  title="Configurações da loja"
-                  className={`h-[40px] w-[40px] rounded-[12px] border inline-flex items-center justify-center shrink-0 transition-colors ${
-                    isRedTheme
-                      ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/12 hover:bg-[#FFFFFF]/20 text-[#FFFFFF]'
-                      : isDarkTheme
-                      ? 'border-[#2E2E3A] bg-[#1A1A22] hover:bg-[#272731] text-[#F4F4F5]'
-                      : 'border-[#E3E4E8] bg-white hover:bg-[#F3F4F6] text-[#16181D]'
-                  }`}
-                >
-                  <Settings size={16} strokeWidth={2.1} />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  aria-label="Sair da conta da loja"
-                  title="Sair"
-                  className={`h-[40px] px-2.5 rounded-[12px] border text-[12.5px] font-bold inline-flex items-center gap-1 shrink-0 transition-colors ${
-                    isRedTheme
-                      ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/12 hover:bg-[#FFFFFF]/20 text-[#FFFFFF]'
-                      : isDarkTheme
-                      ? 'border-[#2E2E3A] bg-[#1A1A22] hover:bg-[#2B1318] text-[#F4F4F5] hover:text-[#FCA5A5]'
-                      : 'border-[#E3E4E8] bg-white hover:bg-[#FDECEF] hover:border-[#F5C2CB] text-[#16181D] hover:text-[#A8203A]'
-                  }`}
-                >
-                  <LogOut size={15} strokeWidth={2.1} className="shrink-0" />
-                  <span>Sair</span>
-                </button>
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playNotificationSound('tap', false);
+                      setHeaderMenuOpen((prev) => !prev);
+                    }}
+                    aria-label="Menu de ações da loja"
+                    aria-expanded={headerMenuOpen}
+                    aria-haspopup="menu"
+                    title="Menu"
+                    className={`h-[40px] w-[40px] rounded-[12px] border inline-flex items-center justify-center shrink-0 transition-colors ${
+                      isRedTheme
+                        ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/12 hover:bg-[#FFFFFF]/20 text-[#FFFFFF]'
+                        : isDarkTheme
+                        ? 'border-[#2E2E3A] bg-[#1A1A22] hover:bg-[#272731] text-[#F4F4F5]'
+                        : 'border-[#E3E4E8] bg-white hover:bg-[#F3F4F6] text-[#16181D]'
+                    }`}
+                  >
+                    {headerMenuOpen ? (
+                      <X size={17} strokeWidth={2.2} />
+                    ) : (
+                      <Menu size={17} strokeWidth={2.2} />
+                    )}
+                  </button>
+
+                  {headerMenuOpen && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-40"
+                        onClick={() => setHeaderMenuOpen(false)}
+                        aria-hidden="true"
+                      />
+                      <div
+                        role="menu"
+                        aria-label="Opções da loja"
+                        className={`absolute right-0 mt-2 w-[212px] rounded-[16px] border p-1.5 shadow-xl z-50 ${
+                          isDarkTheme
+                            ? 'bg-[#18181F] border-[#2E2E3A] text-[#F4F4F5]'
+                            : 'bg-white border-[#E4E4E7] text-[#16181D]'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={syncingOrders}
+                          onClick={() => {
+                            setHeaderMenuOpen(false);
+                            void refreshStoreOrdersFromServer(false);
+                          }}
+                          className={`w-full h-[42px] px-3 rounded-[11px] text-[13.5px] font-semibold flex items-center gap-2.5 transition-colors disabled:opacity-60 ${
+                            isDarkTheme
+                              ? 'hover:bg-[#272731] text-[#F4F4F5]'
+                              : 'hover:bg-[#F4F4F5] text-[#16181D]'
+                          }`}
+                        >
+                          <RefreshCw
+                            size={15}
+                            strokeWidth={2.1}
+                            className={`shrink-0 ${syncingOrders ? 'animate-spin' : ''}`}
+                          />
+                          <span>Atualizar pedidos</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setHeaderMenuOpen(false);
+                            openProfileModal();
+                          }}
+                          className={`w-full h-[42px] px-3 rounded-[11px] text-[13.5px] font-semibold flex items-center gap-2.5 transition-colors ${
+                            isDarkTheme
+                              ? 'hover:bg-[#272731] text-[#F4F4F5]'
+                              : 'hover:bg-[#F4F4F5] text-[#16181D]'
+                          }`}
+                        >
+                          <Settings size={15} strokeWidth={2.1} className="shrink-0" />
+                          <span>Configurações</span>
+                        </button>
+                        <div
+                          className={`my-1 h-px ${
+                            isDarkTheme ? 'bg-[#27272F]' : 'bg-[#ECEDF0]'
+                          }`}
+                        />
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setHeaderMenuOpen(false);
+                            handleLogout();
+                          }}
+                          className={`w-full h-[42px] px-3 rounded-[11px] text-[13.5px] font-bold flex items-center gap-2.5 transition-colors ${
+                            isDarkTheme
+                              ? 'text-[#FCA5A5] hover:bg-[#2B1318]'
+                              : 'text-[#A8203A] hover:bg-[#FDECEF]'
+                          }`}
+                        >
+                          <LogOut size={15} strokeWidth={2.1} className="shrink-0" />
+                          <span>Sair da conta</span>
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
 
-            <div className="mt-3 flex items-center justify-between gap-2">
-              <span
-                className={`text-[11.5px] font-bold uppercase tracking-[0.05em] ${
-                  isRedTheme
-                    ? 'text-[#FFE4E6]/85'
-                    : isDarkTheme
-                    ? 'text-[#A1A1AA]'
-                    : 'text-[#5F6368]'
-                }`}
-              >
-                Tema
-              </span>
+            <div className="mt-3 flex items-center justify-center">
               <ThemeSwitcher
                 variant="compact"
                 surfaceTone={isRedTheme ? 'red' : isDarkTheme ? 'dark' : 'light'}
@@ -892,6 +1093,144 @@ export function StoreAdminApp({
                 <strong className="block text-[14px]">Cadastro em análise</strong>
                 Sua loja já pode montar o catálogo, mas só aparece no app do cliente
                 depois de aprovada pelo admin mestre.
+              </div>
+            )}
+
+            {/* Notificação ao vivo de pedido completo para o proprietário */}
+            {latestUnreadOrder && (
+              <div className="mb-3.5 rounded-[16px] border border-[#F2C6CB] bg-white shadow-[0_6px_20px_rgba(166,38,50,0.08)] overflow-hidden">
+                <div className="px-3.5 py-2.5 bg-[#FDF2F3] border-b border-[#F2C6CB] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-7 h-7 rounded-full bg-[#B01E23] text-white flex items-center justify-center shrink-0">
+                      <Bell size={14} strokeWidth={2.3} />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[12.5px] font-extrabold text-[#8E1519] truncate">
+                        Nova notificação · Pedido #{latestUnreadOrder.code}
+                      </div>
+                      <div className="text-[11px] font-semibold text-[#A62632]">
+                        {ORDER_STATUS_LABEL[latestUnreadOrder.status]} ·{' '}
+                        {formatShortDate(latestUnreadOrder.createdAt)}
+                        {latestUnreadOrder.statusHistory[0]?.timestamp
+                          ? ` às ${latestUnreadOrder.statusHistory[0].timestamp}`
+                          : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {unreadNotificationsCount > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setNotificationsOpen(true)}
+                        className="h-[28px] px-2 rounded-lg bg-white border border-[#F2C6CB] text-[11px] font-extrabold text-[#A62632] tabular-nums"
+                      >
+                        +{unreadNotificationsCount - 1}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => markOrderNotificationRead(latestUnreadOrder.id)}
+                      aria-label="Marcar notificação como lida"
+                      title="Marcar como lida"
+                      className="w-7 h-7 rounded-lg flex items-center justify-center text-[#8E1519] hover:bg-[#F9DDE0]"
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-3.5 space-y-2 text-[12.5px] text-[#16181D]">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[14px] font-extrabold text-[#16181D] leading-snug">
+                        {latestUnreadOrder.serviceName}
+                      </div>
+                      <div className="text-[12px] font-semibold text-[#5F6368] mt-0.5">
+                        Aparelho: <span className="text-[#16181D]">{latestUnreadOrder.deviceModel}</span>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-[15px] font-extrabold text-[#B01E23] tabular-nums">
+                        {latestUnreadOrder.total > 0
+                          ? formatBRLCents(latestUnreadOrder.total)
+                          : 'Sob orçamento'}
+                      </div>
+                      {latestUnreadOrder.pin && (
+                        <div className="text-[11px] font-bold text-[#5F6368] tabular-nums">
+                          PIN {latestUnreadOrder.pin}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-1.5 pt-1.5 border-t border-[#ECEDF0] text-[12px]">
+                    <div className="flex items-center gap-1.5 text-[#374151]">
+                      <User size={13} className="text-[#A62632] shrink-0" />
+                      <span className="font-bold text-[#16181D]">{latestUnreadOrder.clientName}</span>
+                      {latestUnreadOrder.clientPhone && (
+                        <span className="text-[#5F6368] tabular-nums">
+                          · {formatPhoneBR(latestUnreadOrder.clientPhone)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[#374151]">
+                      <MapPin size={13} className="text-[#A62632] shrink-0" />
+                      <span>
+                        {latestUnreadOrder.deliveryMode === 'retirada'
+                          ? `Retirar na loja (${currentStore.name} — ${currentStore.neighborhood})`
+                          : `Entrega: ${latestUnreadOrder.deliveryAddress || currentStore.city}`}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[#374151]">
+                      <CreditCard size={13} className="text-[#A62632] shrink-0" />
+                      <span>Pagamento: {latestUnreadOrder.paymentMethod}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[#374151]">
+                      <ShieldCheck size={13} className="text-[#A62632] shrink-0" />
+                      <span>
+                        {latestUnreadOrder.warrantyDays} dias de garantia ·{' '}
+                        {latestUnreadOrder.estimatedDeliveryLabel}
+                      </span>
+                    </div>
+                    {latestUnreadOrder.quoteNote && (
+                      <div className="rounded-[10px] bg-[#F8F9FA] border border-[#E5E7EB] px-2.5 py-1.5 text-[12px] text-[#374151]">
+                        <strong className="text-[#16181D]">Obs. do cliente:</strong>{' '}
+                        {latestUnreadOrder.quoteNote}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex gap-2 pt-1.5">
+                    {latestUnreadOrder.status === 'recebido' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleAdvanceWithWhatsApp(latestUnreadOrder.id, 'diagnostico')
+                        }
+                        className="flex-1 h-[40px] rounded-[11px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[13px] font-bold transition-colors"
+                      >
+                        Aceitar pedido
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        markOrderNotificationRead(latestUnreadOrder.id);
+                        setSelectedOrderId(latestUnreadOrder.id);
+                      }}
+                      className="flex-1 h-[40px] rounded-[11px] border border-[#D5D8DF] bg-white hover:bg-[#FAFAFB] text-[#16181D] text-[13px] font-bold transition-colors"
+                    >
+                      Ver pedido completo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNotificationsOpen(true)}
+                      className="h-[40px] px-3 rounded-[11px] border border-[#E3E4E8] bg-[#FAFAFB] text-[#5F6368] hover:text-[#16181D] text-[12.5px] font-bold shrink-0"
+                    >
+                      Todas
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -996,7 +1335,10 @@ export function StoreAdminApp({
                     >
                       <button
                         type="button"
-                        onClick={() => setSelectedOrderId(ord.id)}
+                        onClick={() => {
+                          markOrderNotificationRead(ord.id);
+                          setSelectedOrderId(ord.id);
+                        }}
                         className="w-full text-left"
                       >
                         <div className="flex justify-between items-center gap-2">
@@ -1478,9 +1820,7 @@ export function StoreAdminApp({
         className={`shrink-0 w-full h-[76px] pb-[env(safe-area-inset-bottom)] border-t flex px-1 pt-1.5 z-30 transition-colors duration-200 ${
           isDarkTheme
             ? 'bg-[#111115] border-[#27272F]'
-            : isRedTheme
-            ? 'bg-[#FFF3F4] border-[#EBC3C9]'
-            : 'bg-[#FFFFFF] border-[#ECEDF0] shadow-[0_-2px_10px_rgba(22,24,29,0.04)]'
+            : 'bg-[#FFFFFF] border-[#E4E4E7] shadow-[0_-2px_10px_rgba(22,24,29,0.04)]'
         }`}
       >
         {(
@@ -1506,8 +1846,6 @@ export function StoreAdminApp({
                     : 'font-bold text-[#B01E23]'
                   : isDarkTheme
                   ? 'font-semibold text-[#A1A1AA]'
-                  : isRedTheme
-                  ? 'font-semibold text-[#6E323A]'
                   : 'font-semibold text-[#5F6368]'
               }`}
             >
@@ -1854,6 +2192,222 @@ export function StoreAdminApp({
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Modal Central de Notificações de Pedidos Completos (Admin Proprietário) */}
+      {notificationsOpen && (
+        <div
+          className="absolute inset-0 bg-[#16181D]/55 z-50 flex items-end justify-center p-2.5"
+          onClick={() => setNotificationsOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Notificações de pedidos da loja"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full bg-white rounded-[20px] max-h-[88%] flex flex-col overflow-hidden shadow-2xl"
+          >
+            <div className="px-4 pt-4 pb-3 border-b border-[#ECEDF0] flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-9 h-9 rounded-[12px] bg-[#FDF2F3] text-[#B01E23] flex items-center justify-center shrink-0">
+                  <Bell size={18} strokeWidth={2.2} />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-[16px] font-extrabold text-[#16181D] leading-tight">
+                    Notificações de pedidos
+                  </h2>
+                  <p className="text-[12px] text-[#5F6368] truncate">
+                    {unreadNotificationsCount > 0
+                      ? `${unreadNotificationsCount} pedido(s) aguardando leitura`
+                      : 'Todos os pedidos foram visualizados'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNotificationsOpen(false)}
+                aria-label="Fechar notificações"
+                className="w-9 h-9 rounded-full bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#16181D] flex items-center justify-center shrink-0"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="px-4 py-2.5 border-b border-[#ECEDF0] flex items-center justify-between gap-2 shrink-0 bg-[#FAFAFB]">
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setNotifFilter('nao_lidas')}
+                  className={`h-[34px] px-3 rounded-[10px] text-[12.5px] font-bold transition-colors ${
+                    notifFilter === 'nao_lidas'
+                      ? 'bg-[#16181D] text-white'
+                      : 'bg-white border border-[#E3E4E8] text-[#5F6368]'
+                  }`}
+                >
+                  Não lidas ({unreadNotificationsCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNotifFilter('todas')}
+                  className={`h-[34px] px-3 rounded-[10px] text-[12.5px] font-bold transition-colors ${
+                    notifFilter === 'todas'
+                      ? 'bg-[#16181D] text-white'
+                      : 'bg-white border border-[#E3E4E8] text-[#5F6368]'
+                  }`}
+                >
+                  Todas ({storeOrders.length})
+                </button>
+              </div>
+              {unreadNotificationsCount > 0 && (
+                <button
+                  type="button"
+                  onClick={markAllOrderNotificationsRead}
+                  className="text-[12px] font-bold text-[#A62632] hover:underline shrink-0"
+                >
+                  Marcar lidas
+                </button>
+              )}
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3 bg-[#FAFAFB]">
+              {filteredNotificationOrders.length === 0 ? (
+                <div className="rounded-[14px] border border-[#E3E4E8] bg-white p-6 text-center">
+                  <div className="text-[14px] font-bold text-[#16181D]">
+                    {notifFilter === 'nao_lidas'
+                      ? 'Nenhuma notificação pendente'
+                      : 'Nenhum pedido recebido ainda'}
+                  </div>
+                  <p className="text-[12.5px] text-[#5F6368] mt-1">
+                    Quando um cliente fizer um pedido ou orçamento para {currentStore.name}, o pedido completo aparecerá aqui.
+                  </p>
+                </div>
+              ) : (
+                filteredNotificationOrders.map((ord) => {
+                  const isUnread = !readOrderIdSet.has(ord.id);
+                  const badge = getOrderStatusStyle(ord.status);
+                  return (
+                    <div
+                      key={ord.id}
+                      className={`rounded-[14px] border bg-white p-3.5 space-y-2.5 transition-colors ${
+                        isUnread
+                          ? 'border-[#F2C6CB] shadow-[0_2px_12px_rgba(176,30,35,0.08)]'
+                          : 'border-[#E3E4E8]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            {isUnread && (
+                              <span
+                                className="w-2 h-2 rounded-full bg-[#B01E23] shrink-0"
+                                aria-label="Não lida"
+                              />
+                            )}
+                            <span className="text-[14px] font-extrabold text-[#16181D] tabular-nums">
+                              Pedido #{ord.code}
+                            </span>
+                            <span
+                              className={`text-[10.5px] font-bold px-2 py-0.5 rounded-[7px] ${badge.bg} ${badge.text}`}
+                            >
+                              {ORDER_STATUS_LABEL[ord.status]}
+                            </span>
+                          </div>
+                          <div className="text-[11.5px] text-[#5F6368] mt-0.5">
+                            {formatShortDate(ord.createdAt)}
+                            {ord.statusHistory[0]?.timestamp
+                              ? ` · ${ord.statusHistory[0].timestamp}`
+                              : ''}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-[14.5px] font-extrabold text-[#B01E23] tabular-nums">
+                            {ord.total > 0 ? formatBRLCents(ord.total) : 'Sob orçamento'}
+                          </div>
+                          {ord.pin && (
+                            <div className="text-[11px] font-bold text-[#5F6368] tabular-nums">
+                              PIN {ord.pin}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="rounded-[11px] bg-[#FAFAFB] border border-[#ECEDF0] p-2.5 space-y-1.5 text-[12px] text-[#374151]">
+                        <div>
+                          <span className="font-bold text-[#16181D]">Produto/Serviço:</span>{' '}
+                          {ord.serviceName}
+                        </div>
+                        <div>
+                          <span className="font-bold text-[#16181D]">Aparelho:</span>{' '}
+                          {ord.deviceModel}
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <User size={12} className="text-[#A62632] shrink-0" />
+                          <span className="font-bold text-[#16181D]">{ord.clientName}</span>
+                          {ord.clientPhone && (
+                            <span className="inline-flex items-center gap-1 text-[#5F6368] tabular-nums">
+                              <Phone size={11} className="shrink-0" />
+                              {formatPhoneBR(ord.clientPhone)}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-start gap-1.5">
+                          <MapPin size={12} className="text-[#A62632] shrink-0 mt-0.5" />
+                          <span>
+                            {ord.deliveryMode === 'retirada'
+                              ? `Retirar na loja (${currentStore.name} — ${currentStore.neighborhood})`
+                              : `Entrega: ${ord.deliveryAddress || currentStore.city}`}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <CreditCard size={12} className="text-[#A62632] shrink-0" />
+                          <span>Pagamento: {ord.paymentMethod}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <ShieldCheck size={12} className="text-[#A62632] shrink-0" />
+                          <span>
+                            {ord.warrantyDays} dias de garantia · {ord.estimatedDeliveryLabel}
+                          </span>
+                        </div>
+                        {ord.quoteNote && (
+                          <div className="pt-1 border-t border-[#E5E7EB]">
+                            <span className="font-bold text-[#16181D]">Observação:</span>{' '}
+                            {ord.quoteNote}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex gap-2">
+                        {ord.status === 'recebido' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNotificationsOpen(false);
+                              handleAdvanceWithWhatsApp(ord.id, 'diagnostico');
+                            }}
+                            className="flex-1 h-[38px] rounded-[10px] bg-[var(--brand)] text-white text-[12.5px] font-bold"
+                          >
+                            Aceitar pedido
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            markOrderNotificationRead(ord.id);
+                            setNotificationsOpen(false);
+                            setSelectedOrderId(ord.id);
+                          }}
+                          className="flex-1 h-[38px] rounded-[10px] border border-[#D5D8DF] bg-white text-[#16181D] text-[12.5px] font-bold"
+                        >
+                          Abrir pedido
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
         </div>
       )}
 

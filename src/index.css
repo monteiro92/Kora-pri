@@ -49,41 +49,41 @@ html[data-theme="claro"] {
 
 html[data-theme="vermelho"] {
   --zunet-header-red: #B01E23;
-  --zunet-surface-cream: #F8E5E7;
+  --zunet-surface-cream: #FFFFFF;
   --brand: #B01E23;
   --brand-hover: #8E1519;
-  --brand-soft: #F9DCE0;
-  --bg-surface: #FFF7F7;
-  --bg-app: #F8E5E7;
+  --brand-soft: #F4F4F5;
+  --bg-surface: #FFFFFF;
+  --bg-app: #FFFFFF;
   --bg-input: #FFFFFF;
-  --text-primary: #2B090D;
-  --text-secondary: #6E323A;
-  --border-card: #EBC3C9;
-  --border-subtle: #EBC3C9;
+  --text-primary: #111111;
+  --text-secondary: #52525B;
+  --border-card: #E4E4E7;
+  --border-subtle: #E4E4E7;
 
-  --z-canvas: #F8E5E7;
-  --z-surface: #FFF7F7;
-  --z-surface-subtle: #F5D9DD;
-  --z-surface-hover: #EFCBD0;
-  --z-surface-tinted: #FCE4E7;
+  --z-canvas: #F8F8F9;
+  --z-surface: #FFFFFF;
+  --z-surface-subtle: #F4F4F5;
+  --z-surface-hover: #E4E4E7;
+  --z-surface-tinted: #FFFFFF;
   --z-input-bg: #FFFFFF;
-  --z-border: #EBC3C9;
-  --z-border-strong: #DDA7B0;
-  --z-ink: #2B090D;
-  --z-ink-secondary: #6E323A;
-  --z-ink-muted: #84454E;
+  --z-border: #E4E4E7;
+  --z-border-strong: #D4D4D8;
+  --z-ink: #111111;
+  --z-ink-secondary: #52525B;
+  --z-ink-muted: #71717A;
   --z-brand: #B01E23;
   --z-brand-hover: #8E1519;
-  --z-brand-soft: #F9DCE0;
-  --z-brand-border: #E4A6B0;
-  --z-brand-ink: #8E1519;
-  --z-sidebar-bg: #8E1519;
-  --z-sidebar-border: rgba(255, 255, 255, 0.16);
+  --z-brand-soft: #F4F4F5;
+  --z-brand-border: #B01E23;
+  --z-brand-ink: #B01E23;
+  --z-sidebar-bg: #B01E23;
+  --z-sidebar-border: rgba(255, 255, 255, 0.18);
   --z-sidebar-ink: #FFFFFF;
-  --z-sidebar-muted: rgba(255, 232, 234, 0.82);
+  --z-sidebar-muted: rgba(255, 255, 255, 0.85);
   --z-header-bg: #B01E23;
   --z-header-ink: #FFFFFF;
-  --z-header-border: rgba(255, 255, 255, 0.16);
+  --z-header-border: rgba(255, 255, 255, 0.18);
 }
 
 html[data-theme="escuro"],
@@ -1028,7 +1028,7 @@ html.dark {
     color: #9393A0;
   }
 
-  /* ---------- TEMA VERMELHO (fundo e elementos em tons de vermelho ZUNET) ---------- */
+  /* ---------- TEMA VERMELHO (estritamente vermelho ZUNET e branco, sem tons rosados) ---------- */
   html[data-theme="vermelho"] :is(
     .bg-\[\#F8F9FA\],
     .bg-\[\#F8F8F9\],
@@ -1056,7 +1056,7 @@ html.dark {
     .bg-\[\#ffffff\],
     .bg-\[\#FFFDFD\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="theme-red:bg-"]) {
-    background-color: var(--z-surface);
+    background-color: #FFFFFF;
   }
 
   html[data-theme="vermelho"] :is(
@@ -1069,7 +1069,26 @@ html.dark {
     .bg-\[\#F1F1F1\],
     .bg-\[\#F0F0F0\],
     .bg-\[\#EFEFF1\],
-    .bg-\[\#EEF0F3\]
+    .bg-\[\#EEF0F3\],
+    .bg-\[\#FEF2F2\],
+    .bg-\[\#FEF2F2\]\/60,
+    .bg-\[\#FEF2F2\]\/40,
+    .bg-\[\#FDF2F3\],
+    .bg-\[\#FDF2F3\]\/70,
+    .bg-\[\#FFF1F2\],
+    .bg-\[\#FDECEF\],
+    .bg-\[\#FBEDED\],
+    .bg-\[\#FFF5F5\],
+    .bg-\[\#FDF2F2\],
+    .bg-\[\#FFE4E6\],
+    .bg-\[\#FEE2E2\],
+    .bg-\[\#FBEAEC\],
+    .bg-\[\#FBEAEC\]\/60,
+    .bg-\[\#FBEDEE\],
+    .bg-\[\#FFF3F4\],
+    .bg-\[\#FFF2F3\],
+    .bg-\[\#F5D9DD\],
+    .bg-\[\#F5D0D0\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="theme-red:bg-"]) {
     background-color: var(--z-surface-subtle);
   }
@@ -1081,7 +1100,7 @@ html.dark {
     .bg-\[\#111827\],
     .bg-\[\#0F172A\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="theme-red:bg-"]) {
-    background-color: #7F1217;
+    background-color: #B01E23;
   }
 
   html[data-theme="vermelho"] :is(
@@ -1092,6 +1111,7 @@ html.dark {
     .text-\[\#0F172A\],
     .text-\[\#18181B\],
     .text-\[\#222222\],
+    .text-\[\#2B090D\],
     .text-\[\#333333\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="theme-red:text-"]) {
     color: var(--z-ink);
@@ -1105,7 +1125,8 @@ html.dark {
     .text-\[\#374151\],
     .text-\[\#555555\],
     .text-\[\#64748B\],
-    .text-\[\#475569\]
+    .text-\[\#475569\],
+    .text-\[\#6E323A\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="theme-red:text-"]) {
     color: var(--z-ink-secondary);
   }
@@ -1125,7 +1146,15 @@ html.dark {
     .border-\[\#F0F1F4\],
     .border-\[\#F3F4F6\],
     .border-\[\#F4F4F5\],
-    .border-\[\#F1F5F9\]
+    .border-\[\#F1F5F9\],
+    .border-\[\#FECACA\],
+    .border-\[\#FECDD3\],
+    .border-\[\#F5C2CB\],
+    .border-\[\#F5CBD1\],
+    .border-\[\#F5D0D0\],
+    .border-\[\#E8BDC4\],
+    .border-\[\#EBC3C9\],
+    .border-\[\#F2C6CB\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="theme-red:border-"]) {
     border-color: var(--z-border);
   }

@@ -2478,7 +2478,12 @@ export function ClientApp({
                   : 'bg-[#B01E23] text-[#FFFFFF]'
               }`}
             >
-              <div className="flex items-center justify-end">
+              <div className="flex items-center justify-between">
+                <ZunetLogo
+                  size="lg"
+                  dark={theme !== 'claro'}
+                  showWordmark={false}
+                />
                 <button
                   type="button"
                   onClick={() => setMenuDrawerOpen(false)}
@@ -2605,8 +2610,14 @@ export function ClientApp({
               </div>
             </nav>
 
-            {currentUser && (
-              <div className="p-3 border-t border-[#F3F4F6]">
+            <div className="shrink-0 p-3 pb-[max(14px,env(safe-area-inset-bottom))] border-t border-[#F3F4F6] space-y-2.5">
+              <ThemeSwitcher
+                variant="compact"
+                surfaceTone={theme === 'escuro' ? 'dark' : 'light'}
+                className="max-w-none"
+                onThemeChange={handleThemeToast}
+              />
+              {currentUser && (
                 <button
                   type="button"
                   onClick={() => {
@@ -2618,8 +2629,8 @@ export function ClientApp({
                   <LogOut size={17} />
                   <span>Sair da conta</span>
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </aside>
         </div>
       )}

@@ -167,7 +167,7 @@ export function getInitials(name: string): string {
 export function buildWhatsAppUrl(phone: string, message: string): string {
   const digits = phone.replace(/\D/g, '');
   const full = digits.startsWith('55') ? digits : `55${digits}`;
-  return `https://wa.me/${full}?text=${encodeURIComponent(message)}`;
+  return `https://api.whatsapp.com/send?phone=${full}&text=${encodeURIComponent(message)}`;
 }
 
 export function getStoreCatalogSummary(services: ServiceItem[], storeId: string): {

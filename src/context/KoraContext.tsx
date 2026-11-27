@@ -2335,6 +2335,11 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       storeName: store?.name || order.storeName,
       trackingUrl,
       pin,
+      orderCode: order.code,
+      deviceModel: order.deviceModel,
+      status: order.status,
+      storeNeighborhood: store?.neighborhood,
+      storeCity: store?.city,
     });
     const whatsappUrl = buildWhatsAppLinkWithOptionalPhone(order.clientPhone, whatsappMessage);
 
@@ -2639,6 +2644,8 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       nextStatus,
       trackingUrl,
       pin: nextStatus === 'entregue' || nextStatus === 'cancelado' ? undefined : resolvedPin,
+      storeNeighborhood: store?.neighborhood,
+      storeCity: store?.city,
     });
     const whatsappUrl = buildWhatsAppLinkWithOptionalPhone(order.clientPhone, whatsappMessage);
 

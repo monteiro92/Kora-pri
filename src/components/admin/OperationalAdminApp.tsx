@@ -344,7 +344,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
   const sidebarClass = isLightTheme
     ? 'bg-[#FFFFFF] text-[#09090B] border-r border-[#E4E4E7]'
     : isRedTheme
-    ? 'bg-[#8E1519] text-[#FFFFFF] border-r border-[#FFFFFF]/15'
+    ? 'bg-[#B01E23] text-[#FFFFFF] border-r border-[#FFFFFF]/18'
     : 'bg-[#111115] text-[#F4F4F5] border-r border-[#24242C]';
   const mobileHeaderClass = isLightTheme
     ? 'bg-[#FFFFFF] text-[#09090B] border-b border-[#E4E4E7]'
@@ -367,7 +367,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                 isLightTheme
                   ? 'text-[#52525B]'
                   : isRedTheme
-                  ? 'text-[#FFE4E6]/85'
+                  ? 'text-[#FFFFFF]/85'
                   : 'text-white/60'
               }`}
             >
@@ -387,12 +387,12 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                   className={`w-full h-[44px] px-3.5 rounded-[12px] text-[13.5px] font-semibold flex items-center gap-3 transition-colors ${
                     active
                       ? isRedTheme
-                        ? 'bg-[#FFFFFF] text-[#8E1519] shadow-xs'
+                        ? 'bg-[#FFFFFF] text-[#B01E23] shadow-xs'
                         : 'bg-[var(--brand)] text-white'
                       : isLightTheme
                       ? 'text-[#3F3F46] hover:bg-[#F4F4F5] hover:text-[#09090B]'
                       : isRedTheme
-                      ? 'text-[#FFE4E6] hover:bg-white/12 hover:text-white'
+                      ? 'text-[#FFFFFF]/90 hover:bg-white/14 hover:text-white'
                       : 'text-white/75 hover:bg-white/10 hover:text-white'
                   }`}
                 >

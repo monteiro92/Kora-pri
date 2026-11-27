@@ -21,8 +21,6 @@ export function ZunetBottomNav({
 
   const navSurfaceClass = isDark
     ? 'bg-[#111115] border-t border-[#27272F]'
-    : isRed
-    ? 'bg-[#FFF3F4] border-t border-[#EBC3C9]'
     : 'bg-[#FFFFFF] border-t border-[#E4E4E7]';
 
   const activeColorClass = isDark
@@ -32,14 +30,12 @@ export function ZunetBottomNav({
   const inactiveColorClass = isDark
     ? 'text-[#A1A1AA] hover:text-[#F4F4F5] font-medium'
     : isRed
-    ? 'text-[#6E323A] hover:text-[#2B090D] font-medium'
+    ? 'text-[#52525B] hover:text-[#111111] font-medium'
     : 'text-[#555555] hover:text-[#111111] font-medium';
 
   const fabBorderClass = isDark
     ? 'border-[#111115] bg-[#D92D36] hover:bg-[#B91C1C]'
-    : isRed
-    ? 'border-[#FFF3F4] bg-[#B01E23] hover:bg-[#8E1519]'
-    : 'border-[#FFFFFF] bg-[#B01E23] hover:bg-[#96181D]';
+    : 'border-[#FFFFFF] bg-[#B01E23] hover:bg-[#8E1519]';
 
   const fabLabelClass = isDark ? 'text-[#F87171]' : 'text-[#B01E23]';
 

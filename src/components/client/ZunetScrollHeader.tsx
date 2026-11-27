@@ -231,17 +231,9 @@ export function ZunetScrollHeader({
     ? 'bg-[#F8FAFC] border-t border-b border-[#E2E8F0]'
     : isDark
     ? 'bg-[#141418] border-t border-b border-[#27272F]'
-    : 'bg-[#F5D9DD] border-b border-[#E8BDC4]';
-  const locationTextClass = isDark
-    ? 'text-[#F4F4F5]'
-    : isLight
-    ? 'text-[#111111]'
-    : 'text-[#2B090D]';
-  const locationChevronClass = isDark
-    ? 'text-[#A1A1AA]'
-    : isLight
-    ? 'text-[#555555]'
-    : 'text-[#6E323A]';
+    : 'bg-[#FFFFFF] border-b border-[#E4E4E7]';
+  const locationTextClass = isDark ? 'text-[#F4F4F5]' : 'text-[#111111]';
+  const locationChevronClass = isDark ? 'text-[#A1A1AA]' : 'text-[#52525B]';
   const pinColorClass = isDark ? 'text-[#F87171]' : 'text-[#B01E23]';
 
   return (

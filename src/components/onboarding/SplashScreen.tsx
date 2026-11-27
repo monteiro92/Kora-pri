@@ -1,10 +1,14 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect } from 'react';
+import { Wrench } from 'lucide-react';
+import { applyZunetThemeToDocument, useZunetTheme } from '../../context/ThemeContext';
 
 interface SplashScreenProps {
   onFinish: () => void;
   durationMs?: number;
   cityName?: string;
 }
+
+const SPLASH_CHROME_COLOR = '#5E1517';
 
 const OPENING_TILES = [
   {
@@ -32,22 +36,7 @@ const OPENING_TILES = [
     id: 'assistencias',
     label: 'Assistências',
     posClass: 'zunet-open-tile-2',
-    icon: (
-      <svg
-        width="38"
-        height="38"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="#FFFFFF"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M14.7 6.3a4 4 0 0 0 4.9 4.9L20 11.6 12.6 19a2.1 2.1 0 0 1-3-3L17 8.6z" />
-        <path d="M14.7 6.3L17 4l3 3-2.3 2.3" />
-      </svg>
-    ),
+    icon: <Wrench size={34} strokeWidth={1.8} color="#FFFFFF" aria-hidden="true" />,
   },
   {
     id: 'acessorios',
@@ -119,14 +108,38 @@ export function SplashScreen({
   onFinish,
   durationMs = 4800,
 }: SplashScreenProps) {
-  useEffect(() => {
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    const previousThemeColor = themeMeta?.getAttribute('content');
+  const { theme } = useZunetTheme();
 
-    if (themeMeta) {
-      themeMeta.setAttribute('content', '#7A1D1D');
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.style.colorScheme = 'dark';
+    root.style.backgroundColor = SPLASH_CHROME_COLOR;
+    document.body.style.backgroundColor = SPLASH_CHROME_COLOR;
+
+    let themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (!themeMeta) {
+      themeMeta = document.createElement('meta');
+      themeMeta.setAttribute('name', 'theme-color');
+      document.head.appendChild(themeMeta);
     }
+    themeMeta.setAttribute('content', SPLASH_CHROME_COLOR);
 
+    let appleMeta = document.querySelector(
+      'meta[name="apple-mobile-web-app-status-bar-style"]'
+    );
+    if (!appleMeta) {
+      appleMeta = document.createElement('meta');
+      appleMeta.setAttribute('name', 'apple-mobile-web-app-status-bar-style');
+      document.head.appendChild(appleMeta);
+    }
+    appleMeta.setAttribute('content', 'black-translucent');
+
+    return () => {
+      applyZunetThemeToDocument(theme);
+    };
+  }, [theme]);
+
+  useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
@@ -137,9 +150,6 @@ export function SplashScreen({
 
     return () => {
       window.clearTimeout(finishTimer);
-      if (themeMeta && previousThemeColor != null) {
-        themeMeta.setAttribute('content', previousThemeColor);
-      }
     };
   }, [onFinish, durationMs]);
 
@@ -147,7 +157,7 @@ export function SplashScreen({
     <div
       role="status"
       aria-label="Iniciando ZUNET"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C0A0B] select-none overflow-hidden zunet-open-overlay"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#5E1517] select-none overflow-hidden zunet-open-overlay"
       style={{ '--zunet-open-duration': `${durationMs}ms` } as React.CSSProperties}
     >
       {/* Palco full-viewport com gradiente radial carmesim da abertura */}
@@ -163,7 +173,7 @@ export function SplashScreen({
         {/* Container centralizado mobile-first */}
         <div className="relative w-full max-w-[390px] h-full max-h-[844px] flex flex-col items-center">
           {/* Título e subtítulo da abertura */}
-          <div className="zunet-open-ttl absolute left-0 right-0 top-[max(56px,9.5dvh)] px-6 text-center z-10">
+          <div className="zunet-open-ttl absolute left-0 right-0 top-[calc(env(safe-area-inset-top,0px)+max(48px,8dvh))] px-6 text-center z-10">
             <h1 className="text-[30px] sm:text-[32px] font-extrabold tracking-[-0.02em] leading-[1.12] text-[#FFFFFF]">
               Precisou? Encontrou!
             </h1>

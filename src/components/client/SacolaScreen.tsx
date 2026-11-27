@@ -33,6 +33,7 @@ import { CartItem, DeliveryMode, Order, OrderStatus, Store } from '../../types';
 import {
   buildWhatsAppUrl,
   formatBRL,
+  formatBRLCents,
   formatShortDate,
 } from '../../utils/format';
 import { playNotificationSound } from '../../utils/notificationSounds';
@@ -290,37 +291,76 @@ export function SacolaScreen({
     [state.stores, state.cart, activeStores]
   );
 
-  const deliverySummaryText =
-    deliveryMode === 'retirada'
-      ? `Retirar na loja (${primaryStore?.name ?? 'Loja selecionada'} — ${primaryStore?.neighborhood ?? 'Centro'}, ${cityName} - MA)`
-      : `Entrega em ${selectedDeliveryOption.label}, ${cityName} - MA (${selectedDeliveryOption.feeLabel})`;
-
   const whatsappMessage = useMemo(() => {
-    const itemLines = state.cart.map((item) => {
-      const qty = Math.max(1, itemQuantities[item.id] ?? 1);
-      const priceLabel =
-        item.price > 0 ? formatBRL(item.price * qty) : 'Sob orçamento';
-      const qtyPrefix = qty > 1 ? `${qty}x ` : '';
-      return `• ${qtyPrefix}${item.serviceName} (${item.deviceModel}) — ${priceLabel}`;
-    });
+    const storeName = primaryStore?.name ?? 'Loja selecionada';
+    const storeNeighborhood = primaryStore?.neighborhood ?? 'Centro';
 
-    const lines = [
-      `Olá, ${primaryStore?.name ?? 'Loja selecionada'}! Vim pela ZUNET e quero confirmar meu pedido:`,
+    const lines: string[] = [
+      `👋 *Olá,* ${storeName}!`,
       '',
-      ...itemLines,
+      '📲 Vim pela ZUNET e quero confirmar meu pedido:',
       '',
-      `Recebimento: ${deliverySummaryText}`,
-      `Pagamento: ${paymentMethod}`,
     ];
+
+    if (state.cart.length === 1) {
+      const item = state.cart[0];
+      const qty = Math.max(1, itemQuantities[item.id] ?? 1);
+      const qtyPrefix = qty > 1 ? `${qty}x ` : '';
+      const modelSuffix = item.deviceModel ? ` (${item.deviceModel})` : '';
+      const priceLabel =
+        item.price > 0 ? formatBRLCents(item.price * qty) : 'Sob orçamento';
+
+      lines.push(
+        `🔧 *Produto/Serviço:* ${qtyPrefix}${item.serviceName}${modelSuffix}`,
+        '',
+        `💰 *Valor:* ${priceLabel}`
+      );
+    } else {
+      const itemLines = state.cart.map((item) => {
+        const qty = Math.max(1, itemQuantities[item.id] ?? 1);
+        const priceLabel =
+          item.price > 0 ? formatBRLCents(item.price * qty) : 'Sob orçamento';
+        const qtyPrefix = qty > 1 ? `${qty}x ` : '';
+        const modelSuffix = item.deviceModel ? ` (${item.deviceModel})` : '';
+        return `• ${qtyPrefix}${item.serviceName}${modelSuffix} — ${priceLabel}`;
+      });
+
+      lines.push(
+        '🔧 *Produtos/Serviços:*',
+        ...itemLines,
+        '',
+        `💰 *Valor:* ${subtotal > 0 ? formatBRLCents(subtotal) : 'Sob orçamento'}`
+      );
+    }
+
+    lines.push('');
+
+    if (deliveryMode === 'retirada') {
+      lines.push(
+        '🏪 *Recebimento:* Retirar na loja',
+        `📍 Local: ${storeName} — ${storeNeighborhood}, ${cityName} - MA`
+      );
+    } else {
+      lines.push(
+        `🚚 *Recebimento:* Entrega (${selectedDeliveryOption.feeLabel})`,
+        `📍 Local: ${selectedDeliveryOption.label}, ${cityName} - MA`
+      );
+    }
+
+    lines.push('', `💳 *Pagamento:* ${paymentMethod}`);
 
     if (appliedCoupon && couponDiscount > 0) {
       lines.push(
-        `Cupom: ${appliedCoupon} (-${formatBRL(couponDiscount)})`
+        '',
+        `🏷️ *Cupom:* ${appliedCoupon} (-${formatBRLCents(couponDiscount)})`
       );
     }
 
     lines.push(
-      `Total: ${subtotal > 0 ? formatBRL(finalTotal) : 'Sob orçamento'}`
+      '',
+      `🧾 *Total: ${subtotal > 0 ? formatBRLCents(finalTotal) : 'Sob orçamento'}*`,
+      '',
+      '✅ Aguardo a confirmação do pedido. Obrigado!'
     );
 
     return lines.join('\n');
@@ -328,7 +368,11 @@ export function SacolaScreen({
     state.cart,
     itemQuantities,
     primaryStore?.name,
-    deliverySummaryText,
+    primaryStore?.neighborhood,
+    deliveryMode,
+    selectedDeliveryOption.label,
+    selectedDeliveryOption.feeLabel,
+    cityName,
     paymentMethod,
     appliedCoupon,
     couponDiscount,
@@ -1285,11 +1329,11 @@ export function SacolaScreen({
 
       {/* Barra Fixa de Finalização (matching mockup "Finalizar pedido via Pix · R$ X") */}
       {bagSubTab === 'itens' && state.cart.length > 0 && (
-        <div className="shrink-0 px-3.5 pt-2 pb-3.5 bg-[var(--z-surface)] border-t border-[var(--z-border)] z-20">
+        <div className="shrink-0 px-3.5 pt-2.5 pb-[32px] bg-[var(--z-surface)] border-t border-[var(--z-border)] z-20">
           <button
             type="button"
             onClick={handleOpenWhatsAppSheet}
-            className="w-full h-[42px] rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] active:scale-[0.985] text-[#FFFFFF] px-3.5 flex items-center justify-between gap-2 shadow-[0_4px_12px_rgba(185,28,28,0.22)] transition-all"
+            className="w-full h-[46px] rounded-[14px] bg-[#B01E23] hover:bg-[#8E1519] active:scale-[0.985] text-[#FFFFFF] px-4 flex items-center justify-between gap-2 shadow-[0_4px_12px_rgba(176,30,35,0.22)] transition-all"
           >
             <span className="text-[13.5px] font-bold tracking-[-0.1px] truncate">
               {paymentMethod.startsWith('Pix')

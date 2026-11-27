@@ -61,11 +61,11 @@
           if (saved === 'escuro') root.classList.add('dark');
           if (saved === 'vermelho') root.classList.add('theme-red');
           if (saved === 'claro') root.classList.add('theme-light');
-          root.style.colorScheme = saved === 'escuro' ? 'dark' : 'light';
-          var bg = saved === 'vermelho' ? '#B01E23' : saved === 'escuro' ? '#09090B' : '#FFFFFF';
-          root.style.backgroundColor = bg;
+          root.style.colorScheme = 'dark';
+          var splashBg = '#5E1517';
+          root.style.backgroundColor = splashBg;
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', bg);
+          if (meta) meta.setAttribute('content', splashBg);
         } catch (e) {}
       })();
     </script>

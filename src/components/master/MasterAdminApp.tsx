@@ -490,15 +490,15 @@ export function MasterAdminApp({
   const sidebarSurfaceClass = isLightTheme
     ? 'bg-[#FFFFFF] text-[#09090B] border-b lg:border-b-0 lg:border-r border-[#E4E4E7]'
     : isRedTheme
-    ? 'bg-[#8E1519] text-[#FFFFFF] border-b lg:border-b-0 lg:border-r border-[#FFFFFF]/15'
+    ? 'bg-[#B01E23] text-[#FFFFFF] border-b lg:border-b-0 lg:border-r border-[#FFFFFF]/18'
     : 'bg-[#111115] text-[#F4F4F5] border-b lg:border-b-0 lg:border-r border-[#24242C]';
   const sidebarInactiveItemClass = isLightTheme
     ? 'bg-transparent text-[#3F3F46] hover:bg-[#F4F4F5] hover:text-[#09090B]'
     : isRedTheme
-    ? 'bg-transparent text-[#FFE4E6] hover:bg-[#FFFFFF]/12 hover:text-[#FFFFFF]'
+    ? 'bg-transparent text-[#FFFFFF]/90 hover:bg-[#FFFFFF]/14 hover:text-[#FFFFFF]'
     : 'bg-transparent text-[#D4D4D8] hover:bg-[#FFFFFF]/10 hover:text-[#FFFFFF]';
   const sidebarActiveItemClass = isRedTheme
-    ? 'bg-[#FFFFFF] text-[#8E1519] shadow-xs'
+    ? 'bg-[#FFFFFF] text-[#B01E23] shadow-xs'
     : 'bg-[var(--brand)] text-[#FFFFFF]';
   const sidebarDividerClass = isLightTheme
     ? 'border-[#E4E4E7]'
@@ -559,12 +559,12 @@ export function MasterAdminApp({
                     className={`shrink-0 ${
                       active
                         ? isRedTheme
-                          ? 'text-[#8E1519]'
+                          ? 'text-[#B01E23]'
                           : 'text-[#FFFFFF]'
                         : isLightTheme
                         ? 'text-[#71717A]'
                         : isRedTheme
-                        ? 'text-[#FECDD3]'
+                        ? 'text-[#FFFFFF]/80'
                         : 'text-[#9CA3AF]'
                     }`}
                   />
@@ -574,7 +574,7 @@ export function MasterAdminApp({
                   <span
                     className={`min-w-[20px] h-[20px] px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center tabular-nums ${
                       active && isRedTheme
-                        ? 'bg-[#8E1519]/15 text-[#8E1519]'
+                        ? 'bg-[#B01E23]/12 text-[#B01E23]'
                         : isLightTheme && !active
                         ? 'bg-[#F4F4F5] text-[#09090B]'
                         : 'bg-white/20 text-white'
@@ -605,7 +605,7 @@ export function MasterAdminApp({
                   isLightTheme
                     ? 'text-[#52525B]'
                     : isRedTheme
-                    ? 'text-[#FFE4E6]/80'
+                    ? 'text-[#FFFFFF]/80'
                     : 'text-[#B8BCC6]'
                 }`}
               >
