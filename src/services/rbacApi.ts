@@ -1,4 +1,4 @@
-import { PlanId, StoreStatus } from '../types';
+import { Order, PlanId, StoreStatus, SupportTicket } from '../types';
 
 export interface AdminPermissions {
   canManageStores: boolean;
@@ -146,7 +146,7 @@ export async function registerStoreOwnerApi(payload: {
   city?: string;
   categoryLabel?: string;
   plan?: PlanId;
-}): Promise<{ ok: true; token: string; storeId: string; status: StoreStatus }> {
+}): Promise<{ ok: true; token: string; storeId: string; status: StoreStatus; store?: ManagedStoreRecord }> {
   const res = await fetch('/api/auth/store-register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -265,6 +265,7 @@ export async function fetchAdminStoresApi(
 export async function createAdminStoreApi(
   token: string,
   payload: {
+    storeId?: string;
     storeName: string;
     ownerName: string;
     ownerEmail: string;
@@ -346,5 +347,119 @@ export async function fetchAdminAuditLogsApi(
     headers: authHeaders(token),
     cache: 'no-store',
   });
+  return parseJson(res);
+}
+
+// =====================================================================
+// Public Stores + Cross-Panel Orders & Support Tickets Sync
+// =====================================================================
+export async function fetchPublicStoresApi(): Promise<{ stores: ManagedStoreRecord[] }> {
+  const res = await fetch('/api/public/stores', {
+    method: 'GET',
+    cache: 'no-store',
+  });
+  return parseJson(res);
+}
+
+export async function createOrderApi(
+  order: Partial<Order> & { storeId: string; serviceName: string }
+): Promise<{ ok: true; order: Order }> {
+  const res = await fetch('/api/orders', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(order),
+  });
+  return parseJson(res);
+}
+
+export async function fetchStoreOrdersApi(
+  token: string,
+  storeId: string
+): Promise<{ orders: Order[] }> {
+  const res = await fetch(`/api/store/${encodeURIComponent(storeId)}/orders`, {
+    method: 'GET',
+    headers: authHeaders(token),
+    cache: 'no-store',
+  });
+  return parseJson(res);
+}
+
+export async function updateStoreOrderApi(
+  token: string,
+  storeId: string,
+  orderId: string,
+  patch: Partial<
+    Pick<
+      Order,
+      | 'status'
+      | 'total'
+      | 'estimatedTime'
+      | 'estimatedDeliveryLabel'
+      | 'internalNotes'
+      | 'quoteNote'
+      | 'statusHistory'
+    >
+  >
+): Promise<{ ok: true; order: Order }> {
+  const res = await fetch(
+    `/api/store/${encodeURIComponent(storeId)}/orders/${encodeURIComponent(orderId)}`,
+    {
+      method: 'PATCH',
+      headers: authHeaders(token, true),
+      body: JSON.stringify(patch),
+    }
+  );
+  return parseJson(res);
+}
+
+export async function fetchAdminOrdersApi(
+  token: string
+): Promise<{ orders: Order[] }> {
+  const res = await fetch('/api/admin/orders', {
+    method: 'GET',
+    headers: authHeaders(token),
+    cache: 'no-store',
+  });
+  return parseJson(res);
+}
+
+export async function createSupportTicketApi(payload: {
+  id?: string;
+  userId?: string;
+  userName: string;
+  userRole?: string;
+  subject: string;
+  message: string;
+}): Promise<{ ok: true; ticket: SupportTicket }> {
+  const res = await fetch('/api/support-tickets', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return parseJson(res);
+}
+
+export async function fetchAdminSupportTicketsApi(
+  token: string
+): Promise<{ tickets: SupportTicket[] }> {
+  const res = await fetch('/api/admin/support-tickets', {
+    method: 'GET',
+    headers: authHeaders(token),
+    cache: 'no-store',
+  });
+  return parseJson(res);
+}
+
+export async function resolveAdminSupportTicketApi(
+  token: string,
+  ticketId: string
+): Promise<{ ok: true }> {
+  const res = await fetch(
+    `/api/admin/support-tickets/${encodeURIComponent(ticketId)}/resolve`,
+    {
+      method: 'PATCH',
+      headers: authHeaders(token),
+    }
+  );
   return parseJson(res);
 }

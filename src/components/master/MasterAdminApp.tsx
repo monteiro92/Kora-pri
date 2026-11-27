@@ -44,7 +44,11 @@ import {
   MasterAuditLogsSection,
   MasterUsersReportsSection,
 } from './MasterGovernanceSections';
-import { fetchAdminStoresApi } from '../../services/rbacApi';
+import {
+  fetchAdminOrdersApi,
+  fetchAdminStoresApi,
+  fetchAdminSupportTicketsApi,
+} from '../../services/rbacApi';
 import { useZunetTheme } from '../../context/ThemeContext';
 import { ThemeSwitcher } from '../ThemeSwitcher';
 
@@ -116,6 +120,8 @@ export function MasterAdminApp({
     refreshStoreRotation,
     masterAdminToken,
     syncManagedStoresIntoState,
+    syncServerOrdersIntoState,
+    syncServerTicketsIntoState,
     masterResolveTicket,
     masterUpdateTickerPhrases,
     masterToggleTickerEnabled,
@@ -127,12 +133,35 @@ export function MasterAdminApp({
 
   useEffect(() => {
     if (!masterAdminToken) return;
-    void fetchAdminStoresApi(masterAdminToken)
-      .then((res) => syncManagedStoresIntoState(res.stores))
-      .catch(() => {
-        // Ignore transient sync error
-      });
-  }, [masterAdminToken, syncManagedStoresIntoState]);
+    const syncAll = () => {
+      void fetchAdminStoresApi(masterAdminToken)
+        .then((res) => syncManagedStoresIntoState(res.stores))
+        .catch(() => {});
+      void fetchAdminOrdersApi(masterAdminToken)
+        .then((res) => syncServerOrdersIntoState(res.orders))
+        .catch(() => {});
+      void fetchAdminSupportTicketsApi(masterAdminToken)
+        .then((res) => syncServerTicketsIntoState(res.tickets))
+        .catch(() => {});
+    };
+    syncAll();
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') syncAll();
+    }, 12000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncAll();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [
+    masterAdminToken,
+    syncManagedStoresIntoState,
+    syncServerOrdersIntoState,
+    syncServerTicketsIntoState,
+  ]);
 
   const [section, setSection] = useState<MasterSection>('lojas');
   const [search, setSearch] = useState('');

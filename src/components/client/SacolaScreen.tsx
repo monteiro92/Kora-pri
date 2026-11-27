@@ -440,7 +440,7 @@ export function SacolaScreen({
 
   const handleConfirmWhatsAppOrder = (openedWhatsApp = true) => {
     playNotificationSound('success', soundMuted);
-    if (currentUser && state.cart.length > 0) {
+    if (state.cart.length > 0) {
       checkoutCart({
         deliveryMode,
         deliveryAddress:
@@ -459,15 +459,14 @@ export function SacolaScreen({
       setBagSubTab('pedidos');
       onShowToast(
         openedWhatsApp
-          ? 'Pedido registrado! Abrindo WhatsApp da loja...'
-          : 'Pedido registrado em Meus pedidos com sucesso.'
+          ? 'Pedido registrado e enviado à loja! Abrindo WhatsApp...'
+          : 'Pedido registrado em Meus pedidos e enviado à loja.'
       );
     } else if (openedWhatsApp) {
       setWhatsappSheetOpen(false);
       onShowToast('Abrindo WhatsApp da loja para confirmar seu pedido...');
     } else {
       setWhatsappSheetOpen(false);
-      onShowToast('Entre na sua conta para registrar o pedido em Meus pedidos.');
       onGoToAuth();
     }
   };
@@ -1286,20 +1285,20 @@ export function SacolaScreen({
 
       {/* Barra Fixa de Finalização (matching mockup "Finalizar pedido via Pix · R$ X") */}
       {bagSubTab === 'itens' && state.cart.length > 0 && (
-        <div className="shrink-0 px-3.5 pt-2.5 pb-3 bg-[#FFFFFF]/95 backdrop-blur-md border-t border-[#E2E8F0] z-20">
+        <div className="shrink-0 px-3.5 pt-2 pb-3.5 bg-[var(--z-surface)] border-t border-[var(--z-border)] z-20">
           <button
             type="button"
             onClick={handleOpenWhatsAppSheet}
-            className="w-full h-[54px] rounded-[20px] bg-[#B91C1C] hover:bg-[#991B1B] active:scale-[0.985] text-[#FFFFFF] px-4 flex items-center justify-between gap-3 shadow-[0_10px_24px_rgba(185,28,28,0.3)] transition-all"
+            className="w-full h-[42px] rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] active:scale-[0.985] text-[#FFFFFF] px-3.5 flex items-center justify-between gap-2 shadow-[0_4px_12px_rgba(185,28,28,0.22)] transition-all"
           >
-            <span className="text-[15.5px] font-extrabold tracking-[-0.2px] truncate">
+            <span className="text-[13.5px] font-bold tracking-[-0.1px] truncate">
               {paymentMethod.startsWith('Pix')
                 ? 'Finalizar pedido via Pix'
                 : paymentMethod.startsWith('Cartão')
                 ? 'Finalizar pedido no Cartão'
                 : 'Finalizar pedido'}
             </span>
-            <span className="px-3.5 py-1.5 rounded-full bg-black/22 text-[#FFFFFF] text-[14.5px] font-extrabold tabular-nums shrink-0">
+            <span className="px-2.5 py-0.5 rounded-full bg-black/22 text-[#FFFFFF] text-[12.5px] font-extrabold tabular-nums shrink-0">
               {subtotal > 0 ? formatBRL(finalTotal) : 'Orçamento'}
             </span>
           </button>

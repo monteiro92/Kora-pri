@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ChevronLeft,
-  CreditCard,
   Eye,
   EyeOff,
   KeyRound,
@@ -33,7 +32,7 @@ import {
   setupDemoAuthPassword,
 } from '../services/demoAuthApi';
 import { loginOperationalAdmin, loginStoreOwnerApi } from '../services/rbacApi';
-import { formatCpf, formatPhone, isValidCpfDigits } from '../utils/format';
+import { formatPhone } from '../utils/format';
 import { KoraLogo, MobileShell } from './BrandUI';
 import { useZunetTheme } from '../context/ThemeContext';
 import { ThemeSwitcher } from './ThemeSwitcher';
@@ -83,7 +82,6 @@ export function AuthScreen({
 
   // Campos
   const [name, setName] = useState('');
-  const [cpf, setCpf] = useState('');
   const [neighborhood, setNeighborhood] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState(
@@ -99,7 +97,6 @@ export function AuthScreen({
 
   // Erros por campo + erro geral
   const [nameError, setNameError] = useState<string | null>(null);
-  const [cpfError, setCpfError] = useState<string | null>(null);
   const [neighborhoodError, setNeighborhoodError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -156,7 +153,6 @@ export function AuthScreen({
 
   const clearErrors = () => {
     setNameError(null);
-    setCpfError(null);
     setNeighborhoodError(null);
     setPhoneError(null);
     setEmailError(null);
@@ -351,18 +347,12 @@ export function AuthScreen({
 
     let hasError = false;
     const trimmedName = name.trim();
-    const formattedCpf = formatCpf(cpf);
     const trimmedNeighborhood = neighborhood.trim();
     const trimmedEmail = email.trim();
     const formattedPhone = formatPhone(phone);
 
     if (!trimmedName) {
       setNameError('Informe seu nome completo.');
-      hasError = true;
-    }
-
-    if (!isValidCpfDigits(formattedCpf)) {
-      setCpfError('Informe um CPF válido com 11 dígitos.');
       hasError = true;
     }
 
@@ -396,7 +386,6 @@ export function AuthScreen({
 
     const res = registerClient({
       name: trimmedName,
-      cpf: formattedCpf,
       neighborhood: trimmedNeighborhood,
       email: trimmedEmail,
       phone: formattedPhone,
@@ -804,44 +793,6 @@ export function AuthScreen({
                   {emailError && (
                     <p className="mt-1 text-[12px] font-medium text-[#A8203A]">
                       {emailError}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="signup-cpf"
-                    className="block text-[13px] font-semibold text-[#16181D]"
-                  >
-                    CPF
-                  </label>
-                  <div className="relative mt-1.5">
-                    <CreditCard
-                      size={18}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5F6368]"
-                    />
-                    <input
-                      id="signup-cpf"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      maxLength={14}
-                      value={cpf}
-                      onChange={(e) => {
-                        setCpf(formatCpf(e.target.value));
-                        setCpfError(null);
-                      }}
-                      placeholder="000.000.000-00"
-                      className={`w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
-                        cpfError
-                          ? 'border-[#C42A44]'
-                          : 'border-[#D5D8DF] focus:border-[var(--brand)]'
-                      }`}
-                    />
-                  </div>
-                  {cpfError && (
-                    <p className="mt-1 text-[12px] font-medium text-[#A8203A]">
-                      {cpfError}
                     </p>
                   )}
                 </div>

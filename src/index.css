@@ -93,25 +93,25 @@ html.dark {
   --brand: #D92D36;
   --brand-hover: #B91C1C;
   --brand-soft: #2D1317;
-  --bg-surface: #141418;
+  --bg-surface: #15151A;
   --bg-app: #09090B;
-  --bg-input: #18181E;
+  --bg-input: #1A1A22;
   --text-primary: #F4F4F5;
   --text-secondary: #A1A1AA;
-  --border-card: #27272F;
-  --border-subtle: #27272F;
+  --border-card: #2B2B36;
+  --border-subtle: #2B2B36;
 
   --z-canvas: #09090B;
-  --z-surface: #141418;
-  --z-surface-subtle: #1D1D24;
-  --z-surface-hover: #272731;
+  --z-surface: #15151A;
+  --z-surface-subtle: #22222B;
+  --z-surface-hover: #2C2C38;
   --z-surface-tinted: #2A1317;
-  --z-input-bg: #18181E;
-  --z-border: #27272F;
-  --z-border-strong: #3A3A46;
+  --z-input-bg: #1A1A22;
+  --z-border: #2B2B36;
+  --z-border-strong: #3E3E4E;
   --z-ink: #F4F4F5;
   --z-ink-secondary: #A1A1AA;
-  --z-ink-muted: #8E8E99;
+  --z-ink-muted: #9393A0;
   --z-brand: #D92D36;
   --z-brand-hover: #B91C1C;
   --z-brand-soft: #2D1317;
@@ -658,11 +658,15 @@ html.dark {
   html[data-theme="escuro"] :is(
     .bg-\[\#F8F9FA\],
     .bg-\[\#F8F8F9\],
+    .bg-\[\#F8F8F9\]\/95,
+    .bg-\[\#F8F8F9\]\/90,
     .bg-\[\#F6F7F9\],
+    .bg-\[\#F7F8FA\],
     .bg-\[\#FAFAFB\],
     .bg-\[\#F8FAFC\],
     .bg-\[\#F9FAFB\],
     .bg-\[\#FFF9F8\],
+    .bg-\[\#FFFAFA\],
     .bg-\[\#F9F7F7\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:bg-"]) {
     background-color: var(--z-canvas);
@@ -670,7 +674,11 @@ html.dark {
 
   html[data-theme="escuro"] :is(
     .bg-white,
+    .bg-white\/95,
+    .bg-white\/75,
     .bg-\[\#FFFFFF\],
+    .bg-\[\#FFFFFF\]\/95,
+    .bg-\[\#FFFFFF\]\/80,
     .bg-\[\#ffffff\],
     .bg-\[\#FFFDFD\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:bg-"]) {
@@ -682,21 +690,46 @@ html.dark {
     .bg-\[\#F1F5F9\],
     .bg-\[\#F4F4F5\],
     .bg-\[\#F4F5F7\],
+    .bg-\[\#F6F6F6\],
+    .bg-\[\#F2F3F5\],
+    .bg-\[\#F1F1F1\],
+    .bg-\[\#F0F0F0\],
+    .bg-\[\#EFEFF1\],
+    .bg-\[\#EEF0F3\],
+    .bg-\[\#E6E6E6\],
     .bg-\[\#E5E7EB\],
-    .bg-\[\#E4E4E7\]
+    .bg-\[\#E4E4E7\],
+    .bg-\[\#E4E4E7\]\/80,
+    .bg-\[\#E3E4E8\],
+    .bg-\[\#E2E8F0\],
+    .bg-\[\#CBD5E1\],
+    .bg-\[\#D1D5DB\],
+    .bg-\[\#D4D4D8\],
+    .bg-\[\#C5C8CF\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:bg-"]) {
     background-color: var(--z-surface-subtle);
   }
 
   html[data-theme="escuro"] :is(
     .bg-\[\#FEF2F2\],
+    .bg-\[\#FEF2F2\]\/60,
+    .bg-\[\#FEF2F2\]\/40,
     .bg-\[\#FDF2F3\],
+    .bg-\[\#FDF2F3\]\/70,
     .bg-\[\#FFF1F2\],
     .bg-\[\#FDECEF\],
     .bg-\[\#FBEDED\],
     .bg-\[\#FFF5F5\],
     .bg-\[\#FDF2F2\],
-    .bg-\[\#FFE4E6\]
+    .bg-\[\#FFE4E6\],
+    .bg-\[\#FEE2E2\],
+    .bg-\[\#FBEAEC\],
+    .bg-\[\#FBEAEC\]\/60,
+    .bg-\[\#FBEDEE\],
+    .bg-\[\#FFF3F4\],
+    .bg-\[\#FFF2F3\],
+    .bg-\[\#F5D9DD\],
+    .bg-\[\#F5D0D0\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:bg-"]) {
     background-color: #2B1318;
   }
@@ -704,7 +737,12 @@ html.dark {
   html[data-theme="escuro"] :is(
     .bg-\[\#ECFDF5\],
     .bg-\[\#EAF6EE\],
+    .bg-\[\#EAF8EE\],
     .bg-\[\#DFF3E7\],
+    .bg-\[\#DFF3E7\]\/40,
+    .bg-\[\#D1FAE5\],
+    .bg-\[\#DCFCE7\],
+    .bg-\[\#E3F3E8\],
     .bg-\[\#F0FDF4\],
     .bg-emerald-50,
     .bg-green-50
@@ -715,6 +753,8 @@ html.dark {
   html[data-theme="escuro"] :is(
     .bg-\[\#FFFBEB\],
     .bg-\[\#FFF1D6\],
+    .bg-\[\#FFF6E0\],
+    .bg-\[\#FFF5E5\],
     .bg-\[\#FEF3C7\],
     .bg-amber-50
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:bg-"]) {
@@ -724,6 +764,7 @@ html.dark {
   html[data-theme="escuro"] :is(
     .bg-\[\#EFF6FF\],
     .bg-\[\#DBEAFE\],
+    .bg-\[\#F0F9FF\],
     .bg-blue-50
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:bg-"]) {
     background-color: #11213B;
@@ -731,22 +772,77 @@ html.dark {
 
   html[data-theme="escuro"] :is(
     .bg-\[\#09090B\],
-    .bg-\[\#16181D\]
+    .bg-\[\#16181D\],
+    .bg-\[\#111111\],
+    .bg-\[\#111827\],
+    .bg-\[\#0F172A\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:bg-"]):not(header):not(aside) {
-    background-color: #252530;
-    border-color: #3A3A48;
+    background-color: #262632;
+    border-color: #3E3E4E;
   }
 
   html[data-theme="escuro"] :is(
+    .hover\:bg-\[\#FFFFFF\]:hover,
     .hover\:bg-\[\#F8F8F9\]:hover,
+    .hover\:bg-\[\#F8F9FA\]:hover,
+    .hover\:bg-\[\#F8FAFC\]:hover,
+    .hover\:bg-\[\#F6F6F6\]:hover,
+    .hover\:bg-\[\#F4F4F5\]:hover,
     .hover\:bg-\[\#F3F4F6\]:hover,
     .hover\:bg-\[\#F1F5F9\]:hover,
     .hover\:bg-\[\#F9FAFB\]:hover,
     .hover\:bg-\[\#FAFAFB\]:hover,
+    .hover\:bg-\[\#FFFAFA\]:hover,
+    .hover\:bg-\[\#E5E7EB\]:hover,
+    .hover\:bg-\[\#E4E4E7\]:hover,
+    .hover\:bg-\[\#E2E8F0\]:hover,
     .hover\:bg-\[\#FDF2F2\]:hover,
-    .hover\:bg-\[\#FEF2F2\]:hover
+    .hover\:bg-\[\#FDF2F3\]:hover,
+    .hover\:bg-\[\#FEF2F2\]:hover,
+    .hover\:bg-\[\#FEE2E2\]:hover,
+    .hover\:bg-\[\#FFF1F2\]:hover,
+    .hover\:bg-\[\#FFE4E6\]:hover,
+    .hover\:bg-\[\#FDECEF\]:hover,
+    .hover\:bg-\[\#FBEDED\]:hover,
+    .hover\:bg-\[\#FEF3C7\]:hover,
+    .hover\:bg-\[\#F0F9FF\]:hover,
+    .hover\:bg-\[\#D1FAE5\]:hover,
+    .hover\:bg-\[\#DFF3E7\]:hover,
+    .hover\:bg-\[\#DCFCE7\]:hover,
+    .active\:bg-\[\#F3F4F6\]:active,
+    .active\:bg-\[\#F5D0D0\]:active,
+    .active\:bg-\[\#E2E8F0\]:active
   ):not([data-theme-static]):not([data-theme-static] *) {
     background-color: var(--z-surface-hover);
+  }
+
+  html[data-theme="escuro"] :is(
+    .focus\:bg-\[\#FFFFFF\]:focus,
+    .focus-within\:bg-\[\#FFFFFF\]:focus-within
+  ):not([data-theme-static]):not([data-theme-static] *) {
+    background-color: var(--z-input-bg);
+  }
+
+  html[data-theme="escuro"] :is(
+    .hover\:text-\[\#09090B\]:hover,
+    .hover\:text-\[\#16181D\]:hover,
+    .hover\:text-\[\#111111\]:hover,
+    .hover\:text-\[\#0F172A\]:hover,
+    .hover\:text-\[\#374151\]:hover,
+    .hover\:text-\[\#2B090D\]:hover
+  ):not([data-theme-static]):not([data-theme-static] *) {
+    color: var(--z-ink);
+  }
+
+  html[data-theme="escuro"] :is(
+    .hover\:border-\[\#CBD5E1\]:hover,
+    .hover\:border-\[\#D1D5DB\]:hover,
+    .hover\:border-\[\#D4D4D8\]:hover,
+    .hover\:border-\[\#9CA3AF\]:hover,
+    .hover\:border-\[\#09090B\]:hover,
+    .focus\:border-\[\#09090B\]:focus
+  ):not([data-theme-static]):not([data-theme-static] *) {
+    border-color: var(--z-border-strong);
   }
 
   html[data-theme="escuro"] :is(
@@ -756,7 +852,12 @@ html.dark {
     .text-\[\#111827\],
     .text-\[\#0F172A\],
     .text-\[\#18181B\],
-    .text-\[\#1F2937\]
+    .text-\[\#1F2937\],
+    .text-\[\#1E293B\],
+    .text-\[\#222222\],
+    .text-\[\#27272A\],
+    .text-\[\#2B090D\],
+    .text-\[\#333333\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:text-"]) {
     color: var(--z-ink);
   }
@@ -767,12 +868,18 @@ html.dark {
     .text-\[\#6B7280\],
     .text-\[\#4B5563\],
     .text-\[\#374151\],
+    .text-\[\#3C4043\],
+    .text-\[\#3F3F46\],
     .text-\[\#555555\],
     .text-\[\#64748B\],
     .text-\[\#444444\],
     .text-\[\#475569\],
     .text-\[\#334155\],
+    .text-\[\#6E323A\],
     .text-\[\#71717A\],
+    .text-\[\#767676\],
+    .text-\[\#8E939E\],
+    .text-\[\#9CA3AF\],
     .text-\[\#94A3B8\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:text-"]) {
     color: var(--z-ink-secondary);
@@ -784,6 +891,14 @@ html.dark {
     .text-\[\#B91C1C\],
     .text-\[\#B01E23\],
     .text-\[\#A8203A\],
+    .text-\[\#A8242C\],
+    .text-\[\#A61C28\],
+    .text-\[\#BE263E\],
+    .text-\[\#9B2F36\],
+    .text-\[\#8E1519\],
+    .text-\[\#8E1F32\],
+    .text-\[\#851D27\],
+    .text-\[\#7E2128\],
     .text-\[\#7F1D1D\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:text-"]) {
     color: #F87171;
@@ -791,9 +906,11 @@ html.dark {
 
   html[data-theme="escuro"] :is(
     .text-\[\#17692F\],
+    .text-\[\#17623A\],
     .text-\[\#065F46\],
     .text-\[\#047857\],
     .text-\[\#0B5A31\],
+    .text-\[\#0E7A3E\],
     .text-\[\#166534\],
     .text-\[\#15803D\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:text-"]) {
@@ -803,7 +920,11 @@ html.dark {
   html[data-theme="escuro"] :is(
     .text-\[\#92400E\],
     .text-\[\#8A5300\],
-    .text-\[\#B45309\]
+    .text-\[\#B26A00\],
+    .text-\[\#B45309\],
+    .text-amber-950,
+    .text-amber-900,
+    .text-amber-800
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:text-"]) {
     color: #FCD34D;
   }
@@ -811,7 +932,9 @@ html.dark {
   html[data-theme="escuro"] :is(
     .text-\[\#1D4ED8\],
     .text-\[\#1E40AF\],
-    .text-\[\#2563EB\]
+    .text-\[\#2563EB\],
+    .text-\[\#2A45C4\],
+    .text-\[\#164E63\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:text-"]) {
     color: #93C5FD;
   }
@@ -822,19 +945,31 @@ html.dark {
     .border-\[\#E5E7EB\],
     .border-\[\#E2E8F0\],
     .border-\[\#E6E8EC\],
+    .border-\[\#E6E8EE\],
+    .border-\[\#E6E6E6\],
+    .border-\[\#E2D6D6\],
     .border-\[\#ECEDF0\],
+    .border-\[\#ECEEF2\],
     .border-\[\#EFE3E3\],
+    .border-\[\#EFEFEF\],
+    .border-\[\#F0F1F4\],
+    .border-\[\#F1F2F5\],
     .border-\[\#F3F4F6\],
-    .border-\[\#F1F5F9\]
+    .border-\[\#F4F4F5\],
+    .border-\[\#F1F5F9\],
+    .border-\[\#FFF3F4\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:border-"]) {
     border-color: var(--z-border);
   }
 
   html[data-theme="escuro"] :is(
     .border-\[\#D5D8DF\],
+    .border-\[\#D5D5D8\],
     .border-\[\#D1D5DB\],
     .border-\[\#CBD5E1\],
-    .border-\[\#D4D4D8\]
+    .border-\[\#CFD3DC\],
+    .border-\[\#D4D4D8\],
+    .border-\[\#D4D4D4\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:border-"]) {
     border-color: var(--z-border-strong);
   }
@@ -842,7 +977,11 @@ html.dark {
   html[data-theme="escuro"] :is(
     .border-\[\#FECACA\],
     .border-\[\#FECDD3\],
-    .border-\[\#F5C2CB\]
+    .border-\[\#F5C2CB\],
+    .border-\[\#F5CBD1\],
+    .border-\[\#F5D0D0\],
+    .border-\[\#E8BDC4\],
+    .border-\[\#EBC3C9\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:border-"]) {
     border-color: #5E2128;
   }
@@ -850,6 +989,7 @@ html.dark {
   html[data-theme="escuro"] :is(
     .border-\[\#A7F3D0\],
     .border-\[\#BFE3CB\],
+    .border-\[\#C6EBD0\],
     .border-\[\#BBF7D0\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:border-"]) {
     border-color: #1E4D38;
@@ -857,9 +997,25 @@ html.dark {
 
   html[data-theme="escuro"] :is(
     .border-\[\#F0D8A0\],
-    .border-\[\#FDE68A\]
+    .border-\[\#FDE68A\],
+    .border-amber-200
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:border-"]) {
     border-color: #5C4317;
+  }
+
+  html[data-theme="escuro"] :is(
+    .border-\[\#BFDBFE\]
+  ):not([data-theme-static]):not([data-theme-static] *):not([class*="dark:border-"]) {
+    border-color: #1E3A5F;
+  }
+
+  html[data-theme="escuro"] :is(
+    .divide-\[\#F0F1F4\],
+    .divide-\[\#ECEEF2\],
+    .divide-\[\#E5E7EB\],
+    .divide-\[\#E4E4E7\]
+  ):not([data-theme-static]):not([data-theme-static] *) > :not(:last-child) {
+    border-color: var(--z-border);
   }
 
   html[data-theme="escuro"] :is(input, textarea, select):not([data-theme-static]):not([data-theme-static] *):not([class*="bg-transparent"]) {
@@ -869,18 +1025,22 @@ html.dark {
   }
 
   html[data-theme="escuro"] :is(input, textarea):not([data-theme-static]):not([data-theme-static] *)::placeholder {
-    color: #8E8E99;
+    color: #9393A0;
   }
 
   /* ---------- TEMA VERMELHO (fundo e elementos em tons de vermelho ZUNET) ---------- */
   html[data-theme="vermelho"] :is(
     .bg-\[\#F8F9FA\],
     .bg-\[\#F8F8F9\],
+    .bg-\[\#F8F8F9\]\/95,
+    .bg-\[\#F8F8F9\]\/90,
     .bg-\[\#F6F7F9\],
+    .bg-\[\#F7F8FA\],
     .bg-\[\#FAFAFB\],
     .bg-\[\#F8FAFC\],
     .bg-\[\#F9FAFB\],
     .bg-\[\#FFF9F8\],
+    .bg-\[\#FFFAFA\],
     .bg-\[\#F9F7F7\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="theme-red:bg-"]) {
     background-color: var(--z-canvas);
@@ -888,7 +1048,11 @@ html.dark {
 
   html[data-theme="vermelho"] :is(
     .bg-white,
+    .bg-white\/95,
+    .bg-white\/75,
     .bg-\[\#FFFFFF\],
+    .bg-\[\#FFFFFF\]\/95,
+    .bg-\[\#FFFFFF\]\/80,
     .bg-\[\#ffffff\],
     .bg-\[\#FFFDFD\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="theme-red:bg-"]) {
@@ -899,14 +1063,23 @@ html.dark {
     .bg-\[\#F3F4F6\],
     .bg-\[\#F1F5F9\],
     .bg-\[\#F4F4F5\],
-    .bg-\[\#F4F5F7\]
+    .bg-\[\#F4F5F7\],
+    .bg-\[\#F6F6F6\],
+    .bg-\[\#F2F3F5\],
+    .bg-\[\#F1F1F1\],
+    .bg-\[\#F0F0F0\],
+    .bg-\[\#EFEFF1\],
+    .bg-\[\#EEF0F3\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="theme-red:bg-"]) {
     background-color: var(--z-surface-subtle);
   }
 
   html[data-theme="vermelho"] :is(
     .bg-\[\#09090B\],
-    .bg-\[\#16181D\]
+    .bg-\[\#16181D\],
+    .bg-\[\#111111\],
+    .bg-\[\#111827\],
+    .bg-\[\#0F172A\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="theme-red:bg-"]) {
     background-color: #7F1217;
   }
@@ -917,7 +1090,9 @@ html.dark {
     .text-\[\#111111\],
     .text-\[\#111827\],
     .text-\[\#0F172A\],
-    .text-\[\#18181B\]
+    .text-\[\#18181B\],
+    .text-\[\#222222\],
+    .text-\[\#333333\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="theme-red:text-"]) {
     color: var(--z-ink);
   }
@@ -941,8 +1116,15 @@ html.dark {
     .border-\[\#E5E7EB\],
     .border-\[\#E2E8F0\],
     .border-\[\#E6E8EC\],
+    .border-\[\#E6E8EE\],
+    .border-\[\#E6E6E6\],
+    .border-\[\#E2D6D6\],
     .border-\[\#ECEDF0\],
+    .border-\[\#ECEEF2\],
+    .border-\[\#EFE3E3\],
+    .border-\[\#F0F1F4\],
     .border-\[\#F3F4F6\],
+    .border-\[\#F4F4F5\],
     .border-\[\#F1F5F9\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="theme-red:border-"]) {
     border-color: var(--z-border);
@@ -955,6 +1137,15 @@ html.dark {
     .border-\[\#D4D4D8\]
   ):not([data-theme-static]):not([data-theme-static] *):not([class*="theme-red:border-"]) {
     border-color: var(--z-border-strong);
+  }
+
+  html[data-theme="vermelho"] :is(
+    .divide-\[\#F0F1F4\],
+    .divide-\[\#ECEEF2\],
+    .divide-\[\#E5E7EB\],
+    .divide-\[\#E4E4E7\]
+  ):not([data-theme-static]):not([data-theme-static] *) > :not(:last-child) {
+    border-color: var(--z-border);
   }
 
   html[data-theme="vermelho"] :is(input, textarea, select):not([data-theme-static]):not([data-theme-static] *):not([class*="bg-transparent"]) {

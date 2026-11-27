@@ -211,6 +211,49 @@ db.exec(`
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS app_orders (
+    id TEXT PRIMARY KEY,
+    code TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    client_name TEXT NOT NULL,
+    client_phone TEXT NOT NULL DEFAULT '',
+    store_id TEXT NOT NULL,
+    store_name TEXT NOT NULL,
+    service_id TEXT NOT NULL DEFAULT 'orcamento',
+    service_name TEXT NOT NULL,
+    device_model TEXT NOT NULL DEFAULT 'Smartphone',
+    delivery_mode TEXT NOT NULL DEFAULT 'retirada',
+    delivery_address TEXT,
+    payment_method TEXT NOT NULL DEFAULT 'A combinar',
+    status TEXT NOT NULL DEFAULT 'recebido',
+    total REAL NOT NULL DEFAULT 0,
+    estimated_time TEXT NOT NULL DEFAULT '30–45 min',
+    estimated_delivery_label TEXT NOT NULL DEFAULT 'Aguardando confirmação',
+    warranty_days INTEGER NOT NULL DEFAULT 90,
+    internal_notes TEXT NOT NULL DEFAULT '',
+    quote_note TEXT,
+    reviewed INTEGER NOT NULL DEFAULT 0,
+    status_history_json TEXT NOT NULL DEFAULT '[]',
+    tracking_pin TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_app_orders_store_created
+    ON app_orders (store_id, created_at DESC);
+
+  CREATE TABLE IF NOT EXISTS app_support_tickets (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL DEFAULT 'guest',
+    user_name TEXT NOT NULL,
+    user_role TEXT NOT NULL DEFAULT 'cliente',
+    subject TEXT NOT NULL,
+    message TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'aberto' CHECK (status IN ('aberto', 'resolvido')),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
 `);
 
 interface AdminPermissions {
@@ -2100,6 +2143,22 @@ async function createServer() {
     const validPlans = new Set<PlanIdValue>(['gratis', 'destaque', 'profissional', 'business']);
     const plan = validPlans.has(rawPlan as PlanIdValue) ? rawPlan : 'gratis';
 
+    const cleanDoc = typeof req.body?.document === 'string' ? req.body.document.trim().slice(0, 32) : '';
+    const cleanWhatsapp = typeof req.body?.whatsapp === 'string' ? req.body.whatsapp.replace(/\D/g, '').slice(0, 20) : '';
+    const cleanAddress = typeof req.body?.address === 'string' ? req.body.address.trim().slice(0, 180) : '';
+    const cleanNeighborhood =
+      typeof req.body?.neighborhood === 'string' && req.body.neighborhood.trim()
+        ? req.body.neighborhood.trim().slice(0, 80)
+        : 'Centro';
+    const cleanCity =
+      typeof req.body?.city === 'string' && req.body.city.trim()
+        ? req.body.city.trim().slice(0, 80)
+        : 'Balsas - MA';
+    const cleanCategory =
+      typeof req.body?.categoryLabel === 'string' && req.body.categoryLabel.trim()
+        ? req.body.categoryLabel.trim().slice(0, 120)
+        : 'Smartphones e Assistência';
+
     db.prepare(`
       INSERT INTO managed_stores (
         id, name, owner_name, owner_email, owner_password_hash, owner_salt,
@@ -2113,16 +2172,29 @@ async function createServer() {
       email,
       hash,
       salt,
-      typeof req.body?.document === 'string' ? req.body.document.trim().slice(0, 32) : '',
-      typeof req.body?.whatsapp === 'string' ? req.body.whatsapp.replace(/\D/g, '').slice(0, 20) : '',
-      typeof req.body?.address === 'string' ? req.body.address.trim().slice(0, 180) : '',
-      typeof req.body?.neighborhood === 'string' ? req.body.neighborhood.trim().slice(0, 80) : 'Centro',
-      typeof req.body?.city === 'string' ? req.body.city.trim().slice(0, 80) : 'Balsas - MA',
-      typeof req.body?.categoryLabel === 'string' ? req.body.categoryLabel.trim().slice(0, 120) : 'Smartphones e Assistência',
+      cleanDoc,
+      cleanWhatsapp,
+      cleanAddress,
+      cleanNeighborhood,
+      cleanCity,
+      cleanCategory,
       plan,
       now,
       now
     );
+
+    db.prepare(`
+      INSERT INTO store_rotation_registry (
+        id, name, city, neighborhood, plan, status, plan_status, rotation_suspended, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, 'em_analise', 'ativo', 0, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        name = excluded.name,
+        city = excluded.city,
+        neighborhood = excluded.neighborhood,
+        plan = excluded.plan,
+        status = excluded.status,
+        updated_at = excluded.updated_at
+    `).run(storeId, storeName, cleanCity, cleanNeighborhood, plan, now, now);
 
     const token = signUnifiedToken({ sub: email, role: 'store_owner', storeId });
     recordAuditLog({
@@ -2133,7 +2205,31 @@ async function createServer() {
       targetId: storeId,
       details: `Loja "${storeName}" cadastrada (em análise).`,
     });
-    res.status(201).json({ ok: true, token, storeId, status: 'em_analise' });
+    res.status(201).json({
+      ok: true,
+      token,
+      storeId,
+      status: 'em_analise',
+      store: {
+        id: storeId,
+        name: storeName,
+        ownerName,
+        ownerEmail: email,
+        document: cleanDoc,
+        whatsapp: cleanWhatsapp,
+        address: cleanAddress,
+        neighborhood: cleanNeighborhood,
+        city: cleanCity,
+        categoryLabel: cleanCategory,
+        plan,
+        status: 'em_analise',
+        verified: false,
+        docsVerified: false,
+        createdByRole: 'self',
+        createdAt: now,
+        updatedAt: now,
+      },
+    });
   });
 
   // =====================================================================
@@ -2512,7 +2608,13 @@ async function createServer() {
       return;
     }
 
-    const id = `store-${crypto.randomUUID().slice(0, 12)}`;
+    const rawStoreId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim() : '';
+    const requestedId =
+      rawStoreId && /^[a-zA-Z0-9_-]{3,80}$/.test(rawStoreId) ? rawStoreId : '';
+    const idExists = requestedId
+      ? db.prepare('SELECT id FROM managed_stores WHERE id = ?').get(requestedId)
+      : null;
+    const id = requestedId && !idExists ? requestedId : `store-${crypto.randomUUID().slice(0, 12)}`;
     const salt = crypto.randomBytes(16).toString('hex');
     const hash = hashPasswordScrypt(ownerPassword, salt);
     const now = new Date().toISOString();
@@ -2546,6 +2648,19 @@ async function createServer() {
       now,
       now
     );
+
+    db.prepare(`
+      INSERT INTO store_rotation_registry (
+        id, name, city, neighborhood, plan, status, plan_status, rotation_suspended, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 'ativo', 0, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        name = excluded.name,
+        city = excluded.city,
+        neighborhood = excluded.neighborhood,
+        plan = excluded.plan,
+        status = excluded.status,
+        updated_at = excluded.updated_at
+    `).run(id, storeName, city, neighborhood, plan, initialStatus, now, now);
 
     recordAuditLog({
       actorRole: actor.role,
@@ -2627,10 +2742,22 @@ async function createServer() {
       now,
       id
     );
-    db.prepare('UPDATE store_rotation_registry SET status = ?, updated_at = ? WHERE id = ?').run(
+    db.prepare(`
+      INSERT INTO store_rotation_registry (
+        id, name, city, neighborhood, plan, status, plan_status, rotation_suspended, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 'ativo', 0, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        status = excluded.status,
+        updated_at = excluded.updated_at
+    `).run(
+      id,
+      existing.name,
+      existing.city || 'Balsas - MA',
+      existing.neighborhood || 'Centro',
+      existing.plan || 'gratis',
       decision,
       now,
-      id
+      now
     );
     recordAuditLog({
       actorRole: actor.role,
@@ -2715,6 +2842,376 @@ async function createServer() {
             .prepare('SELECT * FROM audit_logs WHERE actor_email = ? ORDER BY created_at DESC LIMIT 100')
             .all(actor.email);
     res.json({ logs: rows });
+  });
+
+  // =====================================================================
+  // Public Active Stores + Cross-Panel Orders & Support Tickets Sync
+  // =====================================================================
+  app.get('/api/public/stores', (_req: Request, res: Response) => {
+    const rows = db
+      .prepare("SELECT * FROM managed_stores WHERE status = 'ativa' ORDER BY created_at DESC")
+      .all() as unknown as ManagedStoreRow[];
+    res.json({
+      stores: rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        ownerName: r.owner_name,
+        ownerEmail: '',
+        document: '',
+        whatsapp: r.whatsapp,
+        address: r.address,
+        neighborhood: r.neighborhood,
+        city: r.city,
+        categoryLabel: r.category_label,
+        plan: r.plan,
+        status: r.status,
+        verified: r.verified === 1,
+        docsVerified: r.docs_verified === 1,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+      })),
+    });
+  });
+
+  interface AppOrderRow {
+    id: string;
+    code: string;
+    client_id: string;
+    client_name: string;
+    client_phone: string;
+    store_id: string;
+    store_name: string;
+    service_id: string;
+    service_name: string;
+    device_model: string;
+    delivery_mode: string;
+    delivery_address: string | null;
+    payment_method: string;
+    status: string;
+    total: number;
+    estimated_time: string;
+    estimated_delivery_label: string;
+    warranty_days: number;
+    internal_notes: string;
+    quote_note: string | null;
+    reviewed: number;
+    status_history_json: string;
+    tracking_pin: string | null;
+    created_at: string;
+    updated_at: string;
+  }
+
+  function serializeAppOrder(row: AppOrderRow) {
+    let statusHistory: { status: string; timestamp: string }[] = [];
+    try {
+      const parsed = JSON.parse(row.status_history_json);
+      if (Array.isArray(parsed)) statusHistory = parsed;
+    } catch {
+      statusHistory = [];
+    }
+    return {
+      id: row.id,
+      code: row.code,
+      clientId: row.client_id,
+      clientName: row.client_name,
+      clientPhone: row.client_phone,
+      storeId: row.store_id,
+      storeName: row.store_name,
+      serviceId: row.service_id,
+      serviceName: row.service_name,
+      deviceModel: row.device_model,
+      deliveryMode: row.delivery_mode === 'entrega' ? 'entrega' : 'retirada',
+      deliveryAddress: row.delivery_address || undefined,
+      paymentMethod: row.payment_method,
+      status: row.status,
+      total: Number(row.total) || 0,
+      estimatedTime: row.estimated_time,
+      estimatedDeliveryLabel: row.estimated_delivery_label,
+      warrantyDays: Number(row.warranty_days) || 90,
+      internalNotes: row.internal_notes || '',
+      quoteNote: row.quote_note || undefined,
+      reviewed: row.reviewed === 1,
+      statusHistory,
+      trackingPin: row.tracking_pin || undefined,
+      createdAt: row.created_at,
+    };
+  }
+
+  app.post('/api/orders', (req: Request, res: Response) => {
+    const raw = req.body ?? {};
+    const storeId = typeof raw.storeId === 'string' ? raw.storeId.trim().slice(0, 80) : '';
+    const storeName = typeof raw.storeName === 'string' ? raw.storeName.trim().slice(0, 120) : 'Loja ZUNET';
+    const serviceName = typeof raw.serviceName === 'string' ? raw.serviceName.trim().slice(0, 180) : '';
+    if (!storeId || !serviceName) {
+      res.status(400).json({ error: 'Informe a loja e o serviço/produto do pedido.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const id =
+      typeof raw.id === 'string' && /^[a-zA-Z0-9_-]{3,80}$/.test(raw.id.trim())
+        ? raw.id.trim()
+        : `ord-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
+    const code =
+      typeof raw.code === 'string' && raw.code.trim()
+        ? raw.code.trim().slice(0, 20)
+        : String(4041 + Math.floor(Math.random() * 5000));
+    const clientId = typeof raw.clientId === 'string' && raw.clientId.trim() ? raw.clientId.trim().slice(0, 80) : 'guest';
+    const clientName = typeof raw.clientName === 'string' && raw.clientName.trim() ? raw.clientName.trim().slice(0, 120) : 'Cliente ZUNET';
+    const clientPhone = typeof raw.clientPhone === 'string' ? raw.clientPhone.trim().slice(0, 32) : '';
+    const serviceId = typeof raw.serviceId === 'string' && raw.serviceId.trim() ? raw.serviceId.trim().slice(0, 80) : 'orcamento';
+    const deviceModel = typeof raw.deviceModel === 'string' && raw.deviceModel.trim() ? raw.deviceModel.trim().slice(0, 120) : 'Smartphone';
+    const deliveryMode = raw.deliveryMode === 'entrega' ? 'entrega' : 'retirada';
+    const deliveryAddress =
+      typeof raw.deliveryAddress === 'string' && raw.deliveryAddress.trim()
+        ? raw.deliveryAddress.trim().slice(0, 240)
+        : null;
+    const paymentMethod =
+      typeof raw.paymentMethod === 'string' && raw.paymentMethod.trim()
+        ? raw.paymentMethod.trim().slice(0, 120)
+        : 'A combinar';
+    const validStatuses = new Set(['recebido', 'diagnostico', 'em_reparo', 'pronto', 'entregue', 'cancelado']);
+    const status = typeof raw.status === 'string' && validStatuses.has(raw.status) ? raw.status : 'recebido';
+    const total = Number.isFinite(Number(raw.total)) && Number(raw.total) >= 0 ? Number(raw.total) : 0;
+    const estimatedTime =
+      typeof raw.estimatedTime === 'string' && raw.estimatedTime.trim()
+        ? raw.estimatedTime.trim().slice(0, 60)
+        : '30–45 min';
+    const estimatedDeliveryLabel =
+      typeof raw.estimatedDeliveryLabel === 'string' && raw.estimatedDeliveryLabel.trim()
+        ? raw.estimatedDeliveryLabel.trim().slice(0, 120)
+        : `Previsão: ${estimatedTime}`;
+    const warrantyDays = Number.isFinite(Number(raw.warrantyDays)) ? Math.max(0, Math.round(Number(raw.warrantyDays))) : 90;
+    const quoteNote = typeof raw.quoteNote === 'string' && raw.quoteNote.trim() ? raw.quoteNote.trim().slice(0, 500) : null;
+    const statusHistory = Array.isArray(raw.statusHistory) && raw.statusHistory.length > 0
+      ? raw.statusHistory
+      : [{ status, timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) }];
+
+    db.prepare(`
+      INSERT INTO app_orders (
+        id, code, client_id, client_name, client_phone, store_id, store_name,
+        service_id, service_name, device_model, delivery_mode, delivery_address,
+        payment_method, status, total, estimated_time, estimated_delivery_label,
+        warranty_days, internal_notes, quote_note, reviewed, status_history_json,
+        tracking_pin, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, 0, ?, NULL, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        status = excluded.status,
+        total = excluded.total,
+        estimated_time = excluded.estimated_time,
+        estimated_delivery_label = excluded.estimated_delivery_label,
+        quote_note = excluded.quote_note,
+        status_history_json = excluded.status_history_json,
+        updated_at = excluded.updated_at
+    `).run(
+      id,
+      code,
+      clientId,
+      clientName,
+      clientPhone,
+      storeId,
+      storeName,
+      serviceId,
+      serviceName,
+      deviceModel,
+      deliveryMode,
+      deliveryAddress,
+      paymentMethod,
+      status,
+      total,
+      estimatedTime,
+      estimatedDeliveryLabel,
+      warrantyDays,
+      quoteNote,
+      JSON.stringify(statusHistory),
+      now,
+      now
+    );
+
+    recordAuditLog({
+      actorRole: 'system',
+      actorEmail: clientName,
+      action: serviceId === 'orcamento' ? 'quote_requested' : 'order_created',
+      targetType: 'order',
+      targetId: id,
+      details: `Pedido #${code} (${serviceName}) enviado para ${storeName}.`,
+    });
+
+    const saved = db.prepare('SELECT * FROM app_orders WHERE id = ?').get(id) as unknown as AppOrderRow;
+    res.status(201).json({ ok: true, order: serializeAppOrder(saved) });
+  });
+
+  app.get('/api/store/:storeId/orders', (req: Request, res: Response) => {
+    const actor = resolveRequestActor(req);
+    const storeId = String(req.params.storeId || '').trim();
+    if (!actor) {
+      res.status(401).json({ error: 'Autenticação da loja obrigatória.' });
+      return;
+    }
+    const allowed =
+      actor.role === 'master_admin' ||
+      actor.role === 'operational_admin' ||
+      (actor.role === 'store_owner' && actor.storeId === storeId);
+    if (!allowed) {
+      res.status(403).json({ error: 'Acesso negado aos pedidos desta loja.' });
+      return;
+    }
+    const rows = db
+      .prepare('SELECT * FROM app_orders WHERE store_id = ? ORDER BY created_at DESC LIMIT 200')
+      .all(storeId) as unknown as AppOrderRow[];
+    res.json({ orders: rows.map(serializeAppOrder) });
+  });
+
+  app.patch('/api/store/:storeId/orders/:orderId', (req: Request, res: Response) => {
+    const actor = resolveRequestActor(req);
+    const storeId = String(req.params.storeId || '').trim();
+    const orderId = String(req.params.orderId || '').trim();
+    if (!actor) {
+      res.status(401).json({ error: 'Autenticação obrigatória.' });
+      return;
+    }
+    const allowed =
+      actor.role === 'master_admin' ||
+      (actor.role === 'store_owner' && actor.storeId === storeId);
+    if (!allowed) {
+      res.status(403).json({ error: 'Sem permissão para atualizar pedidos desta loja.' });
+      return;
+    }
+    const existing = db
+      .prepare('SELECT * FROM app_orders WHERE id = ? AND store_id = ?')
+      .get(orderId, storeId) as unknown as AppOrderRow | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Pedido não encontrado nesta loja.' });
+      return;
+    }
+
+    const validStatuses = new Set(['recebido', 'diagnostico', 'em_reparo', 'pronto', 'entregue', 'cancelado']);
+    const nextStatus =
+      typeof req.body?.status === 'string' && validStatuses.has(req.body.status)
+        ? req.body.status
+        : existing.status;
+    const nextTotal =
+      req.body?.total !== undefined && Number.isFinite(Number(req.body.total)) && Number(req.body.total) >= 0
+        ? Number(req.body.total)
+        : existing.total;
+    const nextEstTime =
+      typeof req.body?.estimatedTime === 'string' && req.body.estimatedTime.trim()
+        ? req.body.estimatedTime.trim().slice(0, 60)
+        : existing.estimated_time;
+    const nextEstLabel =
+      typeof req.body?.estimatedDeliveryLabel === 'string' && req.body.estimatedDeliveryLabel.trim()
+        ? req.body.estimatedDeliveryLabel.trim().slice(0, 120)
+        : existing.estimated_delivery_label;
+    const nextNotes =
+      typeof req.body?.internalNotes === 'string'
+        ? req.body.internalNotes.slice(0, 1000)
+        : existing.internal_notes;
+    const nextQuoteNote =
+      typeof req.body?.quoteNote === 'string'
+        ? req.body.quoteNote.slice(0, 500)
+        : existing.quote_note;
+    const nextHistory = Array.isArray(req.body?.statusHistory)
+      ? JSON.stringify(req.body.statusHistory)
+      : existing.status_history_json;
+    const now = new Date().toISOString();
+
+    db.prepare(`
+      UPDATE app_orders
+      SET status = ?, total = ?, estimated_time = ?, estimated_delivery_label = ?,
+          internal_notes = ?, quote_note = ?, status_history_json = ?, updated_at = ?
+      WHERE id = ? AND store_id = ?
+    `).run(
+      nextStatus,
+      nextTotal,
+      nextEstTime,
+      nextEstLabel,
+      nextNotes,
+      nextQuoteNote,
+      nextHistory,
+      now,
+      orderId,
+      storeId
+    );
+
+    const updated = db
+      .prepare('SELECT * FROM app_orders WHERE id = ?')
+      .get(orderId) as unknown as AppOrderRow;
+    res.json({ ok: true, order: serializeAppOrder(updated) });
+  });
+
+  app.get('/api/admin/orders', (req: Request, res: Response) => {
+    const actor = authorizeAdminOrMaster(req, res);
+    if (!actor) return;
+    const rows = db
+      .prepare('SELECT * FROM app_orders ORDER BY created_at DESC LIMIT 200')
+      .all() as unknown as AppOrderRow[];
+    res.json({ orders: rows.map(serializeAppOrder) });
+  });
+
+  app.post('/api/support-tickets', (req: Request, res: Response) => {
+    const subject = typeof req.body?.subject === 'string' ? req.body.subject.trim().slice(0, 140) : '';
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 1000) : '';
+    if (!subject || !message) {
+      res.status(400).json({ error: 'Informe assunto e mensagem.' });
+      return;
+    }
+    const id =
+      typeof req.body?.id === 'string' && /^[a-zA-Z0-9_-]{3,80}$/.test(req.body.id.trim())
+        ? req.body.id.trim()
+        : `tkt-${Date.now()}`;
+    const userId = typeof req.body?.userId === 'string' ? req.body.userId.trim().slice(0, 80) : 'guest';
+    const userName = typeof req.body?.userName === 'string' && req.body.userName.trim() ? req.body.userName.trim().slice(0, 120) : 'Visitante ZUNET';
+    const userRole = typeof req.body?.userRole === 'string' ? req.body.userRole.trim().slice(0, 30) : 'cliente';
+    const now = new Date().toISOString();
+
+    db.prepare(`
+      INSERT INTO app_support_tickets (id, user_id, user_name, user_role, subject, message, status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, 'aberto', ?, ?)
+      ON CONFLICT(id) DO NOTHING
+    `).run(id, userId, userName, userRole, subject, message, now, now);
+
+    res.status(201).json({
+      ok: true,
+      ticket: { id, userId, userName, userRole, subject, message, status: 'aberto', createdAt: now },
+    });
+  });
+
+  app.get('/api/admin/support-tickets', (req: Request, res: Response) => {
+    const actor = authorizeAdminOrMaster(req, res, 'canManageSupport');
+    if (!actor) return;
+    const rows = db
+      .prepare('SELECT * FROM app_support_tickets ORDER BY created_at DESC LIMIT 150')
+      .all() as unknown as Array<{
+      id: string;
+      user_id: string;
+      user_name: string;
+      user_role: string;
+      subject: string;
+      message: string;
+      status: 'aberto' | 'resolvido';
+      created_at: string;
+    }>;
+    res.json({
+      tickets: rows.map((r) => ({
+        id: r.id,
+        userId: r.user_id,
+        userName: r.user_name,
+        userRole: r.user_role,
+        subject: r.subject,
+        message: r.message,
+        status: r.status,
+        createdAt: r.created_at,
+      })),
+    });
+  });
+
+  app.patch('/api/admin/support-tickets/:id/resolve', (req: Request, res: Response) => {
+    const actor = authorizeAdminOrMaster(req, res, 'canManageSupport');
+    if (!actor) return;
+    const id = String(req.params.id || '').trim();
+    const now = new Date().toISOString();
+    db.prepare("UPDATE app_support_tickets SET status = 'resolvido', updated_at = ? WHERE id = ?").run(now, id);
+    res.json({ ok: true });
   });
 
   // =====================================================================

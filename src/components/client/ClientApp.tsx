@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   BatteryCharging,
   Bell,
   Camera,
@@ -8,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Crown,
+  FileText,
   Headphones,
   Home,
   Info,
@@ -103,10 +105,12 @@ export function ClientApp({
     logout,
     exitGuestMode,
     addQuoteToCart,
+    requestStoreQuote,
     publicBanners,
     refreshPublicBanners,
     storeRotation,
     refreshStoreRotation,
+    refreshPublicStores,
     getProductsForStoreLive,
   } = useKora();
 
@@ -167,17 +171,19 @@ export function ClientApp({
     if (tab === 'inicio') {
       void refreshPublicBanners();
       void refreshStoreRotation(cityLabel);
+      void refreshPublicStores();
     }
-  }, [tab, cityLabel, refreshPublicBanners, refreshStoreRotation]);
+  }, [tab, cityLabel, refreshPublicBanners, refreshStoreRotation, refreshPublicStores]);
 
   useEffect(() => {
     const onFocus = () => {
       void refreshPublicBanners();
       void refreshStoreRotation(cityLabel);
+      void refreshPublicStores();
     };
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
-  }, [cityLabel, refreshPublicBanners, refreshStoreRotation]);
+  }, [cityLabel, refreshPublicBanners, refreshStoreRotation, refreshPublicStores]);
 
   // Atualização automática do rodízio em tempo real sem recarregar a página
   useEffect(() => {
@@ -413,17 +419,18 @@ export function ClientApp({
     );
   }, [state.stores, cityLabel, previewEmptyCity]);
 
+  const activeClientId = currentUser?.id ?? 'guest';
   const clientOrders = useMemo(
-    () => state.orders.filter((o) => o.clientId === currentUser?.id),
-    [state.orders, currentUser?.id]
+    () => state.orders.filter((o) => o.clientId === activeClientId),
+    [state.orders, activeClientId]
   );
 
   const unreadNotificationsCount = useMemo(
     () =>
       state.notifications.filter(
-        (n) => n.userId === currentUser?.id && !n.read
+        (n) => n.userId === activeClientId && !n.read
       ).length,
-    [state.notifications, currentUser?.id]
+    [state.notifications, activeClientId]
   );
 
   const filteredStores = useMemo(() => {
@@ -1041,7 +1048,7 @@ export function ClientApp({
 
           <main
             ref={homeScrollRef}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-8 bg-[#FFFAFA]"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-8 bg-[var(--z-canvas)]"
           >
             {/* Barra de Categorias Rápidas (5 cartões brancos 84x92) */}
             <div className="p-4 flex items-center gap-2.5 overflow-x-auto no-scrollbar">
@@ -1472,84 +1479,163 @@ export function ClientApp({
 
       {/* ===================== ABA PERFIL ===================== */}
       {tab === 'perfil' && (
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-white">
-          <div className="bg-white px-4 zunet-header-safe-top pb-3 border-b border-[#E4E4E7] shrink-0">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--z-canvas)]">
+          <div className="bg-[#FFFFFF] px-5 zunet-header-safe-top pb-3.5 border-b border-[#E4E4E7] shrink-0">
             <div className="flex items-center justify-between h-[44px]">
-              <h1 className="text-[22px] font-extrabold tracking-[-0.5px] text-[#09090B]">
+              <h1 className="text-[24px] font-extrabold tracking-[-0.5px] text-[#09090B]">
                 Perfil
               </h1>
-              <span className="text-[12px] font-semibold text-[#52525B]">
+              <span className="text-[13px] font-medium text-[#52525B]">
                 zunet.com.br
               </span>
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-3 pb-8 bg-[#F8F8F9]">
-
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-4 pb-10 bg-[var(--z-canvas)] space-y-4">
           {isGuest ? (
             <>
-              <div className="mt-3 bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-4 space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-[52px] h-[52px] rounded-2xl bg-[#09090B] text-[#FFFFFF] flex items-center justify-center shrink-0">
-                    <User size={24} />
+              {/* Hero Card — Modo visitante */}
+              <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-[24px] p-5 shadow-[0_6px_24px_rgba(15,23,42,0.05)] space-y-4">
+                <div className="flex items-start gap-3.5">
+                  <div className="w-[56px] h-[56px] rounded-[18px] bg-[#09090B] text-[#FFFFFF] flex items-center justify-center shrink-0">
+                    <User size={25} strokeWidth={1.9} />
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-[16px] font-bold text-[#09090B]">
-                      Modo visitante
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center flex-wrap gap-2">
+                      <span className="text-[18px] font-extrabold tracking-[-0.3px] text-[#09090B] leading-tight">
+                        Modo visitante
+                      </span>
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F3F4F6] text-[#52525B] text-[10.5px] font-bold tracking-[0.04em] uppercase">
+                        GRATUITO
+                      </span>
                     </div>
-                    <div className="text-[13px] text-[#4B5563] mt-0.5">
+                    <p className="text-[13.5px] text-[#52525B] leading-[1.45] mt-1.5">
                       Acesso 100% gratuito para clientes. Entre sem taxas para acompanhar pedidos e salvar lojas favoritas.
-                    </div>
+                    </p>
                   </div>
                 </div>
+
+                <div className="space-y-2.5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={goToAuth}
+                    data-theme-static="true"
+                    className="w-full h-[50px] rounded-[16px] bg-[#A61C28] hover:bg-[#8E1519] active:scale-[0.99] text-[#FFFFFF] text-[15px] font-bold inline-flex items-center justify-center gap-2 transition-all shadow-[0_6px_16px_rgba(166,28,40,0.22)]"
+                  >
+                    <span>Entrar ou criar conta gratuita</span>
+                    <ArrowRight size={17} strokeWidth={2.3} />
+                  </button>
+
+                  <div className="flex items-center justify-center gap-1.5 text-[12px] font-medium text-[#52525B]">
+                    <ShieldCheck size={15} strokeWidth={2.1} className="text-[#059669] shrink-0" />
+                    <span>Leva menos de 1 minuto</span>
+                    <span aria-hidden="true" className="text-[#94A3B8]">•</span>
+                    <span>Sem mensalidades</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Grupo de Links — Cidade, Ajuda e Termos */}
+              <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-[24px] overflow-hidden shadow-[0_4px_18px_rgba(15,23,42,0.04)]">
                 <button
                   type="button"
-                  onClick={goToAuth}
-                  className="w-full h-[46px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[14.5px] font-bold transition-colors"
+                  onClick={() => setCityPickerOpen(true)}
+                  className="w-full min-h-[68px] px-4 py-3.5 bg-transparent hover:bg-[#FAFAFB] flex items-center gap-3.5 text-left border-b border-[#F1F5F9] transition-colors"
                 >
-                  Entrar ou criar conta gratuita
+                  <span className="w-[40px] h-[40px] rounded-[13px] bg-[#FDF2F3] text-[#B01E23] flex items-center justify-center shrink-0">
+                    <MapPin size={19} strokeWidth={2} />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[15px] font-bold text-[#09090B] leading-snug truncate">
+                      Cidade: {cityLabel}
+                    </span>
+                    <span className="block text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                      Exibindo lojas e assistências locais
+                    </span>
+                  </span>
+                  <ChevronRight size={18} className="text-[#94A3B8] shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setProfileSubView('help')}
+                  className="w-full min-h-[68px] px-4 py-3.5 bg-transparent hover:bg-[#FAFAFB] flex items-center gap-3.5 text-left border-b border-[#F1F5F9] transition-colors"
+                >
+                  <span className="w-[40px] h-[40px] rounded-[13px] bg-[#F3F4F6] text-[#374151] flex items-center justify-center shrink-0">
+                    <Headphones size={19} strokeWidth={2} />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[15px] font-bold text-[#09090B] leading-snug truncate">
+                      Ajuda e suporte
+                    </span>
+                    <span className="block text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                      Dúvidas sobre pedidos e orçamentos
+                    </span>
+                  </span>
+                  <ChevronRight size={18} className="text-[#94A3B8] shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setProfileSubView('terms')}
+                  className="w-full min-h-[62px] px-4 py-3.5 bg-transparent hover:bg-[#FAFAFB] flex items-center gap-3.5 text-left transition-colors"
+                >
+                  <span className="w-[40px] h-[40px] rounded-[13px] bg-[#F3F4F6] text-[#374151] flex items-center justify-center shrink-0">
+                    <FileText size={19} strokeWidth={2} />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[15px] font-bold text-[#09090B] leading-snug truncate">
+                      Termos e privacidade
+                    </span>
+                  </span>
+                  <ChevronRight size={18} className="text-[#94A3B8] shrink-0" />
                 </button>
               </div>
 
+              {/* Card Destaque — Cadastrar minha loja na ZUNET */}
+              <button
+                type="button"
+                onClick={onStartStoreRegistration}
+                className="w-full bg-[#FFFFFF] border border-[#F5C2CB] hover:border-[#B01E23]/60 rounded-[24px] p-4 shadow-[0_4px_18px_rgba(166,28,40,0.06)] flex items-center gap-3.5 text-left transition-all active:scale-[0.99]"
+              >
+                <span
+                  data-theme-static="true"
+                  className="w-[46px] h-[46px] rounded-[15px] bg-[#A61C28] text-[#FFFFFF] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(166,28,40,0.22)]"
+                >
+                  <StoreIcon size={22} strokeWidth={2} />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[15.5px] font-extrabold text-[#09090B] leading-snug truncate">
+                    Cadastrar minha loja na ZUNET
+                  </span>
+                  <span className="block text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                    Venda produtos ou receba pedidos de serviço
+                  </span>
+                </span>
+                <ChevronRight size={19} className="text-[#B01E23] shrink-0" />
+              </button>
+
+              {/* Seletor de Tema Global */}
               {renderHeaderThemePicker(false)}
 
-              <div className="mt-3 bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl overflow-hidden">
-                {[
-                  {
-                    title: `Cidade: ${cityLabel}`,
-                    onClick: () => setCityPickerOpen(true),
-                  },
-                  {
-                    title: 'Termos e privacidade',
-                    onClick: () => setProfileSubView('terms'),
-                  },
-                  {
-                    title: 'Cadastrar minha loja na ZUNET',
-                    onClick: onStartStoreRegistration,
-                  },
-                ].map((row, idx, arr) => (
-                  <button
-                    key={row.title}
-                    type="button"
-                    onClick={row.onClick}
-                    className={`w-full min-h-[52px] px-4 bg-transparent flex items-center justify-between text-left text-[14.5px] font-semibold text-[#09090B] ${
-                      idx < arr.length - 1 ? 'border-b border-[#E4E4E7]' : ''
-                    }`}
-                  >
-                    <span>{row.title}</span>
-                    <ChevronRight size={18} className="text-[#52525B] shrink-0" />
-                  </button>
-                ))}
+              {/* Rodapé institucional local */}
+              <div className="pt-1 flex justify-center">
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FFFFFF] border border-[#E4E4E7] shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+                  <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" aria-hidden="true" />
+                  <span className="text-[12px] font-medium text-[#52525B]">
+                    Conectando você ao comércio local de {selectedCity?.name ?? 'Balsas'}
+                  </span>
+                </div>
               </div>
             </>
           ) : (
             <>
-              <div className="mt-3 bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-4 flex items-center gap-3.5">
-                <div className="w-[52px] h-[52px] rounded-2xl bg-[#09090B] text-[#FFFFFF] flex items-center justify-center text-[18px] font-extrabold shrink-0">
+              <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-[24px] p-4 shadow-[0_4px_18px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
+                <div className="w-[54px] h-[54px] rounded-[17px] bg-[#09090B] text-[#FFFFFF] flex items-center justify-center text-[18px] font-extrabold shrink-0">
                   {getInitials(currentUser?.name ?? 'Cliente')}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[16px] font-bold text-[#09090B] truncate">
+                  <div className="text-[16.5px] font-extrabold text-[#09090B] truncate">
                     {currentUser?.name}
                   </div>
                   <div className="text-[13px] text-[#52525B] mt-0.5 truncate">
@@ -1559,13 +1645,13 @@ export function ClientApp({
                 <button
                   type="button"
                   onClick={() => setProfileSubView('edit')}
-                  className="h-[40px] px-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[13px] font-semibold text-[#09090B] shrink-0"
+                  className="h-[40px] px-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#FAFAFB] text-[13px] font-semibold text-[#09090B] shrink-0 transition-colors"
                 >
                   Editar
                 </button>
               </div>
 
-              <div className="mt-3 bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl overflow-hidden">
+              <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-[24px] overflow-hidden shadow-[0_4px_18px_rgba(15,23,42,0.04)]">
                 {[
                   {
                     title: 'Meus pedidos',
@@ -1602,69 +1688,135 @@ export function ClientApp({
                     key={row.title}
                     type="button"
                     onClick={row.onClick}
-                    className={`w-full min-h-[54px] px-4 py-2.5 bg-transparent flex items-center justify-between text-left ${
-                      idx < arr.length - 1 ? 'border-b border-[#E4E4E7]' : ''
+                    className={`w-full min-h-[58px] px-4 py-3 bg-transparent hover:bg-[#FAFAFB] flex items-center justify-between text-left transition-colors ${
+                      idx < arr.length - 1 ? 'border-b border-[#F1F5F9]' : ''
                     }`}
                   >
                     <span className="min-w-0 pr-2">
-                      <span className="block text-[14.5px] font-semibold text-[#09090B]">
+                      <span className="block text-[14.5px] font-bold text-[#09090B]">
                         {row.title}
                       </span>
                       <span className="block text-[12px] text-[#52525B] font-medium mt-0.5 truncate">
                         {row.sub}
                       </span>
                     </span>
-                    <ChevronRight size={18} className="text-[#52525B] shrink-0" />
+                    <ChevronRight size={18} className="text-[#94A3B8] shrink-0" />
                   </button>
                 ))}
               </div>
 
-              {renderHeaderThemePicker(false)}
+              <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-[24px] overflow-hidden shadow-[0_4px_18px_rgba(15,23,42,0.04)]">
+                <button
+                  type="button"
+                  onClick={() => setCityPickerOpen(true)}
+                  className="w-full min-h-[66px] px-4 py-3 bg-transparent hover:bg-[#FAFAFB] flex items-center gap-3.5 text-left border-b border-[#F1F5F9] transition-colors"
+                >
+                  <span className="w-[40px] h-[40px] rounded-[13px] bg-[#FDF2F3] text-[#B01E23] flex items-center justify-center shrink-0">
+                    <MapPin size={19} strokeWidth={2} />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[15px] font-bold text-[#09090B] leading-snug truncate">
+                      Cidade: {cityLabel}
+                    </span>
+                    <span className="block text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                      Exibindo lojas e assistências locais
+                    </span>
+                  </span>
+                  <ChevronRight size={18} className="text-[#94A3B8] shrink-0" />
+                </button>
 
-              <div className="mt-3 bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl overflow-hidden">
-                {[
-                  {
-                    title: `Cidade: ${cityLabel}`,
-                    onClick: () => setCityPickerOpen(true),
-                  },
-                  {
-                    title: 'Notificações',
-                    onClick: () => setNotificationsOpen(true),
-                  },
-                  {
-                    title: 'Ajuda e suporte',
-                    onClick: () => setProfileSubView('help'),
-                  },
-                  {
-                    title: 'Termos e privacidade',
-                    onClick: () => setProfileSubView('terms'),
-                  },
-                  {
-                    title: 'Cadastrar minha loja na ZUNET',
-                    onClick: onStartStoreRegistration,
-                  },
-                ].map((row, idx, arr) => (
-                  <button
-                    key={row.title}
-                    type="button"
-                    onClick={row.onClick}
-                    className={`w-full min-h-[52px] px-4 bg-transparent flex items-center justify-between text-left text-[14.5px] font-semibold text-[#09090B] ${
-                      idx < arr.length - 1 ? 'border-b border-[#E4E4E7]' : ''
-                    }`}
-                  >
-                    <span>{row.title}</span>
-                    <ChevronRight size={18} className="text-[#52525B] shrink-0" />
-                  </button>
-                ))}
+                <button
+                  type="button"
+                  onClick={() => setNotificationsOpen(true)}
+                  className="w-full min-h-[62px] px-4 py-3 bg-transparent hover:bg-[#FAFAFB] flex items-center gap-3.5 text-left border-b border-[#F1F5F9] transition-colors"
+                >
+                  <span className="w-[40px] h-[40px] rounded-[13px] bg-[#F3F4F6] text-[#374151] flex items-center justify-center shrink-0">
+                    <Bell size={19} strokeWidth={2} />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[15px] font-bold text-[#09090B] leading-snug truncate">
+                      Notificações
+                    </span>
+                  </span>
+                  <ChevronRight size={18} className="text-[#94A3B8] shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setProfileSubView('help')}
+                  className="w-full min-h-[66px] px-4 py-3 bg-transparent hover:bg-[#FAFAFB] flex items-center gap-3.5 text-left border-b border-[#F1F5F9] transition-colors"
+                >
+                  <span className="w-[40px] h-[40px] rounded-[13px] bg-[#F3F4F6] text-[#374151] flex items-center justify-center shrink-0">
+                    <Headphones size={19} strokeWidth={2} />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[15px] font-bold text-[#09090B] leading-snug truncate">
+                      Ajuda e suporte
+                    </span>
+                    <span className="block text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                      Dúvidas sobre pedidos e orçamentos
+                    </span>
+                  </span>
+                  <ChevronRight size={18} className="text-[#94A3B8] shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setProfileSubView('terms')}
+                  className="w-full min-h-[62px] px-4 py-3 bg-transparent hover:bg-[#FAFAFB] flex items-center gap-3.5 text-left transition-colors"
+                >
+                  <span className="w-[40px] h-[40px] rounded-[13px] bg-[#F3F4F6] text-[#374151] flex items-center justify-center shrink-0">
+                    <FileText size={19} strokeWidth={2} />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[15px] font-bold text-[#09090B] leading-snug truncate">
+                      Termos e privacidade
+                    </span>
+                  </span>
+                  <ChevronRight size={18} className="text-[#94A3B8] shrink-0" />
+                </button>
               </div>
 
               <button
                 type="button"
+                onClick={onStartStoreRegistration}
+                className="w-full bg-[#FFFFFF] border border-[#F5C2CB] hover:border-[#B01E23]/60 rounded-[24px] p-4 shadow-[0_4px_18px_rgba(166,28,40,0.06)] flex items-center gap-3.5 text-left transition-all active:scale-[0.99]"
+              >
+                <span
+                  data-theme-static="true"
+                  className="w-[46px] h-[46px] rounded-[15px] bg-[#A61C28] text-[#FFFFFF] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(166,28,40,0.22)]"
+                >
+                  <StoreIcon size={22} strokeWidth={2} />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[15.5px] font-extrabold text-[#09090B] leading-snug truncate">
+                    Cadastrar minha loja na ZUNET
+                  </span>
+                  <span className="block text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                    Venda produtos ou receba pedidos de serviço
+                  </span>
+                </span>
+                <ChevronRight size={19} className="text-[#B01E23] shrink-0" />
+              </button>
+
+              {renderHeaderThemePicker(false)}
+
+              <button
+                type="button"
                 onClick={handleLogout}
-                className="w-full h-[46px] mt-3 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[#A62632] text-[14.5px] font-bold hover:bg-[#FDF2F3] transition-colors"
+                className="w-full h-[48px] rounded-[16px] border border-[#E4E4E7] bg-[#FFFFFF] text-[#A62632] text-[14.5px] font-bold hover:bg-[#FDF2F3] transition-colors"
               >
                 Sair da conta
               </button>
+
+              <div className="pt-1 flex justify-center">
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FFFFFF] border border-[#E4E4E7] shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+                  <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" aria-hidden="true" />
+                  <span className="text-[12px] font-medium text-[#52525B]">
+                    Conectando você ao comércio local de {selectedCity?.name ?? 'Balsas'}
+                  </span>
+                </div>
+              </div>
             </>
           )}
           </div>
@@ -2072,8 +2224,15 @@ export function ClientApp({
                   estimatedTime: quoteStore.etaText,
                   warrantyDays: quoteStore.defaultWarrantyDays ?? 90,
                 });
+                requestStoreQuote({
+                  storeId: quoteStore.id,
+                  deviceModel: quoteDevice.trim(),
+                  description: quoteIssue.trim(),
+                  deliveryMode: quoteDeliveryMode,
+                  estimatedTotal: validBudget,
+                });
                 setQuoteStore(null);
-                showToast(`Orçamento adicionado à Sacola (${quoteStore.name}).`);
+                showToast(`Orçamento enviado para ${quoteStore.name} e salvo na Sacola.`);
               }}
               className="w-full bg-[#FFFFFF] rounded-t-3xl px-5 pt-2.5 pb-[calc(24px+env(safe-area-inset-bottom))] space-y-3.5 max-h-[86dvh] overflow-y-auto overscroll-contain border-t border-[#E4E4E7]"
             >
@@ -2348,8 +2507,6 @@ export function ClientApp({
                 {cityLabel} • {activeNeighborhood}
               </div>
             </div>
-
-            {renderHeaderThemePicker(true)}
 
             <nav className="flex-1 overflow-y-auto p-3 space-y-1">
               <button
@@ -2806,6 +2963,8 @@ export function ClientApp({
           const issueLabel = quickQuoteCompareIssue.trim() || quickQuoteServiceTag;
           if (!deviceLabel) return;
 
+          const compareDeliveryMode: DeliveryMode =
+            quickQuoteDeliveryTag === 'Retirar no balcão' ? 'retirada' : 'entrega';
           selectedCompareStores.forEach((st) => {
             addQuoteToCart({
               storeId: st.id,
@@ -2814,6 +2973,13 @@ export function ClientApp({
               price: 0,
               estimatedTime: st.etaText,
               warrantyDays: st.defaultWarrantyDays ?? 90,
+            });
+            requestStoreQuote({
+              storeId: st.id,
+              deviceModel: deviceLabel,
+              description: `${issueLabel} (${quickQuoteDeliveryTag})`,
+              deliveryMode: compareDeliveryMode,
+              estimatedTotal: 0,
             });
           });
 

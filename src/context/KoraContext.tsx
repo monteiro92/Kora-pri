@@ -79,10 +79,17 @@ import {
   syncOrderTrackingToServer,
 } from '../services/orderTrackingApi';
 import {
+  createAdminStoreApi,
+  createOrderApi,
+  createSupportTicketApi,
+  fetchPublicStoresApi,
   ManagedStoreRecord,
   OperationalAdminRecord,
+  registerStoreOwnerApi,
+  resolveAdminSupportTicketApi,
   toggleMasterStoreVerifyApi,
   updateMasterStoreStatusApi,
+  updateStoreOrderApi,
 } from '../services/rbacApi';
 import { formatNowTime, getInitials, NEXT_ORDER_STATUS } from '../utils/format';
 import {
@@ -660,6 +667,9 @@ interface KoraContextValue {
   storeOwnerToken: string | null;
   completeStoreOwnerLogin: (token: string, store: ManagedStoreRecord) => void;
   syncManagedStoresIntoState: (managedStores: ManagedStoreRecord[]) => void;
+  syncServerOrdersIntoState: (serverOrders: Order[]) => void;
+  syncServerTicketsIntoState: (serverTickets: SupportTicket[]) => void;
+  refreshPublicStores: () => Promise<void>;
   completeDemoLogin: (
     role: 'cliente' | 'lojista' | 'admin',
     options?: {
@@ -1022,10 +1032,83 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const refreshPublicStores = useCallback(async () => {
+    try {
+      const res = await fetchPublicStoresApi();
+      if (!Array.isArray(res.stores) || res.stores.length === 0) return;
+      setState((prev) => {
+        const byId = new Map(prev.stores.map((s) => [s.id, s]));
+        for (const ms of res.stores) {
+          const existing = byId.get(ms.id);
+          const mappedStatus = (
+            ['ativa', 'em_analise', 'pausada', 'recusada'].includes(ms.status)
+              ? ms.status
+              : 'ativa'
+          ) as StoreStatus;
+          if (existing) {
+            byId.set(ms.id, {
+              ...existing,
+              name: ms.name || existing.name,
+              ownerName: ms.ownerName || existing.ownerName,
+              whatsapp: ms.whatsapp || existing.whatsapp,
+              address: ms.address || existing.address,
+              neighborhood: ms.neighborhood || existing.neighborhood,
+              city: ms.city || existing.city,
+              categoryLabel: ms.categoryLabel || existing.categoryLabel,
+              status: mappedStatus,
+              verified: Boolean(ms.verified),
+              isOpen: mappedStatus === 'ativa' ? existing.isOpen : false,
+              plan: (ms.plan as PlanId) || existing.plan,
+            });
+          } else {
+            byId.set(ms.id, {
+              id: ms.id,
+              ownerId: `owner-${ms.id}`,
+              ownerName: ms.ownerName || 'Responsável',
+              name: ms.name,
+              initials: getInitials(ms.name),
+              darkLogo: false,
+              document: ms.document || '00.000.000/0001-00',
+              whatsapp: ms.whatsapp || '',
+              address: ms.address || 'Centro',
+              neighborhood: ms.neighborhood || 'Centro',
+              city: ms.city || 'Balsas - MA',
+              categoryLabel: ms.categoryLabel || 'Smartphones e Assistência',
+              offerings: ['Reparos', 'Smartphones'],
+              status: mappedStatus,
+              plan: (ms.plan as PlanId) || 'gratis',
+              verified: Boolean(ms.verified),
+              isOpen: mappedStatus === 'ativa',
+              freeDelivery: ms.plan !== 'gratis',
+              distanceKm: 1.8,
+              etaText: '30–45 min',
+              rating: null,
+              reviewCount: 0,
+              hours: {
+                weekdaysStart: '08:00',
+                weekdaysEnd: '18:00',
+                saturdayStart: '08:00',
+                saturdayEnd: '12:00',
+              },
+              createdAt: ms.createdAt || new Date().toISOString(),
+            });
+          }
+        }
+        return {
+          ...prev,
+          stores: Array.from(byId.values()),
+        };
+      });
+    } catch {
+      // Keep local stores on transient network error
+    }
+  }, []);
+
   useEffect(() => {
     void refreshPublicBanners();
     void refreshStoreRotation();
     void refreshStoreProducts();
+    void refreshPublicStores();
 
     const unsubscribe = subscribeToBannerUpdates(
       (nextBanners) => {
@@ -1041,6 +1124,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       if (document.visibilityState === 'visible') {
         void refreshPublicBanners();
         void refreshStoreProducts();
+        void refreshPublicStores();
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
@@ -1049,7 +1133,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       unsubscribe();
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [refreshPublicBanners, refreshStoreRotation, refreshStoreProducts]);
+  }, [refreshPublicBanners, refreshStoreRotation, refreshStoreProducts, refreshPublicStores]);
 
   useEffect(() => {
     if (!masterAdminToken) return;
@@ -1079,20 +1163,49 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       try {
         const parsed = JSON.parse(e.newValue) as Partial<KoraState>;
         if (!parsed || typeof parsed !== 'object') return;
-        setState((prev) => ({
-          ...prev,
-          tickerPhrases: Array.isArray(parsed.tickerPhrases)
-            ? parsed.tickerPhrases
-            : prev.tickerPhrases,
-          tickerEnabled:
-            typeof parsed.tickerEnabled === 'boolean'
-              ? parsed.tickerEnabled
-              : prev.tickerEnabled,
-          tickerIntervalMs:
-            typeof parsed.tickerIntervalMs === 'number' && parsed.tickerIntervalMs >= 1000
-              ? parsed.tickerIntervalMs
-              : prev.tickerIntervalMs,
-        }));
+        setState((prev) => {
+          const mergeById = <T extends { id: string }>(current: T[], incoming?: T[]): T[] => {
+            if (!Array.isArray(incoming)) return current;
+            const map = new Map(current.map((item) => [item.id, item]));
+            for (const item of incoming) {
+              if (item && item.id) {
+                const existing = map.get(item.id);
+                map.set(item.id, existing ? { ...existing, ...item } : item);
+              }
+            }
+            return Array.from(map.values());
+          };
+
+          const mergedOrders = mergeById(prev.orders, parsed.orders).sort((a, b) =>
+            (b.createdAt || '').localeCompare(a.createdAt || '')
+          );
+          const mergedTickets = mergeById(prev.tickets, parsed.tickets).sort((a, b) =>
+            (b.createdAt || '').localeCompare(a.createdAt || '')
+          );
+          const mergedStores = mergeById(prev.stores, parsed.stores);
+          const mergedNotifications = mergeById(prev.notifications, parsed.notifications).sort(
+            (a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')
+          );
+
+          return {
+            ...prev,
+            stores: mergedStores,
+            orders: mergedOrders,
+            tickets: mergedTickets,
+            notifications: mergedNotifications,
+            tickerPhrases: Array.isArray(parsed.tickerPhrases)
+              ? parsed.tickerPhrases
+              : prev.tickerPhrases,
+            tickerEnabled:
+              typeof parsed.tickerEnabled === 'boolean'
+                ? parsed.tickerEnabled
+                : prev.tickerEnabled,
+            tickerIntervalMs:
+              typeof parsed.tickerIntervalMs === 'number' && parsed.tickerIntervalMs >= 1000
+                ? parsed.tickerIntervalMs
+                : prev.tickerIntervalMs,
+          };
+        });
       } catch {
         // ignore invalid storage payload
       }
@@ -1281,6 +1394,50 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     },
     []
   );
+
+  const syncServerOrdersIntoState = useCallback((serverOrders: Order[]) => {
+    if (!Array.isArray(serverOrders)) return;
+    setState((prev) => {
+      const byId = new Map(prev.orders.map((o) => [o.id, o]));
+      for (const remote of serverOrders) {
+        if (!remote || !remote.id) continue;
+        const existing = byId.get(remote.id);
+        byId.set(
+          remote.id,
+          existing
+            ? {
+                ...existing,
+                ...remote,
+                pin: remote.pin ?? existing.pin,
+                pin_expira_em: remote.pin_expira_em ?? existing.pin_expira_em,
+                cliente_id: remote.cliente_id ?? existing.cliente_id,
+                reviewed: existing.reviewed || remote.reviewed,
+              }
+            : remote
+        );
+      }
+      const nextOrders = Array.from(byId.values()).sort((a, b) =>
+        (b.createdAt || '').localeCompare(a.createdAt || '')
+      );
+      return { ...prev, orders: nextOrders };
+    });
+  }, []);
+
+  const syncServerTicketsIntoState = useCallback((serverTickets: SupportTicket[]) => {
+    if (!Array.isArray(serverTickets)) return;
+    setState((prev) => {
+      const byId = new Map(prev.tickets.map((t) => [t.id, t]));
+      for (const remote of serverTickets) {
+        if (!remote || !remote.id) continue;
+        const existing = byId.get(remote.id);
+        byId.set(remote.id, existing ? { ...existing, ...remote } : remote);
+      }
+      const nextTickets = Array.from(byId.values()).sort((a, b) =>
+        (b.createdAt || '').localeCompare(a.createdAt || '')
+      );
+      return { ...prev, tickets: nextTickets };
+    });
+  }, []);
 
   const completeStoreOwnerLogin = useCallback(
     (token: string, store: ManagedStoreRecord) => {
@@ -1607,7 +1764,35 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       stores: [newStore, ...prev.stores],
       invoices: newInvoices,
       currentUserId: userId,
+      guestMode: false,
     }));
+
+    // Persiste a nova loja imediatamente no backend SQLite para chegar em ADMIN, MASTER e LOJA
+    void registerStoreOwnerApi({
+      storeId,
+      storeName: newStore.name,
+      ownerName: newStore.ownerName,
+      email: normalized,
+      password: input.password,
+      document: newStore.document,
+      whatsapp: newStore.whatsapp,
+      address: newStore.address,
+      neighborhood: newStore.neighborhood,
+      city: newStore.city,
+      categoryLabel: newStore.categoryLabel,
+      plan: newStore.plan,
+    })
+      .then((res) => {
+        if (res?.ok && res.token) {
+          setStoreOwnerToken(res.token);
+        }
+        if (res?.store) {
+          syncManagedStoresIntoState([res.store]);
+        }
+      })
+      .catch(() => {
+        // Mantém estado local caso haja falha transitória de rede
+      });
 
     if (firebaseUser) {
       void saveStoreToFirestore(newStore, firebaseUser.uid).catch(() => {
@@ -1788,7 +1973,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     discountAmount?: number;
     couponCode?: string;
   }): Order[] => {
-    if (!currentUser || state.cart.length === 0) return [];
+    if (state.cart.length === 0) return [];
     const nowTime = formatNowTime();
     const nowIso = new Date().toISOString();
     const maxCode = state.orders.reduce(
@@ -1797,6 +1982,9 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     );
     const fee = Math.max(0, input.deliveryFee ?? 0);
     const discount = Math.max(0, input.discountAmount ?? 0);
+    const resolvedClientId = currentUser?.id ?? 'guest';
+    const resolvedClientName = currentUser?.name ?? 'Cliente visitante';
+    const resolvedClientPhone = currentUser?.phone ?? '';
 
     const createdOrders: Order[] = state.cart.map((item, index) => {
       const store = state.stores.find((s) => s.id === item.storeId);
@@ -1808,9 +1996,9 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       return {
         id: `ord-${Date.now()}-${index}`,
         code,
-        clientId: currentUser.id,
-        clientName: currentUser.name,
-        clientPhone: currentUser.phone,
+        clientId: resolvedClientId,
+        clientName: resolvedClientName,
+        clientPhone: resolvedClientPhone,
         storeId: item.storeId,
         storeName: store?.name ?? 'Loja ZUNET',
         serviceId: item.serviceId,
@@ -1834,24 +2022,38 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       };
     });
 
-    const newNotifications: NotificationItem[] = createdOrders.map((ord, idx) => ({
-      id: `not-${Date.now()}-${idx}`,
-      userId: currentUser.id,
-      type: 'pedido',
-      title: `Pedido #${ord.code} recebido`,
-      body: `${ord.storeName} recebeu seu pedido #${ord.code} (${ord.serviceName}).`,
-      timeLabel: 'agora',
-      read: false,
-      orderId: ord.id,
-      dateGroup: 'hoje',
-      storeName: ord.storeName,
-      itemLabel: ord.serviceName,
-      orderCode: `#${ord.code}`,
-      stepIndex: 0,
-      statusVariant: 'received',
-      pickupPin: String(1000 + ((Number(ord.code) * 73 + idx * 19) % 9000)),
-      createdAt: nowIso,
-    }));
+    const newNotifications: NotificationItem[] = createdOrders.flatMap((ord, idx) => {
+      const targetStore = state.stores.find((s) => s.id === ord.storeId);
+      const clientNotif: NotificationItem = {
+        id: `not-${Date.now()}-${idx}`,
+        userId: resolvedClientId,
+        type: 'pedido',
+        title: `Pedido #${ord.code} recebido`,
+        body: `${ord.storeName} recebeu seu pedido #${ord.code} (${ord.serviceName}).`,
+        timeLabel: 'agora',
+        read: false,
+        orderId: ord.id,
+        dateGroup: 'hoje',
+        storeName: ord.storeName,
+        itemLabel: ord.serviceName,
+        orderCode: `#${ord.code}`,
+        stepIndex: 0,
+        statusVariant: 'received',
+        pickupPin: String(1000 + ((Number(ord.code) * 73 + idx * 19) % 9000)),
+        createdAt: nowIso,
+      };
+      if (targetStore?.ownerId && targetStore.ownerId !== resolvedClientId) {
+        const storeNotif: NotificationItem = {
+          ...clientNotif,
+          id: `not-store-${Date.now()}-${idx}`,
+          userId: targetStore.ownerId,
+          title: `Novo pedido #${ord.code}`,
+          body: `${ord.clientName} solicitou ${ord.serviceName} (${ord.deviceModel}).`,
+        };
+        return [clientNotif, storeNotif];
+      }
+      return [clientNotif];
+    });
 
     setState((prev) => ({
       ...prev,
@@ -1859,6 +2061,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       notifications: [...newNotifications, ...prev.notifications],
       cart: [],
     }));
+
+    // Persiste todos os pedidos no backend SQLite para entrega imediata aos painéis LOJA, ADMIN e MASTER
+    for (const ord of createdOrders) {
+      void createOrderApi(ord).catch(() => {
+        // Mantém pedido local caso haja falha transitória de rede
+      });
+    }
 
     if (firebaseUser) {
       for (const ord of createdOrders) {
@@ -1882,26 +2091,32 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     deliveryAddress?: string;
     estimatedTotal?: number;
   }): Order | null => {
-    if (!currentUser) return null;
     const store = state.stores.find((s) => s.id === input.storeId);
     if (!store) return null;
 
     const nowTime = formatNowTime();
     const nowIso = new Date().toISOString();
-    const code = String(4030 + state.orders.length);
+    const maxCode = state.orders.reduce(
+      (max, ord) => Math.max(max, Number(ord.code) || 0),
+      4040
+    );
+    const code = String(maxCode + 1);
     const total =
       typeof input.estimatedTotal === 'number' &&
       !Number.isNaN(input.estimatedTotal) &&
       input.estimatedTotal > 0
         ? input.estimatedTotal
         : 0;
+    const resolvedClientId = currentUser?.id ?? 'guest';
+    const resolvedClientName = currentUser?.name ?? 'Cliente visitante';
+    const resolvedClientPhone = currentUser?.phone ?? '';
 
     const newOrder: Order = {
-      id: `ord-${Date.now()}`,
+      id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       code,
-      clientId: currentUser.id,
-      clientName: currentUser.name,
-      clientPhone: currentUser.phone,
+      clientId: resolvedClientId,
+      clientName: resolvedClientName,
+      clientPhone: resolvedClientPhone,
       storeId: store.id,
       storeName: store.name,
       serviceId: 'orcamento',
@@ -1924,8 +2139,8 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     };
 
     const newNotification: NotificationItem = {
-      id: `not-${Date.now()}`,
-      userId: currentUser.id,
+      id: `not-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      userId: resolvedClientId,
       type: 'pedido',
       title: 'Orçamento solicitado',
       body: `${store.name} recebeu seu pedido de orçamento #${code} (${newOrder.deviceModel}).`,
@@ -1942,11 +2157,27 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       createdAt: nowIso,
     };
 
+    const notificationsToAdd: NotificationItem[] = [newNotification];
+    if (store.ownerId && store.ownerId !== resolvedClientId) {
+      notificationsToAdd.push({
+        ...newNotification,
+        id: `not-store-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        userId: store.ownerId,
+        title: `Novo orçamento #${code}`,
+        body: `${resolvedClientName} pediu orçamento para ${newOrder.deviceModel} (${newOrder.serviceName}).`,
+      });
+    }
+
     setState((prev) => ({
       ...prev,
       orders: [newOrder, ...prev.orders],
-      notifications: [newNotification, ...prev.notifications],
+      notifications: [...notificationsToAdd, ...prev.notifications],
     }));
+
+    // Persiste o orçamento no backend SQLite para entrega imediata aos painéis LOJA, ADMIN e MASTER
+    void createOrderApi(newOrder).catch(() => {
+      // Mantém orçamento local caso haja falha transitória de rede
+    });
 
     if (firebaseUser) {
       void saveOrderToFirestore(newOrder, firebaseUser.uid, store.ownerId || firebaseUser.uid).catch(
@@ -2337,6 +2568,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     });
     const whatsappUrl = buildWhatsAppLinkWithOptionalPhone(order.clientPhone, whatsappMessage);
 
+    if (activeAuthToken) {
+      void updateStoreOrderApi(activeAuthToken, order.storeId, order.id, {
+        status: nextStatus,
+        statusHistory: updatedOrder.statusHistory,
+      }).catch(() => {});
+    }
+
     void syncOrderTrackingToServer({
       order: updatedOrder,
       storeWhatsapp: store?.whatsapp ?? '',
@@ -2436,15 +2674,28 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       ),
       notifications: [newNotif, ...prev.notifications],
     }));
+    if (activeAuthToken) {
+      void updateStoreOrderApi(activeAuthToken, order.storeId, order.id, {
+        total: newTotal,
+        estimatedDeliveryLabel: estimatedDeliveryLabel || order.estimatedDeliveryLabel,
+        quoteNote,
+      }).catch(() => {});
+    }
   };
 
   const updateOrderInternalNotes = (orderId: string, notes: string) => {
+    const targetOrder = state.orders.find((o) => o.id === orderId);
     setState((prev) => ({
       ...prev,
       orders: prev.orders.map((o) =>
         o.id === orderId ? { ...o, internalNotes: notes } : o
       ),
     }));
+    if (activeAuthToken && targetOrder) {
+      void updateStoreOrderApi(activeAuthToken, targetOrder.storeId, targetOrder.id, {
+        internalNotes: notes,
+      }).catch(() => {});
+    }
   };
 
   const submitReview = (input: {
@@ -2862,6 +3113,32 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       stores: [newStore, ...prev.stores],
     }));
 
+    if (masterAdminToken) {
+      void createAdminStoreApi(masterAdminToken, {
+        storeId,
+        storeName: newStore.name,
+        ownerName: newStore.ownerName,
+        ownerEmail: normalized,
+        ownerPassword: newUser.password,
+        document: newStore.document,
+        whatsapp: newStore.whatsapp,
+        address: newStore.address,
+        neighborhood: newStore.neighborhood,
+        city: newStore.city,
+        categoryLabel: newStore.categoryLabel,
+        plan: newStore.plan,
+        status: 'ativa',
+      })
+        .then((res) => {
+          if (res?.store) {
+            syncManagedStoresIntoState([res.store]);
+          }
+        })
+        .catch(() => {
+          // Keep optimistic local state if backend request fails
+        });
+    }
+
     return { ok: true };
   };
 
@@ -2925,18 +3202,23 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
   };
 
   const createSupportTicket = (subject: string, message: string) => {
-    if (!currentUser) return;
+    const cleanSubject = subject.trim();
+    const cleanMessage = message.trim();
+    if (!cleanSubject || !cleanMessage) return;
     const ticket: SupportTicket = {
       id: `tkt-${Date.now()}`,
-      userId: currentUser.id,
-      userName: currentUser.name,
-      userRole: currentUser.role,
-      subject: subject.trim(),
-      message: message.trim(),
+      userId: currentUser?.id ?? 'guest',
+      userName: currentUser?.name ?? 'Visitante ZUNET',
+      userRole: currentUser?.role ?? 'cliente',
+      subject: cleanSubject,
+      message: cleanMessage,
       status: 'aberto',
       createdAt: new Date().toISOString(),
     };
     setState((prev) => ({ ...prev, tickets: [ticket, ...prev.tickets] }));
+    void createSupportTicketApi(ticket).catch(() => {
+      // Keep local ticket if backend request fails
+    });
   };
 
   const masterResolveTicket = (ticketId: string) => {
@@ -2946,6 +3228,10 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         t.id === ticketId ? { ...t, status: 'resolvido' } : t
       ),
     }));
+    const adminToken = operationalAdminToken || masterAdminToken;
+    if (adminToken) {
+      void resolveAdminSupportTicketApi(adminToken, ticketId).catch(() => {});
+    }
   };
 
   const resetDemoData = () => {
@@ -3043,6 +3329,9 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         storeOwnerToken,
         completeStoreOwnerLogin,
         syncManagedStoresIntoState,
+        syncServerOrdersIntoState,
+        syncServerTicketsIntoState,
+        refreshPublicStores,
         completeDemoLogin,
         createSupportTicket,
         masterResolveTicket,

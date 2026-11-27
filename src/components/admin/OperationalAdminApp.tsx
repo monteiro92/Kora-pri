@@ -27,14 +27,16 @@ import {
   ComplaintReportRecord,
   createAdminStoreApi,
   fetchAdminAuditLogsApi,
+  fetchAdminOrdersApi,
   fetchAdminReportsApi,
   fetchAdminStoresApi,
+  fetchAdminSupportTicketsApi,
   ManagedStoreRecord,
   updateAdminReportApi,
   verifyAdminStoreDocsApi,
 } from '../../services/rbacApi';
 import { PlanId } from '../../types';
-import { formatBRL, getPlanLabel, getStoreStatusLabel } from '../../utils/format';
+import { formatBRL, getPlanLabel, getStoreStatusLabel, ORDER_STATUS_LABEL } from '../../utils/format';
 import { KoraLogo } from '../BrandUI';
 import { useZunetTheme } from '../../context/ThemeContext';
 import { ThemeSwitcher } from '../ThemeSwitcher';
@@ -65,6 +67,8 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
     storeCategories,
     refreshStoreProducts,
     syncManagedStoresIntoState,
+    syncServerOrdersIntoState,
+    syncServerTicketsIntoState,
     masterResolveTicket,
   } = useKora();
 
@@ -103,12 +107,22 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
     setTimeout(() => setFeedback(null), 3500);
   };
 
-  const loadOperationalData = useCallback(async () => {
+  const loadOperationalData = useCallback(async (silent = false) => {
     if (!operationalAdminToken || !perms) return;
-    setLoading(true);
-    setErrorMsg(null);
+    if (!silent) {
+      setLoading(true);
+      setErrorMsg(null);
+    }
     try {
-      const tasks: Promise<void>[] = [];
+      const tasks: Promise<void>[] = [
+        fetchAdminOrdersApi(operationalAdminToken)
+          .then((res) => {
+            if (Array.isArray(res.orders)) {
+              syncServerOrdersIntoState(res.orders);
+            }
+          })
+          .catch(() => {}),
+      ];
       if (perms.canManageStores || perms.canVerifyDocs || perms.canApproveStores) {
         tasks.push(
           fetchAdminStoresApi(operationalAdminToken).then((res) => {
@@ -121,6 +135,15 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
         tasks.push(
           fetchAdminReportsApi(operationalAdminToken).then((res) => setReports(res.reports))
         );
+        tasks.push(
+          fetchAdminSupportTicketsApi(operationalAdminToken)
+            .then((res) => {
+              if (Array.isArray(res.tickets)) {
+                syncServerTicketsIntoState(res.tickets);
+              }
+            })
+            .catch(() => {})
+        );
       }
       if (perms.canViewReports) {
         tasks.push(
@@ -130,16 +153,40 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
       await Promise.all(tasks);
       await refreshStoreProducts();
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Erro ao carregar dados administrativos.'
-      );
+      if (!silent) {
+        setErrorMsg(
+          err instanceof Error ? err.message : 'Erro ao carregar dados administrativos.'
+        );
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }, [operationalAdminToken, perms, refreshStoreProducts, syncManagedStoresIntoState]);
+  }, [
+    operationalAdminToken,
+    perms,
+    refreshStoreProducts,
+    syncManagedStoresIntoState,
+    syncServerOrdersIntoState,
+    syncServerTicketsIntoState,
+  ]);
 
   useEffect(() => {
-    void loadOperationalData();
+    void loadOperationalData(false);
+    const intervalId = window.setInterval(() => {
+      if (window.document.visibilityState === 'visible') {
+        void loadOperationalData(true);
+      }
+    }, 12000);
+    const onVisible = () => {
+      if (window.document.visibilityState === 'visible') {
+        void loadOperationalData(true);
+      }
+    };
+    window.document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(intervalId);
+      window.document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [loadOperationalData]);
 
   const navItems = useMemo(() => {
@@ -553,6 +600,48 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                   );
                 })}
               </div>
+            </div>
+
+            <div className="bg-white border border-[#E6E8EC] rounded-[16px] p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[15px] font-bold text-[#16181D]">
+                  Pedidos e orçamentos recentes ({state.orders.length})
+                </h2>
+                <span className="text-[12px] font-semibold text-[#5F6368]">
+                  Sincronização automática ativa
+                </span>
+              </div>
+              {state.orders.length === 0 ? (
+                <p className="text-[13px] text-[#5F6368]">
+                  Nenhum pedido ou orçamento recebido ainda.
+                </p>
+              ) : (
+                <div className="divide-y divide-[#F0F1F4]">
+                  {state.orders.slice(0, 8).map((ord) => (
+                    <div
+                      key={ord.id}
+                      className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px]"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-[#16181D] truncate">
+                          #{ord.code} · {ord.serviceName}
+                        </p>
+                        <p className="text-[12px] text-[#5F6368] truncate">
+                          {ord.storeName} · {ord.clientName} · {ord.deviceModel}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[12px] font-bold text-[#16181D]">
+                          {ord.total > 0 ? formatBRL(ord.total) : 'Orçamento'}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F3F4F6] text-[#374151]">
+                          {ORDER_STATUS_LABEL[ord.status] ?? ord.status}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}

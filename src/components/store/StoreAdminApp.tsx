@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   Camera,
@@ -15,6 +15,7 @@ import {
   Plus,
   QrCode,
   Receipt,
+  RefreshCw,
   Settings,
   Store as StoreIcon,
   Trash2,
@@ -22,6 +23,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { fetchStoreOrdersApi } from '../../services/rbacApi';
 import { useKora } from '../../context/KoraContext';
 import { Order, OrderStatus, ServiceCategory, ServiceItem } from '../../types';
 import {
@@ -94,6 +96,9 @@ export function StoreAdminApp({
     deleteService,
     toggleServiceActive,
     upgradeStorePlan,
+    storeOwnerToken,
+    masterAdminToken,
+    syncServerOrdersIntoState,
   } = useKora();
 
   const handleLogout = onLogout ?? logout;
@@ -145,11 +150,57 @@ export function StoreAdminApp({
   const [profCategory, setProfCategory] = useState('');
   const [profFreeDelivery, setProfFreeDelivery] = useState(false);
   const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
+  const [syncingOrders, setSyncingOrders] = useState(false);
 
   const showToast = (msg: string) => {
     setFeedbackToast(msg);
     setTimeout(() => setFeedbackToast(null), 2600);
   };
+
+  const storeApiToken = storeOwnerToken || masterAdminToken;
+
+  const refreshStoreOrdersFromServer = useCallback(
+    async (silent = true) => {
+      if (!currentStore || !storeApiToken) return;
+      if (!silent) setSyncingOrders(true);
+      try {
+        const res = await fetchStoreOrdersApi(storeApiToken, currentStore.id);
+        if (Array.isArray(res.orders)) {
+          syncServerOrdersIntoState(res.orders);
+        }
+        if (!silent) {
+          showToast('Pedidos da loja atualizados.');
+        }
+      } catch {
+        if (!silent) {
+          showToast('Não foi possível sincronizar pedidos agora.');
+        }
+      } finally {
+        if (!silent) setSyncingOrders(false);
+      }
+    },
+    [currentStore, storeApiToken, syncServerOrdersIntoState]
+  );
+
+  useEffect(() => {
+    if (!currentStore || !storeApiToken) return;
+    void refreshStoreOrdersFromServer(true);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshStoreOrdersFromServer(true);
+      }
+    }, 10000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshStoreOrdersFromServer(true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [currentStore, storeApiToken, refreshStoreOrdersFromServer]);
 
   const handleAdvanceWithWhatsApp = (orderId: string, nextStatus: OrderStatus) => {
     const res = advanceOrderStatus(orderId, nextStatus);
@@ -758,6 +809,22 @@ export function StoreAdminApp({
                     : currentStore.isOpen
                     ? 'Loja aberta'
                     : 'Loja fechada'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void refreshStoreOrdersFromServer(false)}
+                  disabled={syncingOrders}
+                  aria-label="Atualizar pedidos"
+                  title="Atualizar pedidos"
+                  className={`h-[40px] w-[40px] rounded-[12px] border inline-flex items-center justify-center shrink-0 transition-colors ${
+                    isRedTheme
+                      ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/12 hover:bg-[#FFFFFF]/20 text-[#FFFFFF]'
+                      : isDarkTheme
+                      ? 'border-[#2E2E3A] bg-[#1A1A22] hover:bg-[#272731] text-[#F4F4F5]'
+                      : 'border-[#E3E4E8] bg-white hover:bg-[#F3F4F6] text-[#16181D]'
+                  }`}
+                >
+                  <RefreshCw size={15} strokeWidth={2.1} className={syncingOrders ? 'animate-spin' : ''} />
                 </button>
                 <button
                   type="button"
