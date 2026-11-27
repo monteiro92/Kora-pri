@@ -4,16 +4,13 @@ import {
   ChevronLeft,
   Eye,
   EyeOff,
-  KeyRound,
   Loader2,
   Lock,
   Mail,
   MapPin,
   Phone,
-  Shield,
   Store as StoreIcon,
   User,
-  X,
 } from 'lucide-react';
 import { useKora } from '../context/KoraContext';
 import {
@@ -24,14 +21,11 @@ import {
   setupMasterAdminPassword,
 } from '../services/bannersApi';
 import {
-  DemoAuthApiError,
-  DemoAuthStatus,
-  DemoRole,
-  fetchDemoAuthStatus,
-  loginDemoAuth,
-  setupDemoAuthPassword,
-} from '../services/demoAuthApi';
-import { loginOperationalAdmin, loginStoreOwnerApi } from '../services/rbacApi';
+  loginClientApi,
+  loginOperationalAdmin,
+  loginStoreOwnerApi,
+  RbacApiError,
+} from '../services/rbacApi';
 import { formatPhone } from '../utils/format';
 import { KoraLogo, MobileShell } from './BrandUI';
 import { useZunetTheme } from '../context/ThemeContext';
@@ -69,7 +63,7 @@ export function AuthScreen({
     completeMasterAdminLogin,
     completeOperationalAdminLogin,
     completeStoreOwnerLogin,
-    completeDemoLogin,
+    completeClientLogin,
     registerClient,
     requestPasswordReset,
     enterGuestMode,
@@ -107,19 +101,6 @@ export function AuthScreen({
   const [resetEmail, setResetEmail] = useState('');
   const [resetError, setResetError] = useState<string | null>(null);
   const [resetSuccess, setResetSuccess] = useState<string | null>(null);
-
-  // Acesso Demo protegido por senha (canto superior direito)
-  const [demoModalOpen, setDemoModalOpen] = useState(false);
-  const [demoRole, setDemoRole] = useState<DemoRole>(
-    portalHint === 'mestre' ? 'admin' : portalHint === 'loja' ? 'lojista' : 'cliente'
-  );
-  const [demoPassword, setDemoPassword] = useState('');
-  const [demoConfirmPassword, setDemoConfirmPassword] = useState('');
-  const [showDemoPassword, setShowDemoPassword] = useState(false);
-  const [demoAuthStatus, setDemoAuthStatus] = useState<DemoAuthStatus | null>(null);
-  const [demoLoadingStatus, setDemoLoadingStatus] = useState(false);
-  const [demoSubmitting, setDemoSubmitting] = useState(false);
-  const [demoError, setDemoError] = useState<string | null>(null);
 
   const isMestrePortal = portalHint === 'mestre';
   const isAdminPortal = portalHint === 'admin';
@@ -276,56 +257,99 @@ export function AuthScreen({
         setPassword('');
         if (onNavigatePortal) onNavigatePortal('/loja');
         return;
-      } catch {
-        // Fallback para lojas locais legadas caso não esteja na tabela managed_stores
+      } catch (err) {
+        if (err instanceof RbacApiError && err.status === 403) {
+          setFormError(err.message);
+          return;
+        }
+        const localStoreUser = state.users.find(
+          (u) =>
+            u.role === 'lojista' &&
+            u.email.toLowerCase() === normalized &&
+            u.password.length > 0 &&
+            u.password === password
+        );
+        if (localStoreUser) {
+          const res = login(trimmedEmail, password);
+          if (res.ok) {
+            if (onNavigatePortal) onNavigatePortal('/loja');
+            return;
+          }
+        }
+        setPasswordError(
+          err instanceof Error ? err.message : 'E-mail ou senha da loja incorretos.'
+        );
+        return;
       } finally {
         setSubmitting(false);
       }
     }
 
-    const matched = state.users.find(
-      (u) => u.email.toLowerCase() === normalized && u.password === password
-    );
+    // Login unificado no servidor: tenta Cliente, ADMIN operacional e Loja
+    setSubmitting(true);
+    let suspendedError: string | null = null;
+    try {
+      try {
+        const clientRes = await loginClientApi(normalized, password);
+        completeClientLogin(clientRes.user);
+        setPassword('');
+        if (onNavigatePortal) onNavigatePortal('/');
+        return;
+      } catch {
+        // segue para verificação de ADMIN operacional ou Loja
+      }
 
-    if (!matched) {
-      // No login unificado, tenta ADMIN operacional ou LOJA cadastrada no servidor
-      if (!isLojaPortal) {
-        setSubmitting(true);
-        try {
-          const adminRes = await loginOperationalAdmin(normalized, password);
-          completeOperationalAdminLogin(adminRes.token, adminRes.admin);
-          setPassword('');
-          if (onNavigatePortal) onNavigatePortal('/admin');
-          return;
-        } catch {
-          // segue para verificação de loja no servidor
-        }
-        try {
-          const storeRes = await loginStoreOwnerApi(normalized, password);
-          completeStoreOwnerLogin(storeRes.token, storeRes.store);
-          setPassword('');
-          if (onNavigatePortal) onNavigatePortal('/loja');
-          return;
-        } catch {
-          // nenhuma conta encontrada
-        } finally {
-          setSubmitting(false);
+      try {
+        const adminRes = await loginOperationalAdmin(normalized, password);
+        completeOperationalAdminLogin(adminRes.token, adminRes.admin);
+        setPassword('');
+        if (onNavigatePortal) onNavigatePortal('/admin');
+        return;
+      } catch (err) {
+        if (err instanceof RbacApiError && err.status === 403) {
+          suspendedError = err.message;
         }
       }
 
-      const emailExists = state.users.some(
-        (u) => u.email.toLowerCase() === normalized
-      );
-      if (!emailExists) {
-        setEmailError('Não encontramos uma conta com este e-mail.');
-      } else {
-        setPasswordError('Senha incorreta. Tente novamente ou redefina sua senha.');
+      try {
+        const storeRes = await loginStoreOwnerApi(normalized, password);
+        completeStoreOwnerLogin(storeRes.token, storeRes.store);
+        setPassword('');
+        if (onNavigatePortal) onNavigatePortal('/loja');
+        return;
+      } catch (err) {
+        if (err instanceof RbacApiError && err.status === 403) {
+          suspendedError = err.message;
+        }
       }
+    } finally {
+      setSubmitting(false);
+    }
+
+    if (suspendedError) {
+      setFormError(suspendedError);
       return;
     }
 
-    if (isLojaPortal && matched.role !== 'lojista') {
-      setFormError('Esta conta não pertence a um lojista.');
+    // Fallback para conta criada na mesma sessão ainda em memória
+    const matched = state.users.find(
+      (u) =>
+        u.email.toLowerCase() === normalized &&
+        u.password.length > 0 &&
+        u.password === password
+    );
+
+    if (!matched) {
+      const legacyLocalUser = state.users.find(
+        (u) => u.email.toLowerCase() === normalized && !u.password
+      );
+      if (legacyLocalUser) {
+        setFormError(
+          'Esta conta foi criada antes da atualização de segurança. Clique em "Criar conta" usando o mesmo e-mail para ativar sua senha.'
+        );
+      } else {
+        setPasswordError('E-mail ou senha incorretos. Verifique seus dados e tente novamente.');
+      }
       return;
     }
 
@@ -341,7 +365,7 @@ export function AuthScreen({
     }
   };
 
-  const handleSignupSubmit = (e: React.FormEvent) => {
+  const handleSignupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     clearErrors();
 
@@ -384,20 +408,26 @@ export function AuthScreen({
 
     if (hasError) return;
 
-    const res = registerClient({
-      name: trimmedName,
-      neighborhood: trimmedNeighborhood,
-      email: trimmedEmail,
-      phone: formattedPhone,
-      password,
-    });
+    setSubmitting(true);
+    try {
+      const res = await registerClient({
+        name: trimmedName,
+        neighborhood: trimmedNeighborhood,
+        email: trimmedEmail,
+        phone: formattedPhone,
+        password,
+      });
 
-    if (!res.ok) {
-      setEmailError(res.error ?? 'Não foi possível criar a conta.');
-      return;
+      if (!res.ok) {
+        setEmailError(res.error ?? 'Não foi possível criar a conta.');
+        return;
+      }
+
+      setPassword('');
+      if (onNavigatePortal) onNavigatePortal('/');
+    } finally {
+      setSubmitting(false);
     }
-
-    if (onNavigatePortal) onNavigatePortal('/');
   };
 
   const handleResetSubmit = (e: React.FormEvent) => {
@@ -461,92 +491,6 @@ export function AuthScreen({
     }
   };
 
-  const openDemoModal = () => {
-    setDemoRole(
-      isMestrePortal ? 'admin' : isLojaPortal ? 'lojista' : 'cliente'
-    );
-    setDemoPassword('');
-    setDemoConfirmPassword('');
-    setShowDemoPassword(false);
-    setDemoError(null);
-    setDemoModalOpen(true);
-    setDemoLoadingStatus(true);
-    void fetchDemoAuthStatus()
-      .then((status) => {
-        setDemoAuthStatus(status);
-      })
-      .catch(() => {
-        setDemoAuthStatus({ setupRequired: false, source: 'db' });
-      })
-      .finally(() => {
-        setDemoLoadingStatus(false);
-      });
-  };
-
-  const closeDemoModal = () => {
-    if (demoSubmitting) return;
-    setDemoModalOpen(false);
-    setDemoPassword('');
-    setDemoConfirmPassword('');
-    setDemoError(null);
-  };
-
-  const handleDemoSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setDemoError(null);
-
-    if (!demoPassword) {
-      setDemoError('Informe a senha do modo Demo.');
-      return;
-    }
-
-    const needsSetup = Boolean(demoAuthStatus?.setupRequired);
-    if (needsSetup) {
-      if (demoPassword.length < 6) {
-        setDemoError('A senha do modo Demo deve ter no mínimo 6 caracteres.');
-        return;
-      }
-      if (demoPassword !== demoConfirmPassword) {
-        setDemoError('As senhas digitadas não coincidem.');
-        return;
-      }
-    }
-
-    setDemoSubmitting(true);
-    try {
-      const res = needsSetup
-        ? await setupDemoAuthPassword(demoPassword, demoRole)
-        : await loginDemoAuth(demoPassword, demoRole);
-
-      setDemoAuthStatus({ setupRequired: false, source: 'db' });
-      completeDemoLogin(res.role, {
-        masterToken: res.masterToken,
-        storeToken: res.storeToken,
-        storeId: res.storeId,
-        email: res.email,
-      });
-      setDemoModalOpen(false);
-      setDemoPassword('');
-      setDemoConfirmPassword('');
-      if (onNavigatePortal) {
-        if (res.role === 'admin') onNavigatePortal('/mestre');
-        else if (res.role === 'lojista') onNavigatePortal('/loja');
-        else onNavigatePortal('/');
-      }
-    } catch (err) {
-      if (err instanceof DemoAuthApiError && err.setupRequired) {
-        setDemoAuthStatus({ setupRequired: true, source: 'unconfigured' });
-        setDemoError('Primeiro acesso Demo: confirme a senha abaixo para ativar.');
-      } else {
-        setDemoError(
-          err instanceof Error ? err.message : 'Não foi possível validar a senha demo.'
-        );
-      }
-    } finally {
-      setDemoSubmitting(false);
-    }
-  };
-
   const cityLabel = selectedCity
     ? `${selectedCity.name} - ${selectedCity.uf}`
     : 'Balsas - MA';
@@ -592,21 +536,7 @@ export function AuthScreen({
                 }
               />
             </div>
-            <button
-              type="button"
-              onClick={openDemoModal}
-              aria-label="Acesso demo com senha"
-              className={`justify-self-end min-h-[40px] px-2.5 -mr-1 rounded-[10px] border text-[12px] font-bold inline-flex items-center gap-1 transition-colors ${
-                isRedTheme
-                  ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/14 hover:bg-[#FFFFFF]/22 text-[#FFFFFF]'
-                  : isDarkTheme
-                  ? 'border-[#2E2E3A] bg-[#18181F] hover:bg-[#272731] text-[#E4E4E7]'
-                  : 'border-[#E5E7EB] bg-[#FAFAFB] hover:bg-[#F3F4F6] text-[#5F6368] hover:text-[#16181D]'
-              }`}
-            >
-              <KeyRound size={14} strokeWidth={2.2} />
-              <span>Demo</span>
-            </button>
+            <div className="w-[44px] justify-self-end" aria-hidden="true" />
           </div>
           <div className="px-4 pb-2.5 flex items-center justify-center">
             <ThemeSwitcher
@@ -720,10 +650,10 @@ export function AuthScreen({
               </button>
 
               <h1 className="text-[24px] font-extrabold tracking-[-0.6px] text-[#16181D] mt-1 leading-tight">
-                Criar conta gratuita
+                Crie sua conta grátis.
               </h1>
               <p className="text-[14px] text-[#4B5563] mt-1 leading-relaxed">
-                Cadastro automático para clientes em {cityLabel}, sem aprovação manual, mesmo com 0 lojas cadastradas.
+                Encontre lojas, solicite orçamentos e acompanhe seus reparos em um só lugar. Sem mensalidades ou taxas para clientes.
               </p>
 
               <form onSubmit={handleSignupSubmit} className="mt-4 space-y-3" noValidate>
@@ -937,7 +867,7 @@ export function AuthScreen({
                   ? 'Acesso Painel ADMIN'
                   : isLojaPortal
                   ? 'Acesso Painel da loja'
-                  : 'Entre ou crie sua conta gratuitamente.'}
+                  : 'Crie sua conta grátis.'}
               </h1>
               <p className="text-[14px] text-[#4B5563] mt-1 leading-relaxed">
                 {isMestrePortal
@@ -946,7 +876,7 @@ export function AuthScreen({
                   ? 'Entre com seu e-mail e senha de administrador operacional concedidos pelo MASTER.'
                   : isLojaPortal
                   ? 'Entre com e-mail e senha da sua loja para gerenciar pedidos e catálogo.'
-                  : 'Clientes não pagam mensalidade nem taxas. Encontre lojas, solicite orçamentos e acompanhe seus reparos em um só lugar.'}
+                  : 'Encontre lojas, solicite orçamentos e acompanhe seus reparos em um só lugar. Sem mensalidades ou taxas para clientes.'}
               </p>
 
               <form onSubmit={handleLoginSubmit} className="mt-5 space-y-3" noValidate>
@@ -1197,221 +1127,6 @@ export function AuthScreen({
           </button>
         </div>
       </div>
-
-      {/* ===================== MODAL ACESSO DEMO COM SENHA ===================== */}
-      {demoModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-3 sm:p-4"
-          onClick={closeDemoModal}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="demo-login-title"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[390px] bg-white rounded-[20px] border border-[#E4E4E7] p-5 shadow-xl"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-[12px] bg-[#FDF2F3] text-[#A62632] flex items-center justify-center shrink-0">
-                  <KeyRound size={18} strokeWidth={2.2} />
-                </div>
-                <div>
-                  <h2
-                    id="demo-login-title"
-                    className="text-[17px] font-extrabold text-[#16181D] leading-tight"
-                  >
-                    Acesso Demo
-                  </h2>
-                  <p className="text-[12.5px] text-[#5F6368] mt-0.5">
-                    Escolha o perfil e digite a senha demo.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={closeDemoModal}
-                aria-label="Fechar acesso demo"
-                className="w-9 h-9 -mr-1.5 -mt-1 rounded-xl flex items-center justify-center text-[#5F6368] hover:text-[#16181D] hover:bg-[#F3F4F6] transition-colors"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleDemoSubmit} className="mt-4 space-y-3.5" noValidate>
-              {/* Seletor de perfil demo */}
-              <div className="space-y-2" role="radiogroup" aria-label="Perfil de demonstração">
-                {(
-                  [
-                    {
-                      role: 'cliente' as DemoRole,
-                      title: 'Cliente',
-                      subtitle: 'Ana Souza · App do cliente',
-                      icon: <User size={16} />,
-                    },
-                    {
-                      role: 'lojista' as DemoRole,
-                      title: 'Lojista',
-                      subtitle: 'iCenter Balsas · Painel da loja',
-                      icon: <StoreIcon size={16} />,
-                    },
-                    {
-                      role: 'admin' as DemoRole,
-                      title: 'Admin mestre',
-                      subtitle: 'Coordenação ZUNET · Painel mestre',
-                      icon: <Shield size={16} />,
-                    },
-                  ] as const
-                ).map((item) => {
-                  const selected = demoRole === item.role;
-                  return (
-                    <button
-                      key={item.role}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => {
-                        setDemoRole(item.role);
-                        setDemoError(null);
-                      }}
-                      className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-[12px] border text-left flex items-center gap-3 transition-colors ${
-                        selected
-                          ? 'border-[#A62632] bg-[#FDF2F3]'
-                          : 'border-[#E4E4E7] bg-white hover:bg-[#FAFAFB]'
-                      }`}
-                    >
-                      <span
-                        className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 ${
-                          selected
-                            ? 'bg-[#A62632] text-white'
-                            : 'bg-[#F3F4F6] text-[#5F6368]'
-                        }`}
-                      >
-                        {item.icon}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[14px] font-bold text-[#16181D] leading-tight">
-                          {item.title}
-                        </span>
-                        <span className="block text-[12px] text-[#5F6368] truncate mt-0.5">
-                          {item.subtitle}
-                        </span>
-                      </span>
-                      <span
-                        className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                          selected ? 'border-[#A62632]' : 'border-[#D4D4D8]'
-                        }`}
-                      >
-                        {selected && (
-                          <span className="w-2 h-2 rounded-full bg-[#A62632]" />
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {demoAuthStatus?.setupRequired && (
-                <div className="rounded-[12px] bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-[12px] font-medium text-[#991B1B] leading-relaxed">
-                  Primeiro acesso Demo: defina a senha (mín. 6 caracteres) para proteger o login de demonstração.
-                </div>
-              )}
-
-              <div>
-                <label
-                  htmlFor="demo-access-password"
-                  className="block text-[13px] font-semibold text-[#16181D]"
-                >
-                  {demoAuthStatus?.setupRequired
-                    ? 'Criar senha do modo Demo'
-                    : 'Senha do modo Demo'}
-                </label>
-                <div className="relative mt-1.5">
-                  <Lock
-                    size={17}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5F6368]"
-                  />
-                  <input
-                    id="demo-access-password"
-                    type={showDemoPassword ? 'text' : 'password'}
-                    autoComplete="off"
-                    value={demoPassword}
-                    onChange={(e) => {
-                      setDemoPassword(e.target.value);
-                      setDemoError(null);
-                    }}
-                    placeholder={
-                      demoAuthStatus?.setupRequired
-                        ? 'Mínimo de 6 caracteres'
-                        : 'Digite a senha demo'
-                    }
-                    className="w-full h-[48px] pl-10 pr-12 rounded-[12px] border border-[#D5D8DF] focus:border-[var(--brand)] bg-white text-[15px] text-[#16181D] outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowDemoPassword((prev) => !prev)}
-                    aria-label={showDemoPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                    aria-pressed={showDemoPassword}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 w-[42px] h-[42px] rounded-lg flex items-center justify-center text-[#5F6368] hover:text-[#16181D]"
-                  >
-                    {showDemoPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-              </div>
-
-              {demoAuthStatus?.setupRequired && (
-                <div>
-                  <label
-                    htmlFor="demo-access-confirm-password"
-                    className="block text-[13px] font-semibold text-[#16181D]"
-                  >
-                    Confirmar senha do modo Demo
-                  </label>
-                  <div className="relative mt-1.5">
-                    <Lock
-                      size={17}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5F6368]"
-                    />
-                    <input
-                      id="demo-access-confirm-password"
-                      type={showDemoPassword ? 'text' : 'password'}
-                      autoComplete="off"
-                      value={demoConfirmPassword}
-                      onChange={(e) => {
-                        setDemoConfirmPassword(e.target.value);
-                        setDemoError(null);
-                      }}
-                      placeholder="Repita a senha escolhida"
-                      className="w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border border-[#D5D8DF] focus:border-[var(--brand)] bg-white text-[15px] text-[#16181D] outline-none"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {demoError && (
-                <div className="rounded-[12px] bg-[#FDECEF] border border-[#F5C2CB] px-3.5 py-2.5 text-[12.5px] font-medium text-[#A8203A]">
-                  {demoError}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={demoSubmitting || demoLoadingStatus}
-                className="w-full h-[50px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] disabled:opacity-60 text-white text-[15px] font-bold transition-colors inline-flex items-center justify-center gap-2"
-              >
-                {(demoSubmitting || demoLoadingStatus) && (
-                  <Loader2 size={17} className="animate-spin" />
-                )}
-                <span>
-                  {demoAuthStatus?.setupRequired
-                    ? 'Salvar senha e entrar'
-                    : 'Entrar no modo Demo'}
-                </span>
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
     </MobileShell>
   );
 }

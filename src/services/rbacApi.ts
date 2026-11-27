@@ -84,12 +84,59 @@ function authHeaders(token: string | null | undefined, json = false): Record<str
   return headers;
 }
 
+export interface ClientAccountRecord {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  neighborhood: string;
+  cityId: string;
+  createdAt: string;
+}
+
+export class RbacApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'RbacApiError';
+    this.status = status;
+  }
+}
+
 async function parseJson<T>(res: Response): Promise<T> {
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
-    throw new Error(data.error || `Erro na requisição (${res.status}).`);
+    throw new RbacApiError(data.error || `Erro na requisição (${res.status}).`, res.status);
   }
   return data;
+}
+
+export async function registerClientApi(payload: {
+  name: string;
+  email: string;
+  phone?: string;
+  neighborhood?: string;
+  cityId?: string;
+  password: string;
+}): Promise<{ ok: true; token: string; user: ClientAccountRecord }> {
+  const res = await fetch('/api/auth/client-register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return parseJson(res);
+}
+
+export async function loginClientApi(
+  email: string,
+  password: string
+): Promise<{ ok: true; token: string; user: ClientAccountRecord }> {
+  const res = await fetch('/api/auth/client-login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  return parseJson(res);
 }
 
 // =====================================================================

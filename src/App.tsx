@@ -345,6 +345,7 @@ function KoraRouter() {
           <MasterAdminApp
             onLogout={handleLogout}
             onOpenPlans={() => navigate('/planos')}
+            onNavigatePortal={navigate}
           />
         </>
       );
@@ -394,6 +395,7 @@ function KoraRouter() {
           <MasterAdminApp
             onLogout={handleLogout}
             onOpenPlans={() => navigate('/planos')}
+            onNavigatePortal={navigate}
           />
         </>
       );
@@ -520,6 +522,7 @@ function KoraRouter() {
           <MasterAdminApp
             onLogout={handleLogout}
             onOpenPlans={() => navigate('/planos')}
+            onNavigatePortal={navigate}
           />
         </>
       );

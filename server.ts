@@ -254,6 +254,19 @@ db.exec(`
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS client_accounts (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    phone TEXT NOT NULL DEFAULT '',
+    neighborhood TEXT NOT NULL DEFAULT '',
+    city_id TEXT NOT NULL DEFAULT 'city-balsas-ma',
+    password_hash TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
 `);
 
 interface AdminPermissions {
@@ -1083,6 +1096,21 @@ interface UnifiedSessionPayload {
 function signUnifiedToken(payload: Omit<UnifiedSessionPayload, 'exp'>): string {
   const full: UnifiedSessionPayload = {
     ...payload,
+    exp: Date.now() + TOKEN_TTL_MS,
+  };
+  const encodedPayload = Buffer.from(JSON.stringify(full), 'utf8').toString('base64url');
+  const signature = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(encodedPayload)
+    .digest('base64url');
+  return `${encodedPayload}.${signature}`;
+}
+
+function signClientToken(userId: string, email: string): string {
+  const full = {
+    sub: email,
+    uid: userId,
+    role: 'cliente',
     exp: Date.now() + TOKEN_TTL_MS,
   };
   const encodedPayload = Buffer.from(JSON.stringify(full), 'utf8').toString('base64url');
@@ -2049,6 +2077,115 @@ async function createServer() {
         email: row.email,
         active: true,
         permissions: parseAdminPermissions(row.permissions_json),
+      },
+    });
+  });
+
+  // =====================================================================
+  // Auth Routes (Client Accounts Server-Side Auth with Scrypt Hashing)
+  // =====================================================================
+  interface ClientAccountRow {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    neighborhood: string;
+    city_id: string;
+    password_hash: string;
+    salt: string;
+    created_at: string;
+    updated_at: string;
+  }
+
+  app.post('/api/auth/client-register', (req: Request, res: Response) => {
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 120) : '';
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 160) : '';
+    const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim().slice(0, 32) : '';
+    const neighborhood = typeof req.body?.neighborhood === 'string' ? req.body.neighborhood.trim().slice(0, 80) : '';
+    const cityId =
+      typeof req.body?.cityId === 'string' && req.body.cityId.trim()
+        ? req.body.cityId.trim().slice(0, 80)
+        : 'city-balsas-ma';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+    if (name.length < 2 || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'Informe um nome e e-mail válidos.' });
+      return;
+    }
+    if (password.length < 8 || password.length > 128) {
+      res.status(400).json({ error: 'A senha deve ter entre 8 e 128 caracteres.' });
+      return;
+    }
+
+    const exists = db
+      .prepare('SELECT id FROM client_accounts WHERE lower(email) = lower(?)')
+      .get(email);
+    if (exists) {
+      res.status(409).json({ error: 'Já existe uma conta cadastrada com este e-mail.' });
+      return;
+    }
+
+    const id = `user-${crypto.randomUUID().slice(0, 12)}`;
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = hashPasswordScrypt(password, salt);
+    const now = new Date().toISOString();
+
+    db.prepare(`
+      INSERT INTO client_accounts (
+        id, name, email, phone, neighborhood, city_id, password_hash, salt, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(id, name, email, phone, neighborhood, cityId, hash, salt, now, now);
+
+    const token = signClientToken(id, email);
+    res.status(201).json({
+      ok: true,
+      token,
+      user: {
+        id,
+        name,
+        email,
+        phone,
+        neighborhood,
+        cityId,
+        createdAt: now,
+      },
+    });
+  });
+
+  app.post('/api/auth/client-login', (req: Request, res: Response) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!email || !password) {
+      res.status(400).json({ error: 'Informe seu e-mail e senha.' });
+      return;
+    }
+
+    const row = db
+      .prepare('SELECT * FROM client_accounts WHERE lower(email) = lower(?)')
+      .get(email) as unknown as ClientAccountRow | undefined;
+    if (!row || !row.password_hash || !row.salt) {
+      res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+      return;
+    }
+
+    const candidateHash = hashPasswordScrypt(password, row.salt);
+    if (!safeEqualStrings(candidateHash, row.password_hash)) {
+      res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+      return;
+    }
+
+    const token = signClientToken(row.id, row.email);
+    res.json({
+      ok: true,
+      token,
+      user: {
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        phone: row.phone,
+        neighborhood: row.neighborhood,
+        cityId: row.city_id,
+        createdAt: row.created_at,
       },
     });
   });

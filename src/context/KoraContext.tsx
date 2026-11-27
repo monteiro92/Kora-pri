@@ -79,12 +79,14 @@ import {
   syncOrderTrackingToServer,
 } from '../services/orderTrackingApi';
 import {
+  ClientAccountRecord,
   createAdminStoreApi,
   createOrderApi,
   createSupportTicketApi,
   fetchPublicStoresApi,
   ManagedStoreRecord,
   OperationalAdminRecord,
+  registerClientApi,
   registerStoreOwnerApi,
   resolveAdminSupportTicketApi,
   toggleMasterStoreVerifyApi,
@@ -477,7 +479,8 @@ interface KoraContextValue {
     cpf?: string;
     neighborhood?: string;
     password: string;
-  }) => { ok: boolean; error?: string };
+  }) => Promise<{ ok: boolean; error?: string }>;
+  completeClientLogin: (account: ClientAccountRecord) => void;
   registerStore: (input: RegisterStoreInput) => { ok: boolean; error?: string };
   setSelectedNeighborhood: (neighborhood: string) => void;
   toggleFavoriteStore: (storeId: string) => void;
@@ -1642,52 +1645,104 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({ ...prev, currentUserId: null, guestMode: false }));
   };
 
-  // Cadastro automático de clientes em Balsas - MA, sem aprovação manual, mesmo com 0 lojas.
-  const registerClient = (input: {
+  const completeClientLogin = useCallback((account: ClientAccountRecord) => {
+    setMasterAdminToken(null);
+    setOperationalAdminToken(null);
+    setOperationalAdmin(null);
+    setStoreOwnerToken(null);
+    const normalizedEmail = account.email.trim().toLowerCase();
+    setState((prev) => {
+      const chosenCityId = account.cityId || prev.selectedCityId || 'city-balsas-ma';
+      const existing = prev.users.find(
+        (u) =>
+          u.id === account.id ||
+          (u.role === 'cliente' && u.email.toLowerCase() === normalizedEmail)
+      );
+      const syncedUser: UserAccount = existing
+        ? {
+            ...existing,
+            id: account.id,
+            role: 'cliente',
+            name: account.name || existing.name,
+            email: normalizedEmail,
+            phone: account.phone || existing.phone,
+            neighborhood: account.neighborhood || existing.neighborhood,
+            password: '',
+            cityId: chosenCityId,
+          }
+        : {
+            id: account.id,
+            role: 'cliente',
+            name: account.name,
+            email: normalizedEmail,
+            phone: account.phone || '',
+            neighborhood: account.neighborhood || undefined,
+            password: '',
+            cityId: chosenCityId,
+            favoriteStoreIds: [],
+            addresses: [],
+            paymentMethods: ['Pix (instantâneo)', 'Cartão na retirada/entrega'],
+            createdAt: account.createdAt || new Date().toISOString(),
+          };
+      const remainingUsers = prev.users.filter(
+        (u) =>
+          u.id !== account.id &&
+          !(u.role === 'cliente' && u.email.toLowerCase() === normalizedEmail)
+      );
+      return {
+        ...prev,
+        users: [...remainingUsers, syncedUser],
+        currentUserId: syncedUser.id,
+        guestMode: false,
+        selectedCityId: chosenCityId,
+        selectedNeighborhood: account.neighborhood || prev.selectedNeighborhood,
+      };
+    });
+  }, []);
+
+  // Cadastro automático de clientes em Balsas - MA com persistência segura no servidor (scrypt).
+  const registerClient = async (input: {
     name: string;
     email: string;
     phone: string;
     cpf?: string;
     neighborhood?: string;
     password: string;
-  }) => {
+  }): Promise<{ ok: boolean; error?: string }> => {
     const normalized = input.email.trim().toLowerCase();
-    if (state.users.some((u) => u.email.toLowerCase() === normalized)) {
-      return { ok: false, error: 'Já existe uma conta com este e-mail.' };
-    }
     const balsasCity = state.cities.find((c) => c.id === 'city-balsas-ma' && c.available);
     const chosenCityId = balsasCity?.id ?? state.selectedCityId ?? 'city-balsas-ma';
     const trimmedNeighborhood = input.neighborhood?.trim() ?? '';
-    const newUser: UserAccount = {
-      id: `user-${Date.now()}`,
-      role: 'cliente',
-      name: input.name.trim(),
-      email: normalized,
-      phone: input.phone.trim(),
-      cpf: input.cpf?.trim() || undefined,
-      neighborhood: trimmedNeighborhood || undefined,
-      password: input.password,
-      cityId: chosenCityId,
-      favoriteStoreIds: [],
-      addresses: [],
-      paymentMethods: ['Pix (instantâneo)', 'Cartão na retirada/entrega'],
-      createdAt: new Date().toISOString(),
-    };
-    setState((prev) => ({
-      ...prev,
-      users: [...prev.users, newUser],
-      currentUserId: newUser.id,
-      guestMode: false,
-      selectedCityId: chosenCityId,
-      selectedNeighborhood: trimmedNeighborhood,
-      cart: [],
-    }));
-    return { ok: true };
+
+    try {
+      const res = await registerClientApi({
+        name: input.name.trim(),
+        email: normalized,
+        phone: input.phone.trim(),
+        neighborhood: trimmedNeighborhood,
+        cityId: chosenCityId,
+        password: input.password,
+      });
+      completeClientLogin(res.user);
+      setState((prev) => ({ ...prev, cart: [] }));
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Não foi possível criar a conta. Tente novamente.',
+      };
+    }
   };
 
   const registerStore = (input: RegisterStoreInput) => {
     const normalized = input.email.trim().toLowerCase();
-    if (state.users.some((u) => u.email.toLowerCase() === normalized)) {
+    const existingWithPassword = state.users.find(
+      (u) => u.email.toLowerCase() === normalized && Boolean(u.password)
+    );
+    if (existingWithPassword) {
       return { ok: false, error: 'Já existe uma conta com este e-mail.' };
     }
     const nowIso = new Date().toISOString();
@@ -3256,6 +3311,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         firebaseAuthReady,
         logout,
         registerClient,
+        completeClientLogin,
         registerStore,
         setSelectedNeighborhood,
         toggleFavoriteStore,

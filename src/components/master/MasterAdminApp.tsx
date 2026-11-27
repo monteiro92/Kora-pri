@@ -3,10 +3,15 @@ import {
   Check,
   ClipboardCheck,
   CreditCard,
+  Eye,
+  EyeOff,
   Headset,
   History,
   Image as ImageIcon,
+  KeyRound,
   LayoutDashboard,
+  Loader2,
+  Lock,
   LogOut,
   MapPin,
   Plus,
@@ -18,6 +23,7 @@ import {
   Store as StoreIcon,
   Trash2,
   Upload,
+  User,
   Wallet,
   X,
   Zap,
@@ -49,6 +55,14 @@ import {
   fetchAdminStoresApi,
   fetchAdminSupportTicketsApi,
 } from '../../services/rbacApi';
+import {
+  DemoAuthApiError,
+  DemoAuthStatus,
+  DemoRole,
+  fetchDemoAuthStatus,
+  loginDemoAuth,
+  setupDemoAuthPassword,
+} from '../../services/demoAuthApi';
 import { useZunetTheme } from '../../context/ThemeContext';
 import { ThemeSwitcher } from '../ThemeSwitcher';
 
@@ -96,9 +110,11 @@ const BR_UFS = [
 export function MasterAdminApp({
   onLogout,
   onOpenPlans,
+  onNavigatePortal,
 }: {
   onLogout?: () => void;
   onOpenPlans?: () => void;
+  onNavigatePortal?: (path: string) => void;
 }) {
   const {
     state,
@@ -122,6 +138,7 @@ export function MasterAdminApp({
     syncManagedStoresIntoState,
     syncServerOrdersIntoState,
     syncServerTicketsIntoState,
+    completeDemoLogin,
     masterResolveTicket,
     masterUpdateTickerPhrases,
     masterToggleTickerEnabled,
@@ -207,6 +224,95 @@ export function MasterAdminApp({
     state.stores[0]?.id ?? ''
   );
   const [newInvoiceDue, setNewInvoiceDue] = useState('05/12');
+
+  // Acesso Demo movido para o painel Master Admin
+  const [demoModalOpen, setDemoModalOpen] = useState(false);
+  const [demoRole, setDemoRole] = useState<DemoRole>('cliente');
+  const [demoPassword, setDemoPassword] = useState('');
+  const [demoConfirmPassword, setDemoConfirmPassword] = useState('');
+  const [showDemoPassword, setShowDemoPassword] = useState(false);
+  const [demoAuthStatus, setDemoAuthStatus] = useState<DemoAuthStatus | null>(null);
+  const [demoLoadingStatus, setDemoLoadingStatus] = useState(false);
+  const [demoSubmitting, setDemoSubmitting] = useState(false);
+  const [demoError, setDemoError] = useState<string | null>(null);
+
+  const openDemoModal = () => {
+    setDemoRole('cliente');
+    setDemoPassword('');
+    setDemoConfirmPassword('');
+    setShowDemoPassword(false);
+    setDemoError(null);
+    setDemoModalOpen(true);
+    setDemoLoadingStatus(true);
+    void fetchDemoAuthStatus()
+      .then((status) => setDemoAuthStatus(status))
+      .catch(() => setDemoAuthStatus({ setupRequired: false, source: 'db' }))
+      .finally(() => setDemoLoadingStatus(false));
+  };
+
+  const closeDemoModal = () => {
+    if (demoSubmitting) return;
+    setDemoModalOpen(false);
+    setDemoPassword('');
+    setDemoConfirmPassword('');
+    setDemoError(null);
+  };
+
+  const handleDemoSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDemoError(null);
+
+    if (!demoPassword) {
+      setDemoError('Informe a senha do modo Demo.');
+      return;
+    }
+
+    const needsSetup = Boolean(demoAuthStatus?.setupRequired);
+    if (needsSetup) {
+      if (demoPassword.length < 6) {
+        setDemoError('A senha do modo Demo deve ter no mínimo 6 caracteres.');
+        return;
+      }
+      if (demoPassword !== demoConfirmPassword) {
+        setDemoError('As senhas digitadas não coincidem.');
+        return;
+      }
+    }
+
+    setDemoSubmitting(true);
+    try {
+      const res = needsSetup
+        ? await setupDemoAuthPassword(demoPassword, demoRole)
+        : await loginDemoAuth(demoPassword, demoRole);
+
+      setDemoAuthStatus({ setupRequired: false, source: 'db' });
+      completeDemoLogin(res.role, {
+        masterToken: res.masterToken,
+        storeToken: res.storeToken,
+        storeId: res.storeId,
+        email: res.email,
+      });
+      setDemoModalOpen(false);
+      setDemoPassword('');
+      setDemoConfirmPassword('');
+      if (onNavigatePortal) {
+        if (res.role === 'admin') onNavigatePortal('/mestre');
+        else if (res.role === 'lojista') onNavigatePortal('/loja');
+        else onNavigatePortal('/');
+      }
+    } catch (err) {
+      if (err instanceof DemoAuthApiError && err.setupRequired) {
+        setDemoAuthStatus({ setupRequired: true, source: 'unconfigured' });
+        setDemoError('Primeiro acesso Demo: confirme a senha abaixo para ativar.');
+      } else {
+        setDemoError(
+          err instanceof Error ? err.message : 'Não foi possível validar a senha demo.'
+        );
+      }
+    } finally {
+      setDemoSubmitting(false);
+    }
+  };
 
   const activeStoresCount = state.stores.filter((s) => s.status === 'ativa').length;
   const pendingApprovalStores = state.stores.filter(
@@ -407,6 +513,21 @@ export function MasterAdminApp({
       >
         <div className="px-3 pb-4 flex items-center justify-between gap-2">
           <KoraLogo size="md" dark={!isLightTheme} suffix="mestre" />
+          <button
+            type="button"
+            onClick={openDemoModal}
+            aria-label="Acesso demo com senha"
+            className={`min-h-[36px] px-2.5 rounded-[10px] border text-[12px] font-bold inline-flex items-center gap-1 shrink-0 transition-colors ${
+              isLightTheme
+                ? 'border-[#E4E4E7] bg-[#FAFAFB] hover:bg-[#F3F4F6] text-[#52525B] hover:text-[#09090B]'
+                : isRedTheme
+                ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/14 hover:bg-[#FFFFFF]/22 text-[#FFFFFF]'
+                : 'border-[#2E2E3A] bg-[#18181F] hover:bg-[#272731] text-[#E4E4E7]'
+            }`}
+          >
+            <KeyRound size={14} strokeWidth={2.2} />
+            <span>Demo</span>
+          </button>
         </div>
 
         <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible no-scrollbar">
@@ -2093,6 +2214,219 @@ export function MasterAdminApp({
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {/* ===================== MODAL ACESSO DEMO PROTEGIDO POR SENHA ===================== */}
+      {demoModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#09090B]/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={closeDemoModal}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="master-demo-login-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[390px] bg-white rounded-[20px] border border-[#E4E4E7] p-5 shadow-xl text-[#16181D]"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-[12px] bg-[#FDF2F3] text-[#A62632] flex items-center justify-center shrink-0">
+                  <KeyRound size={18} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <h2
+                    id="master-demo-login-title"
+                    className="text-[17px] font-extrabold text-[#16181D] leading-tight"
+                  >
+                    Acesso Demo
+                  </h2>
+                  <p className="text-[12.5px] text-[#5F6368] mt-0.5">
+                    Escolha o perfil e digite a senha demo.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={closeDemoModal}
+                aria-label="Fechar acesso demo"
+                className="w-9 h-9 -mr-1.5 -mt-1 rounded-xl flex items-center justify-center text-[#5F6368] hover:text-[#16181D] hover:bg-[#F3F4F6] transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleDemoSubmit} className="mt-4 space-y-3.5" noValidate>
+              <div className="space-y-2" role="radiogroup" aria-label="Perfil de demonstração">
+                {(
+                  [
+                    {
+                      role: 'cliente' as DemoRole,
+                      title: 'Cliente',
+                      subtitle: 'Ana Souza · App do cliente',
+                      icon: <User size={16} />,
+                    },
+                    {
+                      role: 'lojista' as DemoRole,
+                      title: 'Lojista',
+                      subtitle: 'iCenter Balsas · Painel da loja',
+                      icon: <StoreIcon size={16} />,
+                    },
+                    {
+                      role: 'admin' as DemoRole,
+                      title: 'Admin mestre',
+                      subtitle: 'Coordenação ZUNET · Painel mestre',
+                      icon: <Shield size={16} />,
+                    },
+                  ] as const
+                ).map((item) => {
+                  const selected = demoRole === item.role;
+                  return (
+                    <button
+                      key={item.role}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => {
+                        setDemoRole(item.role);
+                        setDemoError(null);
+                      }}
+                      className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-[12px] border text-left flex items-center gap-3 transition-colors ${
+                        selected
+                          ? 'border-[#A62632] bg-[#FDF2F3]'
+                          : 'border-[#E4E4E7] bg-white hover:bg-[#FAFAFB]'
+                      }`}
+                    >
+                      <span
+                        className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 ${
+                          selected
+                            ? 'bg-[#A62632] text-white'
+                            : 'bg-[#F3F4F6] text-[#5F6368]'
+                        }`}
+                      >
+                        {item.icon}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[14px] font-bold text-[#16181D] leading-tight">
+                          {item.title}
+                        </span>
+                        <span className="block text-[12px] text-[#5F6368] truncate mt-0.5">
+                          {item.subtitle}
+                        </span>
+                      </span>
+                      <span
+                        className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          selected ? 'border-[#A62632]' : 'border-[#D4D4D8]'
+                        }`}
+                      >
+                        {selected && (
+                          <span className="w-2 h-2 rounded-full bg-[#A62632]" />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {demoAuthStatus?.setupRequired && (
+                <div className="rounded-[12px] bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-[12px] font-medium text-[#991B1B] leading-relaxed">
+                  Primeiro acesso Demo: defina a senha (mín. 6 caracteres) para proteger o login de demonstração.
+                </div>
+              )}
+
+              <div>
+                <label
+                  htmlFor="master-demo-access-password"
+                  className="block text-[13px] font-semibold text-[#16181D]"
+                >
+                  {demoAuthStatus?.setupRequired
+                    ? 'Criar senha do modo Demo'
+                    : 'Senha do modo Demo'}
+                </label>
+                <div className="relative mt-1.5">
+                  <Lock
+                    size={17}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5F6368]"
+                  />
+                  <input
+                    id="master-demo-access-password"
+                    type={showDemoPassword ? 'text' : 'password'}
+                    autoComplete="off"
+                    value={demoPassword}
+                    onChange={(e) => {
+                      setDemoPassword(e.target.value);
+                      setDemoError(null);
+                    }}
+                    placeholder={
+                      demoAuthStatus?.setupRequired
+                        ? 'Mínimo de 6 caracteres'
+                        : 'Digite a senha demo'
+                    }
+                    className="w-full h-[48px] pl-10 pr-12 rounded-[12px] border border-[#D5D8DF] focus:border-[var(--brand)] bg-white text-[15px] text-[#16181D] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowDemoPassword((prev) => !prev)}
+                    aria-label={showDemoPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                    aria-pressed={showDemoPassword}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 w-[42px] h-[42px] rounded-lg flex items-center justify-center text-[#5F6368] hover:text-[#16181D]"
+                  >
+                    {showDemoPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              {demoAuthStatus?.setupRequired && (
+                <div>
+                  <label
+                    htmlFor="master-demo-access-confirm-password"
+                    className="block text-[13px] font-semibold text-[#16181D]"
+                  >
+                    Confirmar senha do modo Demo
+                  </label>
+                  <div className="relative mt-1.5">
+                    <Lock
+                      size={17}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5F6368]"
+                    />
+                    <input
+                      id="master-demo-access-confirm-password"
+                      type={showDemoPassword ? 'text' : 'password'}
+                      autoComplete="off"
+                      value={demoConfirmPassword}
+                      onChange={(e) => {
+                        setDemoConfirmPassword(e.target.value);
+                        setDemoError(null);
+                      }}
+                      placeholder="Repita a senha escolhida"
+                      className="w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border border-[#D5D8DF] focus:border-[var(--brand)] bg-white text-[15px] text-[#16181D] outline-none"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {demoError && (
+                <div className="rounded-[12px] bg-[#FDECEF] border border-[#F5C2CB] px-3.5 py-2.5 text-[12.5px] font-medium text-[#A8203A]">
+                  {demoError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={demoSubmitting || demoLoadingStatus}
+                className="w-full h-[50px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] disabled:opacity-60 text-white text-[15px] font-bold transition-colors inline-flex items-center justify-center gap-2"
+              >
+                {(demoSubmitting || demoLoadingStatus) && (
+                  <Loader2 size={17} className="animate-spin" />
+                )}
+                <span>
+                  {demoAuthStatus?.setupRequired
+                    ? 'Salvar senha e entrar'
+                    : 'Entrar no modo Demo'}
+                </span>
+              </button>
+            </form>
+          </div>
         </div>
       )}
     </div>
