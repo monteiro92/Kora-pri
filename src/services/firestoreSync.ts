@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  increment,
   onSnapshot,
   query,
   serverTimestamp,
@@ -12,9 +13,15 @@ import {
   Unsubscribe,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import {
+  HighlightAuditRecord,
+  HighlightCampaign,
+  HighlightCampaignStatus,
+  HighlightPaymentStatus,
+  HighlightPricingTier,
   NotificationItem,
   Order,
   OrderStatus,
@@ -25,6 +32,8 @@ import {
   StoreProduct,
   StoreProductCategoryItem,
   StoreStatus,
+  StoreStory,
+  StoryContentCategory,
 } from '../types';
 
 const ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
@@ -742,3 +751,258 @@ export function subscribeUserNotificationsFromFirestore(
     }
   );
 }
+
+// =====================================================================
+// DESTAQUES — STORIES DE LOJAS E PATROCINADOS (FIRESTORE SYNC)
+// =====================================================================
+
+export function subscribeActiveStoriesFromFirestore(
+  onData: (stories: StoreStory[]) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  const path = 'stories';
+  const q = query(collection(db, path), where('active', '==', true));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const nowMs = Date.now();
+      const mapped: StoreStory[] = snapshot.docs
+        .map((d) => {
+          const data = d.data();
+          const cat: StoryContentCategory =
+            data.contentCategory === 'celular' ||
+            data.contentCategory === 'acessorio' ||
+            data.contentCategory === 'promocao' ||
+            data.contentCategory === 'servico' ||
+            data.contentCategory === 'oferta'
+              ? data.contentCategory
+              : 'promocao';
+          return {
+            id: d.id,
+            storeId: String(data.storeId ?? ''),
+            ownerId: String(data.ownerId ?? ''),
+            storeName: String(data.storeName ?? 'Loja Kora'),
+            mediaType: (data.mediaType === 'video' ? 'video' : 'image') as 'image' | 'video',
+            mediaUrl: String(data.mediaUrl ?? ''),
+            contentCategory: cat,
+            title: String(data.title ?? ''),
+            caption: String(data.caption ?? ''),
+            price: typeof data.price === 'number' && Number.isFinite(data.price) ? data.price : null,
+            ctaLabel: String(data.ctaLabel ?? 'Ver loja'),
+            viewsCount: typeof data.viewsCount === 'number' ? Math.max(0, data.viewsCount) : 0,
+            active: Boolean(data.active),
+            createdAt: timestampToIso(data.createdAt),
+            expiresAt: timestampToIso(data.expiresAt),
+          };
+        })
+        .filter((s) => s.active && Date.parse(s.expiresAt) > nowMs);
+      onData(mapped);
+    },
+    (error) => {
+      if (onError) {
+        onError(error);
+      } else {
+        handleFirestoreError(error, OperationType.LIST, path);
+      }
+    }
+  );
+}
+
+export function subscribeActiveHighlightCampaignsFromFirestore(
+  onData: (campaigns: HighlightCampaign[]) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  const path = 'highlightCampaigns';
+  const q = query(collection(db, path), where('status', '==', 'ativa'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const mapped: HighlightCampaign[] = snapshot.docs.map((d) => {
+        const data = d.data();
+        const status: HighlightCampaignStatus =
+          data.status === 'ativa' || data.status === 'pausada' || data.status === 'encerrada'
+            ? data.status
+            : 'ativa';
+        const paymentStatus: HighlightPaymentStatus =
+          data.paymentStatus === 'pago' ||
+          data.paymentStatus === 'pendente' ||
+          data.paymentStatus === 'isento'
+            ? data.paymentStatus
+            : 'pendente';
+        return {
+          id: d.id,
+          storeId: String(data.storeId ?? ''),
+          storeName: String(data.storeName ?? ''),
+          position: typeof data.position === 'number' ? data.position : 1,
+          priority: typeof data.priority === 'number' ? data.priority : 100,
+          status,
+          startsAt: String(data.startsAt ?? timestampToIso(data.createdAt)),
+          endsAt: String(data.endsAt ?? timestampToIso(data.updatedAt)),
+          periodDays: typeof data.periodDays === 'number' ? data.periodDays : 7,
+          price: typeof data.price === 'number' ? data.price : 0,
+          paymentStatus,
+          paymentAmount: typeof data.paymentAmount === 'number' ? data.paymentAmount : 0,
+          paymentMethod: String(data.paymentMethod ?? ''),
+          paidAt: typeof data.paidAt === 'string' ? data.paidAt : null,
+          notes: String(data.notes ?? ''),
+          createdBy: String(data.createdBy ?? ''),
+          createdAt: timestampToIso(data.createdAt),
+          updatedAt: timestampToIso(data.updatedAt),
+        };
+      });
+      onData(mapped);
+    },
+    (error) => {
+      if (onError) {
+        onError(error);
+      } else {
+        handleFirestoreError(error, OperationType.LIST, path);
+      }
+    }
+  );
+}
+
+export async function mirrorStoryToFirestore(story: StoreStory): Promise<void> {
+  if (!auth.currentUser) return;
+  const storyId = sanitizeId(story.id, 128, 'story');
+  const storeId = sanitizeId(story.storeId, 128, 'store');
+  const ownerId = sanitizeId(auth.currentUser.uid, 128, 'usr');
+  const expiresDate = new Date(Date.parse(story.expiresAt) || Date.now() + 24 * 60 * 60 * 1000);
+  try {
+    await setDoc(doc(db, 'stories', storyId), {
+      id: storyId,
+      storeId,
+      ownerId,
+      storeName: clampString(story.storeName, 100, 'Loja Kora'),
+      mediaType: story.mediaType === 'video' ? 'video' : 'image',
+      mediaUrl: clampString(story.mediaUrl, 500, ''),
+      contentCategory: story.contentCategory,
+      title: clampString(story.title, 120, 'Destaque'),
+      caption: clampString(story.caption, 300, ''),
+      price: typeof story.price === 'number' ? clampNumber(story.price, 0, 500000, 0) : null,
+      ctaLabel: clampString(story.ctaLabel, 40, 'Ver loja'),
+      viewsCount: 0,
+      active: true,
+      createdAt: serverTimestamp(),
+      expiresAt: Timestamp.fromDate(expiresDate),
+    });
+  } catch {
+    // Non-blocking mirror (Express SQLite remains authoritative for local/HMAC sessions)
+  }
+}
+
+export async function mirrorDeleteStoryInFirestore(storyIdRaw: string): Promise<void> {
+  if (!auth.currentUser) return;
+  const storyId = sanitizeId(storyIdRaw, 128, 'story');
+  try {
+    await deleteDoc(doc(db, 'stories', storyId));
+  } catch {
+    // Non-blocking mirror
+  }
+}
+
+export async function mirrorStoryViewInFirestore(story: StoreStory): Promise<void> {
+  if (!auth.currentUser) return;
+  const viewerId = sanitizeId(auth.currentUser.uid, 128, 'usr');
+  const storyId = sanitizeId(story.id, 128, 'story');
+  const storeId = sanitizeId(story.storeId, 128, 'store');
+  try {
+    const viewRef = doc(db, 'stories', storyId, 'views', viewerId);
+    const existingView = await getDoc(viewRef);
+    if (existingView.exists()) return;
+    const batch = writeBatch(db);
+    batch.set(viewRef, {
+      storyId,
+      storeId,
+      viewerId,
+      viewedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'stories', storyId), {
+      viewsCount: increment(1),
+    });
+    await batch.commit();
+  } catch {
+    // Non-blocking mirror
+  }
+}
+
+export async function mirrorHighlightCampaignToFirestore(campaign: HighlightCampaign): Promise<void> {
+  if (!auth.currentUser) return;
+  const campaignId = sanitizeId(campaign.id, 128, 'hlc');
+  const storeId = sanitizeId(campaign.storeId, 128, 'store');
+  const paymentStatus: HighlightPaymentStatus =
+    campaign.paymentStatus === 'pago' || campaign.paymentStatus === 'isento'
+      ? campaign.paymentStatus
+      : 'pendente';
+  try {
+    const ref = doc(db, 'highlightCampaigns', campaignId);
+    const existing = await getDoc(ref);
+    const payload = {
+      id: campaignId,
+      storeId,
+      storeName: clampString(campaign.storeName, 100, 'Loja Kora'),
+      position: clampNumber(campaign.position, 1, 500, 1),
+      priority: clampNumber(campaign.priority, 0, 1000, 100),
+      status: campaign.status,
+      startsAt: clampString(campaign.startsAt, 64, new Date().toISOString()),
+      endsAt: clampString(campaign.endsAt, 64, new Date().toISOString()),
+      periodDays: clampNumber(campaign.periodDays, 1, 365, 7),
+      price: clampNumber(campaign.price, 0, 500000, 0),
+      paymentStatus,
+      paymentAmount: clampNumber(campaign.paymentAmount, 0, 500000, 0),
+      paymentMethod: clampString(campaign.paymentMethod, 40, ''),
+      paidAt: campaign.paidAt ? clampString(campaign.paidAt, 64, '') : null,
+      notes: clampString(campaign.notes, 400, ''),
+      createdBy: clampString(campaign.createdBy || auth.currentUser.email || 'master', 160, 'master'),
+      updatedAt: serverTimestamp(),
+    };
+    if (existing.exists()) {
+      await updateDoc(ref, payload);
+    } else {
+      await setDoc(ref, {
+        ...payload,
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch {
+    // Non-blocking mirror
+  }
+}
+
+export async function mirrorHighlightPricingToFirestore(tier: HighlightPricingTier): Promise<void> {
+  if (!auth.currentUser) return;
+  const tierId = sanitizeId(tier.id, 64, 'tier');
+  try {
+    await setDoc(doc(db, 'highlightPricing', tierId), {
+      id: tierId,
+      label: clampString(tier.label, 80, 'Plano Destaque'),
+      positionMin: clampNumber(tier.positionMin, 1, 500, 1),
+      positionMax: clampNumber(tier.positionMax, tier.positionMin, 500, tier.positionMin),
+      periodDays: clampNumber(tier.periodDays, 1, 365, 7),
+      price: clampNumber(tier.price, 0, 500000, 0),
+      active: Boolean(tier.active),
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Non-blocking mirror
+  }
+}
+
+export async function mirrorHighlightAuditToFirestore(record: HighlightAuditRecord): Promise<void> {
+  if (!auth.currentUser) return;
+  const logId = sanitizeId(record.id, 128, 'hlog');
+  try {
+    await setDoc(doc(db, 'highlightAuditLogs', logId), {
+      id: logId,
+      actorId: sanitizeId(auth.currentUser.uid, 128, 'usr'),
+      actorEmail: clampString(record.actorEmail || auth.currentUser.email || '', 160, ''),
+      action: clampString(record.action, 80, 'highlight_action'),
+      targetId: sanitizeId(record.targetId, 128, 'target'),
+      details: clampString(record.details, 500, ''),
+      createdAt: serverTimestamp(),
+    });
+  } catch {
+    // Non-blocking mirror
+  }
+}
+

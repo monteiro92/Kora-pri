@@ -350,3 +350,93 @@ export interface AdminRotationPayload {
   stores: RotationStoreRecord[];
 }
 
+export type StoryMediaType = 'image' | 'video';
+
+export type StoryContentCategory =
+  | 'celular'
+  | 'acessorio'
+  | 'promocao'
+  | 'servico'
+  | 'oferta';
+
+export interface StoreStory {
+  id: string;
+  storeId: string;
+  ownerId: string;
+  storeName: string;
+  mediaType: StoryMediaType;
+  mediaUrl: string;
+  contentCategory: StoryContentCategory;
+  title: string;
+  caption: string;
+  price: number | null;
+  ctaLabel: string;
+  viewsCount: number;
+  active: boolean;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export type HighlightCampaignStatus = 'ativa' | 'pausada' | 'encerrada';
+export type HighlightPaymentStatus = 'pago' | 'pendente' | 'isento';
+
+export interface HighlightCampaign {
+  id: string;
+  storeId: string;
+  storeName: string;
+  position: number;
+  priority: number;
+  status: HighlightCampaignStatus;
+  startsAt: string;
+  endsAt: string;
+  periodDays: number;
+  price: number;
+  paymentStatus: HighlightPaymentStatus;
+  paymentAmount: number;
+  paymentMethod: string;
+  paidAt: string | null;
+  notes: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HighlightPricingTier {
+  id: string;
+  label: string;
+  positionMin: number;
+  positionMax: number;
+  periodDays: number;
+  price: number;
+  active: boolean;
+  updatedAt: string;
+}
+
+export interface HighlightAuditRecord {
+  id: string;
+  actorId: string;
+  actorEmail: string;
+  actorRole: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  details: string;
+  createdAt: string;
+}
+
+export interface StoreHighlightBadges {
+  topRated: boolean; // rating >= 4.8
+  isNew: boolean; // registered < 30 days
+}
+
+export interface HighlightStoreEntry {
+  store: Store;
+  stories: StoreStory[];
+  activeStoriesCount: number;
+  hasUnseenStories: boolean;
+  isSponsored: boolean;
+  campaign: HighlightCampaign | null;
+  badges: StoreHighlightBadges;
+}
+
+

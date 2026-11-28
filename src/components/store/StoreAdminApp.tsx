@@ -23,6 +23,7 @@ import {
   RefreshCw,
   Settings,
   ShieldCheck,
+  Sparkles,
   Store as StoreIcon,
   Trash2,
   Upload,
@@ -55,6 +56,7 @@ import { playNotificationSound } from '../../utils/notificationSounds';
 import { EmptyState, MobileShell, StoreAvatar } from '../BrandUI';
 import { ReviewPlaqueGenerator } from './ReviewPlaqueGenerator';
 import { StoreLojaSection } from './StoreLojaSection';
+import { StoreHighlightsSection } from './StoreHighlightsSection';
 import { useZunetTheme } from '../../context/ThemeContext';
 import { ThemeSwitcher } from '../ThemeSwitcher';
 
@@ -71,7 +73,7 @@ function WhatsAppIcon({ className = 'w-5 h-5' }: { className?: string }) {
   );
 }
 
-type StoreTab = 'resumo' | 'loja' | 'pedidos' | 'catalogo' | 'financeiro' | 'placa';
+type StoreTab = 'resumo' | 'loja' | 'destaques' | 'pedidos' | 'catalogo' | 'financeiro' | 'placa';
 type CatalogFilter = 'Todos' | ServiceCategory;
 
 const SHORT_STEP_LABEL: Record<Exclude<OrderStatus, 'cancelado'>, string> = {
@@ -1808,6 +1810,16 @@ export function StoreAdminApp({
         />
       )}
 
+      {/* ===================== ABA DESTAQUES / STORIES ===================== */}
+      {tab === 'destaques' && (
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[var(--z-canvas)]">
+          <StoreHighlightsSection
+            store={currentStore}
+            authToken={storeOwnerToken || masterAdminToken}
+          />
+        </div>
+      )}
+
       {/* ===================== ABA PLACA QR ===================== */}
       {tab === 'placa' && (
         <ReviewPlaqueGenerator store={currentStore} onFeedback={showToast} />
@@ -1825,12 +1837,13 @@ export function StoreAdminApp({
       >
         {(
           [
-            { id: 'resumo', label: 'Resumo', icon: <LayoutGrid size={20} /> },
-            { id: 'loja', label: 'Loja', icon: <StoreIcon size={20} /> },
-            { id: 'pedidos', label: 'Pedidos', icon: <Receipt size={20} /> },
-            { id: 'catalogo', label: 'Catálogo', icon: <List size={20} /> },
-            { id: 'financeiro', label: 'Financeiro', icon: <BarChart3 size={20} /> },
-            { id: 'placa', label: 'Placa QR', icon: <QrCode size={20} /> },
+            { id: 'resumo', label: 'Resumo', icon: <LayoutGrid size={19} /> },
+            { id: 'destaques', label: 'Stories', icon: <Sparkles size={19} /> },
+            { id: 'loja', label: 'Loja', icon: <StoreIcon size={19} /> },
+            { id: 'pedidos', label: 'Pedidos', icon: <Receipt size={19} /> },
+            { id: 'catalogo', label: 'Catálogo', icon: <List size={19} /> },
+            { id: 'financeiro', label: 'Finanças', icon: <BarChart3 size={19} /> },
+            { id: 'placa', label: 'Placa QR', icon: <QrCode size={19} /> },
           ] as const
         ).map((item) => {
           const active = tab === item.id;
@@ -1839,7 +1852,7 @@ export function StoreAdminApp({
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`flex-1 min-w-0 h-[54px] flex flex-col items-center justify-center gap-1 text-[14px] whitespace-nowrap ${
+              className={`flex-1 min-w-0 h-[54px] flex flex-col items-center justify-center gap-1 text-[13px] whitespace-nowrap ${
  active
  ? isDarkTheme
  ? 'font-medium text-[#F87171]'

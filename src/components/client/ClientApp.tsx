@@ -68,6 +68,7 @@ import { PWAInstallButton } from '../PWAInstallButton';
 import { ZunetStatusBarTheme } from '../ZunetStatusBarTheme';
 import { useZunetTheme, ZunetTheme } from '../../context/ThemeContext';
 import { ThemeSwitcher } from '../ThemeSwitcher';
+import { HighlightsCarousel } from './HighlightsCarousel';
 
 type ClientTab = 'inicio' | 'busca' | 'sacola' | 'perfil';
 type HomeFilter = 'todos' | 'proximos' | 'avaliados' | 'menor_preco' | 'entrega_gratis';
@@ -1076,6 +1077,13 @@ export function ClientApp({
                 );
               })}
             </div>
+
+            {/* Carrossel horizontal Destaques — Stories de lojas e Patrocinados */}
+            <HighlightsCarousel
+              stores={state.stores}
+              currentUserId={currentUser?.id ?? null}
+              onOpenStore={(storeId) => setOpenStoreId(storeId)}
+            />
 
             {/* Carrossel de Banners Promocionais (sincronizado em tempo real com banco de dados — oculto se 0 ativos) */}
             {activeBannerCount > 0 && (

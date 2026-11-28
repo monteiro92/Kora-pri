@@ -908,6 +908,355 @@
         }
       },
       "required": ["id", "userId", "type", "title", "body", "read", "createdAt", "updatedAt"]
+    },
+    "StoreStoryDoc": {
+      "title": "StoreStoryDoc",
+      "description": "24-hour expiring store story (photo, video, promotion, product, or service highlight).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Story document ID."
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent store ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Store owner Firebase Auth UID."
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Store display name."
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video"],
+          "description": "Story media kind."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Hosted photo or video URL."
+        },
+        "contentCategory": {
+          "type": "string",
+          "enum": ["celular", "acessorio", "promocao", "servico", "oferta"],
+          "description": "Story highlight category."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Headline displayed over the story."
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional descriptive caption."
+        },
+        "price": {
+          "type": ["number", "null"],
+          "description": "Optional promotional price in BRL."
+        },
+        "ctaLabel": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Call-to-action button label."
+        },
+        "viewsCount": {
+          "type": "number",
+          "description": "Aggregated unique view counter."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the story is active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of publication."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Expiration timestamp (24 hours after publication)."
+        }
+      },
+      "required": [
+        "id",
+        "storeId",
+        "ownerId",
+        "storeName",
+        "mediaType",
+        "mediaUrl",
+        "contentCategory",
+        "title",
+        "caption",
+        "ctaLabel",
+        "viewsCount",
+        "active",
+        "createdAt",
+        "expiresAt"
+      ]
+    },
+    "StoryViewDoc": {
+      "title": "StoryViewDoc",
+      "description": "Per-user view receipt for a store story.",
+      "type": "object",
+      "properties": {
+        "storyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Viewed story ID."
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent store ID."
+        },
+        "viewerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated viewer UID."
+        },
+        "viewedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when story was viewed."
+        }
+      },
+      "required": ["storyId", "storeId", "viewerId", "viewedAt"]
+    },
+    "HighlightCampaignDoc": {
+      "title": "HighlightCampaignDoc",
+      "description": "Master-managed sponsorship campaign for Destaques positioning.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Campaign document ID."
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Sponsored store ID."
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Sponsored store name."
+        },
+        "position": {
+          "type": "number",
+          "description": "Ordered slot position among sponsored stores."
+        },
+        "priority": {
+          "type": "number",
+          "description": "Priority tie-breaker weight."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ativa", "pausada", "encerrada"],
+          "description": "Campaign lifecycle status."
+        },
+        "startsAt": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Campaign start ISO timestamp."
+        },
+        "endsAt": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Campaign end ISO timestamp."
+        },
+        "periodDays": {
+          "type": "number",
+          "description": "Campaign duration in days."
+        },
+        "price": {
+          "type": "number",
+          "description": "Campaign price in BRL."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["pago", "pendente", "isento"],
+          "description": "Payment state."
+        },
+        "paymentAmount": {
+          "type": "number",
+          "description": "Recorded paid amount in BRL."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Recorded payment method."
+        },
+        "paidAt": {
+          "type": ["string", "null"],
+          "maxLength": 64,
+          "description": "ISO timestamp when payment was confirmed."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Master administrative notes."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Master administrator identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "storeId",
+        "storeName",
+        "position",
+        "priority",
+        "status",
+        "startsAt",
+        "endsAt",
+        "periodDays",
+        "price",
+        "paymentStatus",
+        "paymentAmount",
+        "paymentMethod",
+        "notes",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HighlightPricingDoc": {
+      "title": "HighlightPricingDoc",
+      "description": "Master-configured pricing tier by position range and period.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Pricing tier ID."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Human-readable tier label."
+        },
+        "positionMin": {
+          "type": "number",
+          "description": "Minimum sponsored position."
+        },
+        "positionMax": {
+          "type": "number",
+          "description": "Maximum sponsored position."
+        },
+        "periodDays": {
+          "type": "number",
+          "description": "Duration in days."
+        },
+        "price": {
+          "type": "number",
+          "description": "Tier price in BRL."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether tier is active."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["id", "label", "positionMin", "positionMax", "periodDays", "price", "active", "updatedAt"]
+    },
+    "HighlightAuditDoc": {
+      "title": "HighlightAuditDoc",
+      "description": "Immutable audit trail record for Destaques campaign and pricing changes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Audit log ID."
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Actor UID or identifier."
+        },
+        "actorEmail": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Actor email."
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Action code."
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Target entity ID."
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Audit description."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": ["id", "actorId", "actorEmail", "action", "targetId", "details", "createdAt"]
     }
   },
   "firestore": {
@@ -962,6 +1311,26 @@
     "/banners/{bannerId}": {
       "schema": { "$ref": "#/entities/BannerDoc" },
       "description": "Home screen promotional banners (up to 3 slots)."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/StoreStoryDoc" },
+      "description": "24-hour store stories displayed in the Destaques carousel."
+    },
+    "/stories/{storyId}/views/{viewerId}": {
+      "schema": { "$ref": "#/entities/StoryViewDoc" },
+      "description": "Per-user story view receipts."
+    },
+    "/highlightCampaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/HighlightCampaignDoc" },
+      "description": "Master-managed sponsorship campaigns for Destaques."
+    },
+    "/highlightPricing/{tierId}": {
+      "schema": { "$ref": "#/entities/HighlightPricingDoc" },
+      "description": "Master-managed pricing tiers by position and period."
+    },
+    "/highlightAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/HighlightAuditDoc" },
+      "description": "Immutable Master Admin audit trail for Destaques changes."
     }
   }
 }

@@ -20,6 +20,7 @@ import {
   Shield,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Store as StoreIcon,
   Trash2,
   Upload,
@@ -44,6 +45,7 @@ import {
 import { EmptyState, KoraLogo, StoreAvatar, VerifiedBadge } from '../BrandUI';
 import { BannerManagerSection } from './BannerManagerSection';
 import { StoreRotationSection } from './StoreRotationSection';
+import { MasterHighlightsSection } from './MasterHighlightsSection';
 import { ZunetAdminTickerManager } from '../ZunetLocationTicker';
 import {
   MasterAdminsSection,
@@ -69,6 +71,7 @@ import { ThemeSwitcher } from '../ThemeSwitcher';
 type MasterSection =
   | 'visao_geral'
   | 'lojas'
+  | 'destaques'
   | 'administradores'
   | 'cidades'
   | 'aprovacoes'
@@ -88,6 +91,7 @@ const NAV_ITEMS: {
 }[] = [
   { id: 'visao_geral', label: 'Visão geral', icon: LayoutDashboard },
   { id: 'lojas', label: 'Lojas', icon: StoreIcon },
+  { id: 'destaques', label: 'Destaques', icon: Sparkles },
   { id: 'administradores', label: 'Administradores', icon: Shield },
   { id: 'cidades', label: 'Cidades', icon: MapPin },
   { id: 'aprovacoes', label: 'Aprovações', icon: ClipboardCheck },
@@ -1560,6 +1564,14 @@ export function MasterAdminApp({
                 </div>
               </div>
             </div>
+          )}
+
+          {/* ===================== SEÇÃO DESTAQUES (STORIES E PATROCINADOS) ===================== */}
+          {section === 'destaques' && (
+            <MasterHighlightsSection
+              stores={state.stores}
+              masterToken={masterAdminToken}
+            />
           )}
 
           {/* ===================== SEÇÃO GERENCIAR BANNERS ===================== */}

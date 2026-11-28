@@ -20,11 +20,13 @@ const DATA_DIR = path.resolve(__dirname, 'data');
 const BACKUPS_DIR = path.resolve(DATA_DIR, 'backups');
 const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads', 'banners');
 const UPLOADS_PRODUCTS_DIR = path.resolve(DATA_DIR, 'uploads', 'products');
+const UPLOADS_STORIES_DIR = path.resolve(DATA_DIR, 'uploads', 'stories');
 const DB_PATH = path.resolve(DATA_DIR, 'zunet.db');
 
 fs.mkdirSync(BACKUPS_DIR, { recursive: true });
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 fs.mkdirSync(UPLOADS_PRODUCTS_DIR, { recursive: true });
+fs.mkdirSync(UPLOADS_STORIES_DIR, { recursive: true });
 
 // =====================================================================
 // Firebase Admin SDK (ID Token Verification — Starter-Tier Safe, No IAM)
@@ -308,7 +310,97 @@ db.exec(`
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS store_stories (
+    id TEXT PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    owner_id TEXT NOT NULL DEFAULT '',
+    store_name TEXT NOT NULL,
+    media_type TEXT NOT NULL CHECK (media_type IN ('image', 'video')),
+    media_url TEXT NOT NULL,
+    content_category TEXT NOT NULL DEFAULT 'promocao' CHECK (content_category IN ('celular', 'acessorio', 'promocao', 'servico', 'oferta')),
+    title TEXT NOT NULL,
+    caption TEXT NOT NULL DEFAULT '',
+    price REAL,
+    cta_label TEXT NOT NULL DEFAULT 'Ver loja',
+    views_count INTEGER NOT NULL DEFAULT 0 CHECK (views_count >= 0),
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_store_stories_store_exp
+    ON store_stories (store_id, expires_at DESC);
+
+  CREATE INDEX IF NOT EXISTS idx_store_stories_active_exp
+    ON store_stories (active, expires_at DESC);
+
+  CREATE TABLE IF NOT EXISTS story_views (
+    story_id TEXT NOT NULL,
+    viewer_key TEXT NOT NULL,
+    store_id TEXT NOT NULL,
+    viewed_at TEXT NOT NULL,
+    PRIMARY KEY (story_id, viewer_key)
+  );
+
+  CREATE TABLE IF NOT EXISTS highlight_campaigns (
+    id TEXT PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    store_name TEXT NOT NULL,
+    position INTEGER NOT NULL DEFAULT 1 CHECK (position >= 1 AND position <= 100),
+    priority INTEGER NOT NULL DEFAULT 100 CHECK (priority >= 0 AND priority <= 1000),
+    status TEXT NOT NULL DEFAULT 'ativa' CHECK (status IN ('ativa', 'pausada', 'encerrada')),
+    starts_at TEXT NOT NULL,
+    ends_at TEXT NOT NULL,
+    period_days INTEGER NOT NULL DEFAULT 7 CHECK (period_days >= 1 AND period_days <= 365),
+    price REAL NOT NULL DEFAULT 0 CHECK (price >= 0),
+    payment_status TEXT NOT NULL DEFAULT 'pendente' CHECK (payment_status IN ('pendente', 'pago', 'isento', 'cancelado')),
+    payment_amount REAL NOT NULL DEFAULT 0 CHECK (payment_amount >= 0),
+    payment_method TEXT NOT NULL DEFAULT '',
+    paid_at TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_highlight_campaigns_status_pos
+    ON highlight_campaigns (status, position ASC, priority DESC);
+
+  CREATE INDEX IF NOT EXISTS idx_highlight_campaigns_store
+    ON highlight_campaigns (store_id, status);
+
+  CREATE TABLE IF NOT EXISTS highlight_pricing (
+    id TEXT PRIMARY KEY,
+    label TEXT NOT NULL,
+    position_min INTEGER NOT NULL CHECK (position_min >= 1),
+    position_max INTEGER NOT NULL CHECK (position_max >= position_min),
+    period_days INTEGER NOT NULL CHECK (period_days >= 1 AND period_days <= 365),
+    price REAL NOT NULL CHECK (price >= 0),
+    active INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL
+  );
 `);
+
+(function seedDefaultHighlightPricing() {
+  const countRow = db.prepare('SELECT COUNT(*) as total FROM highlight_pricing').get() as { total: number };
+  if (countRow && countRow.total > 0) return;
+  const now = new Date().toISOString();
+  const insert = db.prepare(`
+    INSERT OR IGNORE INTO highlight_pricing (id, label, position_min, position_max, period_days, price, active, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, 1, ?)
+  `);
+  const defaults = [
+    ['tier-pos1-7d', '1ª Posição • 7 dias', 1, 1, 7, 149.9],
+    ['tier-pos1-30d', '1ª Posição • 30 dias', 1, 1, 30, 499.9],
+    ['tier-pos2-3-7d', '2ª e 3ª Posições • 7 dias', 2, 3, 7, 99.9],
+    ['tier-pos2-3-30d', '2ª e 3ª Posições • 30 dias', 2, 3, 30, 329.9],
+    ['tier-pos4plus-7d', 'Demais posições (4ª+) • 7 dias', 4, 20, 7, 69.9],
+  ] as const;
+  for (const [id, label, pMin, pMax, days, price] of defaults) {
+    insert.run(id, label, pMin, pMax, days, price, now);
+  }
+})();
 
 interface AdminPermissions {
   canManageStores: boolean;
@@ -1688,6 +1780,108 @@ function deleteLocalProductImage(imageUrl: string) {
   }
 }
 
+const MAX_STORY_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB (fotos e vídeos curtos)
+const storyUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_STORY_UPLOAD_BYTES,
+    files: 1,
+  },
+});
+
+function detectStoryMedia(
+  buffer: Buffer,
+  mimetype: string
+): { mediaType: 'image' | 'video'; ext: 'png' | 'jpg' | 'webp' | 'mp4' | 'mov' | 'webm' } | null {
+  const imageExt = detectImageExtension(buffer, mimetype);
+  if (imageExt) {
+    return { mediaType: 'image', ext: imageExt };
+  }
+
+  if (buffer.length < 12) return null;
+
+  // MP4 / MOV ISO Base Media File Format: bytes 4..7 == 'ftyp'
+  const isIsoBmff = buffer.subarray(4, 8).toString('ascii') === 'ftyp';
+  if (
+    isIsoBmff &&
+    (mimetype === 'video/mp4' ||
+      mimetype === 'video/quicktime' ||
+      mimetype === 'video/x-m4v' ||
+      mimetype === 'application/octet-stream')
+  ) {
+    const brand = buffer.subarray(8, 12).toString('ascii');
+    return { mediaType: 'video', ext: brand === 'qt  ' ? 'mov' : 'mp4' };
+  }
+
+  // WebM / EBML magic bytes: 1A 45 DF A3
+  const isWebm =
+    buffer[0] === 0x1a &&
+    buffer[1] === 0x45 &&
+    buffer[2] === 0xdf &&
+    buffer[3] === 0xa3;
+  if (isWebm && (mimetype === 'video/webm' || mimetype === 'application/octet-stream')) {
+    return { mediaType: 'video', ext: 'webm' };
+  }
+
+  return null;
+}
+
+function saveUploadedStoryMedia(file: Express.Multer.File): {
+  mediaType: 'image' | 'video';
+  mediaUrl: string;
+} {
+  const detected = detectStoryMedia(file.buffer, file.mimetype);
+  if (!detected) {
+    throw new Error('Formato de mídia inválido. Envie foto (PNG, JPG, WebP) ou vídeo (MP4, MOV, WebM).');
+  }
+  const filename = `story-${crypto.randomUUID()}.${detected.ext}`;
+  const destination = path.resolve(UPLOADS_STORIES_DIR, filename);
+  if (!destination.startsWith(UPLOADS_STORIES_DIR + path.sep)) {
+    throw new Error('Caminho de arquivo inválido.');
+  }
+  fs.writeFileSync(destination, file.buffer);
+  return {
+    mediaType: detected.mediaType,
+    mediaUrl: `/uploads/stories/${filename}`,
+  };
+}
+
+function deleteLocalStoryMedia(mediaUrl: string) {
+  if (!mediaUrl || !mediaUrl.startsWith('/uploads/stories/')) return;
+  const filename = mediaUrl.slice('/uploads/stories/'.length);
+  if (!/^[a-zA-Z0-9._-]+$/.test(filename)) return;
+  const targetPath = path.resolve(UPLOADS_STORIES_DIR, filename);
+  if (!targetPath.startsWith(UPLOADS_STORIES_DIR + path.sep)) return;
+  try {
+    if (fs.existsSync(targetPath)) {
+      fs.unlinkSync(targetPath);
+    }
+  } catch {
+    // Ignore file cleanup errors
+  }
+}
+
+function handleStoryMulterUpload(req: Request, res: Response, next: NextFunction) {
+  const ct = String(req.headers['content-type'] || '').toLowerCase();
+  if (!ct.includes('multipart/form-data')) {
+    next();
+    return;
+  }
+  storyUpload.single('media')(req, res, (err: unknown) => {
+    if (!err) {
+      next();
+      return;
+    }
+    if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+      res.status(400).json({ error: 'O arquivo do Story deve ter no máximo 20 MB.' });
+      return;
+    }
+    res.status(400).json({
+      error: err instanceof Error ? err.message : 'Falha ao processar mídia do Story.',
+    });
+  });
+}
+
 function sanitizeBannerLink(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
   if (typeof raw !== 'string') return { ok: true, value: '' };
   const trimmed = raw.trim();
@@ -2013,6 +2207,23 @@ async function createServer() {
     const targetPath = path.resolve(UPLOADS_PRODUCTS_DIR, filename);
     if (!targetPath.startsWith(UPLOADS_PRODUCTS_DIR + path.sep) || !fs.existsSync(targetPath)) {
       res.status(404).json({ error: 'Imagem do produto não encontrada.' });
+      return;
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.sendFile(targetPath);
+  });
+
+  // Serve uploaded store Story photos and videos safely (with Range support via sendFile)
+  app.get('/uploads/stories/:filename', (req: Request, res: Response) => {
+    const filename = String(req.params.filename || '');
+    if (!/^[a-zA-Z0-9._-]+$/.test(filename)) {
+      res.status(400).json({ error: 'Nome de arquivo inválido.' });
+      return;
+    }
+    const targetPath = path.resolve(UPLOADS_STORIES_DIR, filename);
+    if (!targetPath.startsWith(UPLOADS_STORIES_DIR + path.sep) || !fs.existsSync(targetPath)) {
+      res.status(404).json({ error: 'Mídia do Story não encontrada.' });
       return;
     }
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -5690,6 +5901,974 @@ async function createServer() {
       return;
     }
     res.json({ ok: true, sentAt: now });
+  });
+
+  // =====================================================================
+  // DESTAQUES — STORIES DE LOJAS E CAMPANHAS PATROCINADAS
+  // =====================================================================
+  interface StoreStoryRow {
+    id: string;
+    store_id: string;
+    owner_id: string;
+    store_name: string;
+    media_type: 'image' | 'video';
+    media_url: string;
+    content_category: 'celular' | 'acessorio' | 'promocao' | 'servico' | 'oferta';
+    title: string;
+    caption: string;
+    price: number | null;
+    cta_label: string;
+    views_count: number;
+    active: number;
+    created_at: string;
+    expires_at: string;
+  }
+
+  interface HighlightCampaignRow {
+    id: string;
+    store_id: string;
+    store_name: string;
+    position: number;
+    priority: number;
+    status: 'ativa' | 'pausada' | 'encerrada';
+    starts_at: string;
+    ends_at: string;
+    period_days: number;
+    price: number;
+    payment_status: 'pendente' | 'pago' | 'isento' | 'cancelado';
+    payment_amount: number;
+    payment_method: string;
+    paid_at: string | null;
+    notes: string;
+    created_by: string;
+    created_at: string;
+    updated_at: string;
+  }
+
+  interface HighlightPricingRow {
+    id: string;
+    label: string;
+    position_min: number;
+    position_max: number;
+    period_days: number;
+    price: number;
+    active: number;
+    updated_at: string;
+  }
+
+  const VALID_STORY_CATEGORIES = new Set(['celular', 'acessorio', 'promocao', 'servico', 'oferta']);
+  const VALID_CAMPAIGN_STATUSES = new Set(['ativa', 'pausada', 'encerrada']);
+  const VALID_PAYMENT_STATUSES = new Set(['pendente', 'pago', 'isento', 'cancelado']);
+
+  function mapStoryRow(row: StoreStoryRow) {
+    return {
+      id: row.id,
+      storeId: row.store_id,
+      ownerId: row.owner_id,
+      storeName: row.store_name,
+      mediaType: row.media_type === 'video' ? 'video' : 'image',
+      mediaUrl: row.media_url,
+      contentCategory: VALID_STORY_CATEGORIES.has(row.content_category)
+        ? row.content_category
+        : 'promocao',
+      title: row.title,
+      caption: row.caption,
+      price: typeof row.price === 'number' && Number.isFinite(row.price) ? row.price : null,
+      ctaLabel: row.cta_label || 'Ver loja',
+      viewsCount: Math.max(0, Number(row.views_count || 0)),
+      active: row.active === 1,
+      createdAt: row.created_at,
+      expiresAt: row.expires_at,
+    };
+  }
+
+  function mapCampaignRow(row: HighlightCampaignRow) {
+    return {
+      id: row.id,
+      storeId: row.store_id,
+      storeName: row.store_name,
+      position: row.position,
+      priority: row.priority,
+      status: row.status,
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+      periodDays: row.period_days,
+      price: Number(row.price || 0),
+      paymentStatus: row.payment_status,
+      paymentAmount: Number(row.payment_amount || 0),
+      paymentMethod: row.payment_method || '',
+      paidAt: row.paid_at,
+      notes: row.notes || '',
+      createdBy: row.created_by || '',
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    };
+  }
+
+  function mapPricingRow(row: HighlightPricingRow) {
+    return {
+      id: row.id,
+      label: row.label,
+      positionMin: row.position_min,
+      positionMax: row.position_max,
+      periodDays: row.period_days,
+      price: Number(row.price || 0),
+      active: row.active === 1,
+      updatedAt: row.updated_at,
+    };
+  }
+
+  function sanitizeStoryMediaUrl(raw: unknown): string | null {
+    if (typeof raw !== 'string') return null;
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.length > 600) return null;
+    if (trimmed.startsWith('/uploads/stories/') && /^\/uploads\/stories\/[a-zA-Z0-9._-]+$/.test(trimmed)) {
+      return trimmed;
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'https:') {
+        return parsed.toString();
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  function sweepExpiredHighlights() {
+    const nowIso = new Date().toISOString();
+    try {
+      db.prepare('UPDATE store_stories SET active = 0 WHERE active = 1 AND expires_at <= ?').run(nowIso);
+      db.prepare(
+        "UPDATE highlight_campaigns SET status = 'encerrada', updated_at = ? WHERE status = 'ativa' AND ends_at <= ?"
+      ).run(nowIso, nowIso);
+    } catch {
+      // Non-blocking expiry sweep
+    }
+  }
+
+  // Public feed for Client Home Carousel "Destaques"
+  app.get('/api/highlights', (req: Request, res: Response) => {
+    sweepExpiredHighlights();
+    const nowIso = new Date().toISOString();
+    const inactiveStores = getActiveManagedStoreIds();
+    const rawViewerKey = typeof req.query.viewerKey === 'string' ? req.query.viewerKey.trim().slice(0, 128) : '';
+
+    const storyRows = db
+      .prepare(
+        `SELECT * FROM store_stories
+         WHERE active = 1 AND expires_at > ?
+         ORDER BY created_at DESC`
+      )
+      .all(nowIso) as unknown as StoreStoryRow[];
+
+    const campaignRows = db
+      .prepare(
+        `SELECT * FROM highlight_campaigns
+         WHERE status = 'ativa' AND starts_at <= ? AND ends_at > ?
+         ORDER BY position ASC, priority DESC, created_at ASC`
+      )
+      .all(nowIso, nowIso) as unknown as HighlightCampaignRow[];
+
+    const pricingRows = db
+      .prepare(
+        `SELECT * FROM highlight_pricing
+         WHERE active = 1
+         ORDER BY position_min ASC, period_days ASC`
+      )
+      .all() as unknown as HighlightPricingRow[];
+
+    const stories = storyRows
+      .filter((r) => !inactiveStores || !inactiveStores.has(r.store_id))
+      .map(mapStoryRow);
+
+    const campaigns = campaignRows
+      .filter((c) => !inactiveStores || !inactiveStores.has(c.store_id))
+      .map(mapCampaignRow);
+
+    let viewedStoryIds: string[] = [];
+    if (rawViewerKey) {
+      const viewedRows = db
+        .prepare('SELECT story_id FROM story_views WHERE viewer_key = ?')
+        .all(rawViewerKey) as Array<{ story_id: string }>;
+      viewedStoryIds = viewedRows.map((v) => v.story_id);
+    }
+
+    res.json({
+      stories,
+      campaigns,
+      pricing: pricingRows.map(mapPricingRow),
+      viewedStoryIds,
+      serverTime: nowIso,
+    });
+  });
+
+  // Record unique Story view (deduplicated per viewerKey)
+  app.post('/api/stories/:id/view', async (req: Request, res: Response) => {
+    const storyId = String(req.params.id || '').trim();
+    if (!storyId || storyId.length > 128) {
+      res.status(400).json({ error: 'ID do Story inválido.' });
+      return;
+    }
+
+    const existing = db
+      .prepare('SELECT * FROM store_stories WHERE id = ?')
+      .get(storyId) as unknown as StoreStoryRow | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'Story não encontrado.' });
+      return;
+    }
+
+    const actor = await resolveRequestActorAsync(req).catch(() => null);
+    const bodyKey = typeof req.body?.viewerKey === 'string' ? req.body.viewerKey.trim().slice(0, 128) : '';
+    const fallbackHash = crypto
+      .createHash('sha256')
+      .update(`${req.ip || 'anon'}|${String(req.headers['user-agent'] || '').slice(0, 120)}`)
+      .digest('hex')
+      .slice(0, 32);
+    const viewerKey = actor?.email ? `usr:${actor.email}` : bodyKey || `anon:${fallbackHash}`;
+    const nowIso = new Date().toISOString();
+
+    let alreadyViewed = false;
+    let viewsCount = existing.views_count;
+
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      const insertRes = db
+        .prepare(
+          `INSERT OR IGNORE INTO story_views (story_id, viewer_key, store_id, viewed_at)
+           VALUES (?, ?, ?, ?)`
+        )
+        .run(storyId, viewerKey, existing.store_id, nowIso);
+
+      if (insertRes.changes > 0) {
+        db.prepare('UPDATE store_stories SET views_count = views_count + 1 WHERE id = ?').run(storyId);
+        viewsCount = existing.views_count + 1;
+      } else {
+        alreadyViewed = true;
+      }
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      console.error('Erro ao registrar visualização do Story:', err);
+      res.status(500).json({ error: 'Não foi possível registrar a visualização.' });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      storyId,
+      viewsCount,
+      alreadyViewed,
+    });
+  });
+
+  // Store Admin: list own store Stories, views and read-only sponsorship status
+  app.get('/api/store/:storeId/highlights', async (req: Request, res: Response) => {
+    sweepExpiredHighlights();
+    const storeId = String(req.params.storeId || '').trim();
+    if (!storeId) {
+      res.status(400).json({ error: 'Loja não informada.' });
+      return;
+    }
+    const actor = await authorizeStoreMutationAsync(req, res, storeId);
+    if (!actor) return;
+
+    const nowIso = new Date().toISOString();
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+
+    const storyRows = db
+      .prepare(
+        `SELECT * FROM store_stories
+         WHERE store_id = ? AND created_at >= ?
+         ORDER BY created_at DESC`
+      )
+      .all(storeId, thirtyDaysAgo) as unknown as StoreStoryRow[];
+
+    const campaignRows = db
+      .prepare(
+        `SELECT * FROM highlight_campaigns
+         WHERE store_id = ?
+         ORDER BY created_at DESC`
+      )
+      .all(storeId) as unknown as HighlightCampaignRow[];
+
+    const stories = storyRows.map(mapStoryRow);
+    const activeStories = stories.filter((s) => s.active && s.expiresAt > nowIso);
+    const totalViews = stories.reduce((acc, s) => acc + s.viewsCount, 0);
+
+    res.json({
+      storeId,
+      stories,
+      activeCount: activeStories.length,
+      totalViews,
+      campaigns: campaignRows.map(mapCampaignRow),
+      serverTime: nowIso,
+    });
+  });
+
+  // Store Admin (or Master): publish new Story (24h lifetime)
+  app.post('/api/stories', handleStoryMulterUpload, async (req: Request, res: Response) => {
+    const preActor = await resolveRequestActorAsync(req);
+    if (!preActor) {
+      res.status(401).json({ error: 'Autenticação obrigatória para publicar Stories.' });
+      return;
+    }
+
+    const requestedStoreId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim() : '';
+    const targetStoreId =
+      preActor.role === 'store_owner' && preActor.storeId
+        ? requestedStoreId && requestedStoreId !== preActor.storeId
+          ? requestedStoreId // let authorizeStoreMutationAsync reject with 403
+          : preActor.storeId
+        : requestedStoreId;
+
+    if (!targetStoreId) {
+      res.status(400).json({ error: 'Identificador da loja é obrigatório.' });
+      return;
+    }
+
+    const actor = await authorizeStoreMutationAsync(req, res, targetStoreId);
+    if (!actor) return;
+
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim().slice(0, 90) : '';
+    const caption = typeof req.body?.caption === 'string' ? req.body.caption.trim().slice(0, 280) : '';
+    const rawCat = typeof req.body?.contentCategory === 'string' ? req.body.contentCategory.trim() : 'promocao';
+    const contentCategory = VALID_STORY_CATEGORIES.has(rawCat)
+      ? (rawCat as StoreStoryRow['content_category'])
+      : 'promocao';
+    const ctaLabel =
+      typeof req.body?.ctaLabel === 'string' && req.body.ctaLabel.trim()
+        ? req.body.ctaLabel.trim().slice(0, 40)
+        : 'Ver loja';
+
+    let parsedPrice: number | null = null;
+    if (req.body?.price !== undefined && req.body?.price !== null && String(req.body.price).trim() !== '') {
+      const n = Number(String(req.body.price).replace(',', '.'));
+      if (!Number.isFinite(n) || n < 0 || n > 999999) {
+        res.status(400).json({ error: 'Informe um preço válido para o Story.' });
+        return;
+      }
+      parsedPrice = n;
+    }
+
+    if (!title || title.length < 2) {
+      res.status(400).json({ error: 'Informe um título para o Story (mínimo 2 caracteres).' });
+      return;
+    }
+
+    let mediaType: 'image' | 'video' = 'image';
+    let mediaUrl = '';
+
+    if (req.file) {
+      try {
+        const saved = saveUploadedStoryMedia(req.file);
+        mediaType = saved.mediaType;
+        mediaUrl = saved.mediaUrl;
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Arquivo de mídia inválido.',
+        });
+        return;
+      }
+    } else {
+      const safeUrl = sanitizeStoryMediaUrl(req.body?.mediaUrl);
+      if (!safeUrl) {
+        res.status(400).json({
+          error: 'Envie uma foto/vídeo ou informe uma URL HTTPS válida para o Story.',
+        });
+        return;
+      }
+      mediaUrl = safeUrl;
+      mediaType = req.body?.mediaType === 'video' ? 'video' : 'image';
+    }
+
+    const managedStore = db
+      .prepare('SELECT name FROM managed_stores WHERE id = ?')
+      .get(targetStoreId) as { name?: string } | undefined;
+    const storeName =
+      managedStore?.name ||
+      (typeof req.body?.storeName === 'string' && req.body.storeName.trim()
+        ? req.body.storeName.trim().slice(0, 100)
+        : 'Loja Kora');
+
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    const expiresIso = new Date(nowMs + 24 * 60 * 60 * 1000).toISOString();
+    const storyId = `story-${crypto.randomUUID()}`;
+    const ownerId = actor.email || targetStoreId;
+
+    try {
+      db.prepare(
+        `INSERT INTO store_stories (
+          id, store_id, owner_id, store_name, media_type, media_url,
+          content_category, title, caption, price, cta_label,
+          views_count, active, created_at, expires_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?)`
+      ).run(
+        storyId,
+        targetStoreId,
+        ownerId,
+        storeName,
+        mediaType,
+        mediaUrl,
+        contentCategory,
+        title,
+        caption,
+        parsedPrice,
+        ctaLabel,
+        nowIso,
+        expiresIso
+      );
+    } catch (err) {
+      if (req.file) deleteLocalStoryMedia(mediaUrl);
+      console.error('Erro ao publicar Story:', err);
+      res.status(500).json({ error: 'Não foi possível publicar o Story.' });
+      return;
+    }
+
+    recordAuditLog({
+      actorRole: actor.role,
+      actorEmail: actor.email,
+      action: 'story_published',
+      targetType: 'store_story',
+      targetId: storyId,
+      details: `Story publicado para ${storeName} (${contentCategory}): "${title}"`,
+    });
+
+    const created = db
+      .prepare('SELECT * FROM store_stories WHERE id = ?')
+      .get(storyId) as unknown as StoreStoryRow;
+
+    res.status(201).json({ story: mapStoryRow(created) });
+  });
+
+  // Store Admin (own store only) or Master: delete Story
+  app.delete('/api/stories/:id', async (req: Request, res: Response) => {
+    const preActor = await resolveRequestActorAsync(req);
+    if (!preActor) {
+      res.status(401).json({ error: 'Autenticação obrigatória para excluir Stories.' });
+      return;
+    }
+
+    const storyId = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM store_stories WHERE id = ?')
+      .get(storyId) as unknown as StoreStoryRow | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'Story não encontrado.' });
+      return;
+    }
+
+    const actor = await authorizeStoreMutationAsync(req, res, existing.store_id);
+    if (!actor) return;
+
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      db.prepare('DELETE FROM story_views WHERE story_id = ?').run(storyId);
+      db.prepare('DELETE FROM store_stories WHERE id = ?').run(storyId);
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      console.error('Erro ao excluir Story:', err);
+      res.status(500).json({ error: 'Não foi possível excluir o Story.' });
+      return;
+    }
+
+    deleteLocalStoryMedia(existing.media_url);
+
+    recordAuditLog({
+      actorRole: actor.role,
+      actorEmail: actor.email,
+      action: 'story_deleted',
+      targetType: 'store_story',
+      targetId: storyId,
+      details: `Story removido de ${existing.store_name}: "${existing.title}"`,
+    });
+
+    res.json({ ok: true, deletedId: storyId });
+  });
+
+  // MASTER ADMIN: complete overview of Highlights, Campaigns, Pricing, Stories stats & Audit History
+  app.get('/api/master/highlights', requireMasterAdmin, (_req: Request, res: Response) => {
+    sweepExpiredHighlights();
+    const nowIso = new Date().toISOString();
+
+    const campaignRows = db
+      .prepare(
+        `SELECT * FROM highlight_campaigns
+         ORDER BY
+           CASE status WHEN 'ativa' THEN 1 WHEN 'pausada' THEN 2 ELSE 3 END ASC,
+           position ASC,
+           priority DESC,
+           updated_at DESC`
+      )
+      .all() as unknown as HighlightCampaignRow[];
+
+    const pricingRows = db
+      .prepare(
+        `SELECT * FROM highlight_pricing
+         ORDER BY position_min ASC, period_days ASC`
+      )
+      .all() as unknown as HighlightPricingRow[];
+
+    const storyRows = db
+      .prepare(
+        `SELECT * FROM store_stories
+         WHERE active = 1 AND expires_at > ?
+         ORDER BY created_at DESC`
+      )
+      .all(nowIso) as unknown as StoreStoryRow[];
+
+    const storeStatsRows = db
+      .prepare(
+        `SELECT store_id,
+                COUNT(*) as total_stories,
+                SUM(CASE WHEN active = 1 AND expires_at > ? THEN 1 ELSE 0 END) as active_stories,
+                COALESCE(SUM(views_count), 0) as total_views
+         FROM store_stories
+         GROUP BY store_id`
+      )
+      .all(nowIso) as Array<{
+      store_id: string;
+      total_stories: number;
+      active_stories: number;
+      total_views: number;
+    }>;
+
+    const auditRows = db
+      .prepare(
+        `SELECT * FROM audit_logs
+         WHERE target_type IN ('highlight_campaign', 'highlight_pricing', 'store_story')
+         ORDER BY created_at DESC
+         LIMIT 120`
+      )
+      .all() as Array<{
+      id: string;
+      actor_role: string;
+      actor_email: string;
+      action: string;
+      target_type: string;
+      target_id: string;
+      details: string;
+      created_at: string;
+    }>;
+
+    res.json({
+      campaigns: campaignRows.map(mapCampaignRow),
+      pricing: pricingRows.map(mapPricingRow),
+      stories: storyRows.map(mapStoryRow),
+      storeStats: storeStatsRows.map((s) => ({
+        storeId: s.store_id,
+        totalStories: Number(s.total_stories || 0),
+        activeStories: Number(s.active_stories || 0),
+        totalViews: Number(s.total_views || 0),
+      })),
+      auditLogs: auditRows.map((a) => ({
+        id: a.id,
+        actorRole: a.actor_role,
+        actorEmail: a.actor_email,
+        action: a.action,
+        targetType: a.target_type,
+        targetId: a.target_id,
+        details: a.details,
+        createdAt: a.created_at,
+      })),
+      serverTime: nowIso,
+    });
+  });
+
+  // MASTER ADMIN: create 1 or multiple simultaneous Sponsored Highlight campaigns
+  app.post('/api/master/highlights/campaigns', requireMasterAdmin, (req: Request, res: Response) => {
+    const actor = (req as AuthenticatedRequest).authActor;
+    const rawStoreIds: string[] = Array.isArray(req.body?.storeIds)
+      ? req.body.storeIds
+          .filter((v: unknown): v is string => typeof v === 'string' && v.trim().length > 0)
+          .map((v: string) => v.trim())
+      : typeof req.body?.storeId === 'string' && req.body.storeId.trim()
+      ? [req.body.storeId.trim()]
+      : [];
+
+    const uniqueStoreIds = Array.from(new Set(rawStoreIds));
+    if (uniqueStoreIds.length === 0) {
+      res.status(400).json({ error: 'Selecione ao menos uma loja para patrocinar.' });
+      return;
+    }
+    if (uniqueStoreIds.length > 50) {
+      res.status(400).json({ error: 'Selecione no máximo 50 lojas por operação.' });
+      return;
+    }
+
+    const startPosition = Math.min(100, Math.max(1, Math.round(Number(req.body?.position ?? req.body?.startPosition ?? 1)) || 1));
+    const priority = Math.min(1000, Math.max(0, Math.round(Number(req.body?.priority ?? 100)) || 100));
+    const statusRaw = typeof req.body?.status === 'string' ? req.body.status.trim() : 'ativa';
+    const status = VALID_CAMPAIGN_STATUSES.has(statusRaw)
+      ? (statusRaw as HighlightCampaignRow['status'])
+      : 'ativa';
+
+    const startsAtMs = Date.parse(String(req.body?.startsAt || ''));
+    const endsAtMs = Date.parse(String(req.body?.endsAt || ''));
+    const nowMs = Date.now();
+    const startsIso = Number.isFinite(startsAtMs) ? new Date(startsAtMs).toISOString() : new Date(nowMs).toISOString();
+    const fallbackPeriodDays = Math.min(365, Math.max(1, Math.round(Number(req.body?.periodDays ?? 7)) || 7));
+    const endsIso = Number.isFinite(endsAtMs)
+      ? new Date(endsAtMs).toISOString()
+      : new Date(Date.parse(startsIso) + fallbackPeriodDays * 24 * 60 * 60 * 1000).toISOString();
+
+    if (Date.parse(endsIso) <= Date.parse(startsIso)) {
+      res.status(400).json({ error: 'A data de término deve ser posterior à data de início.' });
+      return;
+    }
+
+    const computedPeriodDays = Math.min(
+      365,
+      Math.max(1, Math.round((Date.parse(endsIso) - Date.parse(startsIso)) / (24 * 60 * 60 * 1000)) || fallbackPeriodDays)
+    );
+    const price = Math.max(0, Number(req.body?.price ?? 0) || 0);
+    const paymentStatusRaw = typeof req.body?.paymentStatus === 'string' ? req.body.paymentStatus.trim() : 'pendente';
+    const paymentStatus = VALID_PAYMENT_STATUSES.has(paymentStatusRaw)
+      ? (paymentStatusRaw as HighlightCampaignRow['payment_status'])
+      : 'pendente';
+    const paymentAmount = Math.max(0, Number(req.body?.paymentAmount ?? (paymentStatus === 'pago' ? price : 0)) || 0);
+    const paymentMethod =
+      typeof req.body?.paymentMethod === 'string' ? req.body.paymentMethod.trim().slice(0, 60) : '';
+    const paidAt =
+      paymentStatus === 'pago'
+        ? typeof req.body?.paidAt === 'string' && Number.isFinite(Date.parse(req.body.paidAt))
+          ? new Date(req.body.paidAt).toISOString()
+          : new Date().toISOString()
+        : null;
+    const notes = typeof req.body?.notes === 'string' ? req.body.notes.trim().slice(0, 400) : '';
+    const storeNamesMap =
+      req.body?.storeNames && typeof req.body.storeNames === 'object'
+        ? (req.body.storeNames as Record<string, unknown>)
+        : {};
+
+    const nowIso = new Date().toISOString();
+    const createdIds: string[] = [];
+
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      const insertStmt = db.prepare(`
+        INSERT INTO highlight_campaigns (
+          id, store_id, store_name, position, priority, status,
+          starts_at, ends_at, period_days, price,
+          payment_status, payment_amount, payment_method, paid_at,
+          notes, created_by, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+
+      uniqueStoreIds.forEach((storeId, idx) => {
+        const managed = db
+          .prepare('SELECT name FROM managed_stores WHERE id = ?')
+          .get(storeId) as { name?: string } | undefined;
+        const suppliedName =
+          typeof storeNamesMap[storeId] === 'string' ? String(storeNamesMap[storeId]).trim().slice(0, 100) : '';
+        const storeName = managed?.name || suppliedName || storeId;
+        const pos = Math.min(100, startPosition + idx);
+        const campaignId = `hlc-${crypto.randomUUID()}`;
+
+        insertStmt.run(
+          campaignId,
+          storeId,
+          storeName,
+          pos,
+          priority,
+          status,
+          startsIso,
+          endsIso,
+          computedPeriodDays,
+          price,
+          paymentStatus,
+          paymentAmount,
+          paymentMethod,
+          paidAt,
+          notes,
+          actor?.email || 'master',
+          nowIso,
+          nowIso
+        );
+        createdIds.push(campaignId);
+      });
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      console.error('Erro ao criar campanhas patrocinadas:', err);
+      res.status(500).json({ error: 'Não foi possível salvar a campanha patrocinada.' });
+      return;
+    }
+
+    const createdCampaigns: ReturnType<typeof mapCampaignRow>[] = [];
+    for (const cid of createdIds) {
+      const row = db
+        .prepare('SELECT * FROM highlight_campaigns WHERE id = ?')
+        .get(cid) as unknown as HighlightCampaignRow | undefined;
+      if (row) {
+        createdCampaigns.push(mapCampaignRow(row));
+        recordAuditLog({
+          actorRole: 'master_admin',
+          actorEmail: actor?.email || 'master',
+          action: 'highlight_campaign_created',
+          targetType: 'highlight_campaign',
+          targetId: cid,
+          details: `Patrocínio criado para ${row.store_name} (pos. #${row.position}, prioridade ${row.priority}, R$ ${row.price.toFixed(2)}, pagamento: ${row.payment_status})`,
+        });
+      }
+    }
+
+    res.status(201).json({ campaigns: createdCampaigns });
+  });
+
+  // MASTER ADMIN: update campaign (status, order, priority, dates, price, payment, notes)
+  app.patch('/api/master/highlights/campaigns/:id', requireMasterAdmin, (req: Request, res: Response) => {
+    const actor = (req as AuthenticatedRequest).authActor;
+    const id = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM highlight_campaigns WHERE id = ?')
+      .get(id) as unknown as HighlightCampaignRow | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'Campanha patrocinada não encontrada.' });
+      return;
+    }
+
+    const nextPosition =
+      req.body?.position !== undefined
+        ? Math.min(100, Math.max(1, Math.round(Number(req.body.position)) || existing.position))
+        : existing.position;
+    const nextPriority =
+      req.body?.priority !== undefined
+        ? Math.min(1000, Math.max(0, Math.round(Number(req.body.priority))))
+        : existing.priority;
+    const nextStatus =
+      typeof req.body?.status === 'string' && VALID_CAMPAIGN_STATUSES.has(req.body.status.trim())
+        ? (req.body.status.trim() as HighlightCampaignRow['status'])
+        : existing.status;
+
+    const nextStartsAt =
+      typeof req.body?.startsAt === 'string' && Number.isFinite(Date.parse(req.body.startsAt))
+        ? new Date(req.body.startsAt).toISOString()
+        : existing.starts_at;
+    const nextEndsAt =
+      typeof req.body?.endsAt === 'string' && Number.isFinite(Date.parse(req.body.endsAt))
+        ? new Date(req.body.endsAt).toISOString()
+        : existing.ends_at;
+
+    if (Date.parse(nextEndsAt) <= Date.parse(nextStartsAt)) {
+      res.status(400).json({ error: 'A data de término deve ser posterior à data de início.' });
+      return;
+    }
+
+    const nextPeriodDays = Math.min(
+      365,
+      Math.max(1, Math.round((Date.parse(nextEndsAt) - Date.parse(nextStartsAt)) / (24 * 60 * 60 * 1000)) || existing.period_days)
+    );
+    const nextPrice =
+      req.body?.price !== undefined ? Math.max(0, Number(req.body.price) || 0) : existing.price;
+    const nextPaymentStatus =
+      typeof req.body?.paymentStatus === 'string' && VALID_PAYMENT_STATUSES.has(req.body.paymentStatus.trim())
+        ? (req.body.paymentStatus.trim() as HighlightCampaignRow['payment_status'])
+        : existing.payment_status;
+    const nextPaymentAmount =
+      req.body?.paymentAmount !== undefined
+        ? Math.max(0, Number(req.body.paymentAmount) || 0)
+        : nextPaymentStatus === 'pago' && existing.payment_amount === 0
+        ? nextPrice
+        : existing.payment_amount;
+    const nextPaymentMethod =
+      typeof req.body?.paymentMethod === 'string'
+        ? req.body.paymentMethod.trim().slice(0, 60)
+        : existing.payment_method;
+    const nextPaidAt =
+      nextPaymentStatus === 'pago'
+        ? typeof req.body?.paidAt === 'string' && Number.isFinite(Date.parse(req.body.paidAt))
+          ? new Date(req.body.paidAt).toISOString()
+          : existing.paid_at || new Date().toISOString()
+        : req.body?.paidAt === null || nextPaymentStatus === 'pendente' || nextPaymentStatus === 'cancelado'
+        ? null
+        : existing.paid_at;
+    const nextNotes =
+      typeof req.body?.notes === 'string' ? req.body.notes.trim().slice(0, 400) : existing.notes;
+    const nowIso = new Date().toISOString();
+
+    try {
+      db.prepare(
+        `UPDATE highlight_campaigns
+         SET position = ?, priority = ?, status = ?, starts_at = ?, ends_at = ?,
+             period_days = ?, price = ?, payment_status = ?, payment_amount = ?,
+             payment_method = ?, paid_at = ?, notes = ?, updated_at = ?
+         WHERE id = ?`
+      ).run(
+        nextPosition,
+        nextPriority,
+        nextStatus,
+        nextStartsAt,
+        nextEndsAt,
+        nextPeriodDays,
+        nextPrice,
+        nextPaymentStatus,
+        nextPaymentAmount,
+        nextPaymentMethod,
+        nextPaidAt,
+        nextNotes,
+        nowIso,
+        id
+      );
+    } catch (err) {
+      console.error('Erro ao atualizar campanha patrocinada:', err);
+      res.status(500).json({ error: 'Não foi possível atualizar a campanha.' });
+      return;
+    }
+
+    const updated = db
+      .prepare('SELECT * FROM highlight_campaigns WHERE id = ?')
+      .get(id) as unknown as HighlightCampaignRow;
+
+    const changes: string[] = [];
+    if (existing.status !== nextStatus) changes.push(`status: ${existing.status} → ${nextStatus}`);
+    if (existing.position !== nextPosition) changes.push(`posição: #${existing.position} → #${nextPosition}`);
+    if (existing.priority !== nextPriority) changes.push(`prioridade: ${existing.priority} → ${nextPriority}`);
+    if (existing.payment_status !== nextPaymentStatus || existing.payment_amount !== nextPaymentAmount) {
+      changes.push(`pagamento: ${nextPaymentStatus} (R$ ${nextPaymentAmount.toFixed(2)})`);
+    }
+    if (existing.price !== nextPrice) changes.push(`valor: R$ ${nextPrice.toFixed(2)}`);
+
+    recordAuditLog({
+      actorRole: 'master_admin',
+      actorEmail: actor?.email || 'master',
+      action: 'highlight_campaign_updated',
+      targetType: 'highlight_campaign',
+      targetId: id,
+      details: `${existing.store_name}: ${changes.length > 0 ? changes.join(' | ') : 'dados da campanha atualizados'}`,
+    });
+
+    res.json({ campaign: mapCampaignRow(updated) });
+  });
+
+  // MASTER ADMIN: delete campaign
+  app.delete('/api/master/highlights/campaigns/:id', requireMasterAdmin, (req: Request, res: Response) => {
+    const actor = (req as AuthenticatedRequest).authActor;
+    const id = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM highlight_campaigns WHERE id = ?')
+      .get(id) as unknown as HighlightCampaignRow | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'Campanha não encontrada.' });
+      return;
+    }
+
+    db.prepare('DELETE FROM highlight_campaigns WHERE id = ?').run(id);
+
+    recordAuditLog({
+      actorRole: 'master_admin',
+      actorEmail: actor?.email || 'master',
+      action: 'highlight_campaign_deleted',
+      targetType: 'highlight_campaign',
+      targetId: id,
+      details: `Campanha patrocinada removida: ${existing.store_name} (pos. #${existing.position})`,
+    });
+
+    res.json({ ok: true, deletedId: id });
+  });
+
+  // MASTER ADMIN: upsert pricing tier by position & period
+  app.put('/api/master/highlights/pricing', requireMasterAdmin, (req: Request, res: Response) => {
+    const actor = (req as AuthenticatedRequest).authActor;
+    const id =
+      typeof req.body?.id === 'string' && req.body.id.trim()
+        ? req.body.id.trim().replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 64)
+        : `tier-${crypto.randomUUID().slice(0, 12)}`;
+    const label = typeof req.body?.label === 'string' ? req.body.label.trim().slice(0, 80) : '';
+    const positionMin = Math.min(100, Math.max(1, Math.round(Number(req.body?.positionMin ?? 1)) || 1));
+    const positionMax = Math.min(100, Math.max(positionMin, Math.round(Number(req.body?.positionMax ?? positionMin)) || positionMin));
+    const periodDays = Math.min(365, Math.max(1, Math.round(Number(req.body?.periodDays ?? 7)) || 7));
+    const price = Math.max(0, Number(req.body?.price ?? 0));
+    const active = req.body?.active === false ? 0 : 1;
+
+    if (!label || !Number.isFinite(price)) {
+      res.status(400).json({ error: 'Informe nome e valor válidos para a faixa de preço.' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    try {
+      db.prepare(
+        `INSERT INTO highlight_pricing (id, label, position_min, position_max, period_days, price, active, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           label = excluded.label,
+           position_min = excluded.position_min,
+           position_max = excluded.position_max,
+           period_days = excluded.period_days,
+           price = excluded.price,
+           active = excluded.active,
+           updated_at = excluded.updated_at`
+      ).run(id, label, positionMin, positionMax, periodDays, price, active, nowIso);
+    } catch (err) {
+      console.error('Erro ao salvar tabela de preço de Destaques:', err);
+      res.status(500).json({ error: 'Não foi possível salvar o preço configurado.' });
+      return;
+    }
+
+    recordAuditLog({
+      actorRole: 'master_admin',
+      actorEmail: actor?.email || 'master',
+      action: 'highlight_pricing_saved',
+      targetType: 'highlight_pricing',
+      targetId: id,
+      details: `Preço configurado: ${label} (posições ${positionMin}–${positionMax}, ${periodDays} dias, R$ ${price.toFixed(2)})`,
+    });
+
+    const rows = db
+      .prepare('SELECT * FROM highlight_pricing ORDER BY position_min ASC, period_days ASC')
+      .all() as unknown as HighlightPricingRow[];
+    res.json({ pricing: rows.map(mapPricingRow) });
+  });
+
+  // MASTER ADMIN: delete pricing tier
+  app.delete('/api/master/highlights/pricing/:id', requireMasterAdmin, (req: Request, res: Response) => {
+    const actor = (req as AuthenticatedRequest).authActor;
+    const id = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM highlight_pricing WHERE id = ?')
+      .get(id) as unknown as HighlightPricingRow | undefined;
+
+    if (!existing) {
+      res.status(404).json({ error: 'Faixa de preço não encontrada.' });
+      return;
+    }
+
+    db.prepare('DELETE FROM highlight_pricing WHERE id = ?').run(id);
+
+    recordAuditLog({
+      actorRole: 'master_admin',
+      actorEmail: actor?.email || 'master',
+      action: 'highlight_pricing_deleted',
+      targetType: 'highlight_pricing',
+      targetId: id,
+      details: `Faixa de preço removida: ${existing.label} (R$ ${existing.price.toFixed(2)})`,
+    });
+
+    const rows = db
+      .prepare('SELECT * FROM highlight_pricing ORDER BY position_min ASC, period_days ASC')
+      .all() as unknown as HighlightPricingRow[];
+    res.json({ ok: true, pricing: rows.map(mapPricingRow) });
   });
 
   // =====================================================================

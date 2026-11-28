@@ -311,6 +311,116 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidStoryDoc(data, storyId) {
+      return data.keys().hasAll([
+          'id', 'storeId', 'ownerId', 'storeName', 'mediaType', 'mediaUrl',
+          'contentCategory', 'title', 'caption', 'ctaLabel', 'viewsCount',
+          'active', 'createdAt', 'expiresAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'storeId', 'ownerId', 'storeName', 'mediaType', 'mediaUrl',
+          'contentCategory', 'title', 'caption', 'price', 'ctaLabel',
+          'viewsCount', 'active', 'createdAt', 'expiresAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == storyId &&
+        isValidId(data.storeId) &&
+        isValidId(data.ownerId) &&
+        data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 100 &&
+        data.mediaType in ['image', 'video'] &&
+        data.mediaUrl is string && data.mediaUrl.size() >= 1 && data.mediaUrl.size() <= 500 &&
+        data.contentCategory in ['celular', 'acessorio', 'promocao', 'servico', 'oferta'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.caption is string && data.caption.size() <= 300 &&
+        (!('price' in data) || data.price == null || (data.price is number && data.price >= 0 && data.price <= 500000)) &&
+        data.ctaLabel is string && data.ctaLabel.size() <= 40 &&
+        data.viewsCount is number && data.viewsCount >= 0 && data.viewsCount <= 10000000 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.expiresAt is timestamp &&
+        data.expiresAt > data.createdAt;
+    }
+
+    function isValidStoryViewDoc(data, storyId, viewerId) {
+      return data.keys().hasAll(['storyId', 'storeId', 'viewerId', 'viewedAt']) &&
+        data.keys().hasOnly(['storyId', 'storeId', 'viewerId', 'viewedAt']) &&
+        isValidId(data.storyId) &&
+        data.storyId == storyId &&
+        isValidId(data.storeId) &&
+        isValidId(data.viewerId) &&
+        data.viewerId == viewerId &&
+        data.viewedAt is timestamp;
+    }
+
+    function isValidHighlightCampaignDoc(data, campaignId) {
+      return data.keys().hasAll([
+          'id', 'storeId', 'storeName', 'position', 'priority', 'status',
+          'startsAt', 'endsAt', 'periodDays', 'price', 'paymentStatus',
+          'paymentAmount', 'paymentMethod', 'notes', 'createdBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'storeId', 'storeName', 'position', 'priority', 'status',
+          'startsAt', 'endsAt', 'periodDays', 'price', 'paymentStatus',
+          'paymentAmount', 'paymentMethod', 'paidAt', 'notes', 'createdBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == campaignId &&
+        isValidId(data.storeId) &&
+        data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 100 &&
+        data.position is number && data.position >= 1 && data.position <= 500 &&
+        data.priority is number && data.priority >= 0 && data.priority <= 1000 &&
+        data.status in ['ativa', 'pausada', 'encerrada'] &&
+        data.startsAt is string && data.startsAt.size() >= 10 && data.startsAt.size() <= 64 &&
+        data.endsAt is string && data.endsAt.size() >= 10 && data.endsAt.size() <= 64 &&
+        data.periodDays is number && data.periodDays >= 1 && data.periodDays <= 365 &&
+        data.price is number && data.price >= 0 && data.price <= 500000 &&
+        data.paymentStatus in ['pago', 'pendente', 'isento'] &&
+        data.paymentAmount is number && data.paymentAmount >= 0 && data.paymentAmount <= 500000 &&
+        data.paymentMethod is string && data.paymentMethod.size() <= 40 &&
+        (!('paidAt' in data) || data.paidAt == null || (data.paidAt is string && data.paidAt.size() <= 64)) &&
+        data.notes is string && data.notes.size() <= 400 &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHighlightPricingDoc(data, tierId) {
+      return data.keys().hasAll([
+          'id', 'label', 'positionMin', 'positionMax', 'periodDays', 'price', 'active', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'label', 'positionMin', 'positionMax', 'periodDays', 'price', 'active', 'updatedAt'
+        ]) &&
+        isValidShortId(data.id) &&
+        data.id == tierId &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+        data.positionMin is number && data.positionMin >= 1 && data.positionMin <= 500 &&
+        data.positionMax is number && data.positionMax >= data.positionMin && data.positionMax <= 500 &&
+        data.periodDays is number && data.periodDays >= 1 && data.periodDays <= 365 &&
+        data.price is number && data.price >= 0 && data.price <= 500000 &&
+        data.active is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHighlightAuditDoc(data, logId) {
+      return data.keys().hasAll([
+          'id', 'actorId', 'actorEmail', 'action', 'targetId', 'details', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'actorId', 'actorEmail', 'action', 'targetId', 'details', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == logId &&
+        data.actorId is string && data.actorId.size() >= 1 && data.actorId.size() <= 128 &&
+        data.actorEmail is string && data.actorEmail.size() <= 160 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        data.details is string && data.details.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
     // =========================================================
     // USERS & ISOLATED PII
     // =========================================================
@@ -826,6 +936,179 @@ service cloud.firestore {
         ]);
 
       allow delete: if isValidShortId(bannerId) && isAdmin();
+    }
+
+    // =========================================================
+    // DESTAQUES — STORE STORIES & VIEWS (24h Expiry + Store Isolation)
+    // =========================================================
+    match /stories/{storyId} {
+      allow get: if isValidId(storyId) && (
+        (existing().active == true && existing().expiresAt > request.time) ||
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if (resource.data.active == true && resource.data.expiresAt > request.time) ||
+        (isSignedIn() && resource.data.ownerId == request.auth.uid) ||
+        isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(storyId) &&
+        isValidStoryDoc(incoming(), storyId) &&
+        incoming().createdAt == request.time &&
+        incoming().viewsCount == 0 &&
+        exists(/databases/$(database)/documents/stores/$(incoming().storeId)) &&
+        (
+          isAdmin() ||
+          (
+            incoming().ownerId == request.auth.uid &&
+            get(/databases/$(database)/documents/stores/$(incoming().storeId)).data.ownerId == request.auth.uid
+          )
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(storyId) &&
+        isValidStoryDoc(incoming(), storyId) &&
+        incoming().id == existing().id &&
+        incoming().storeId == existing().storeId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().expiresAt == existing().expiresAt &&
+        (
+          isAdmin() ||
+          // Action 1: Store owner edits their own story metadata or archives it (never alters viewsCount)
+          (
+            existing().ownerId == request.auth.uid &&
+            exists(/databases/$(database)/documents/stores/$(existing().storeId)) &&
+            get(/databases/$(database)/documents/stores/$(existing().storeId)).data.ownerId == request.auth.uid &&
+            incoming().viewsCount == existing().viewsCount &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'caption', 'price', 'ctaLabel', 'contentCategory', 'active'
+            ])
+          ) ||
+          // Action 2: Authenticated viewer increments viewsCount by exactly 1 atomically with view receipt
+          (
+            existing().active == true &&
+            existing().expiresAt > request.time &&
+            incoming().viewsCount == existing().viewsCount + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['viewsCount']) &&
+            existsAfter(/databases/$(database)/documents/stories/$(storyId)/views/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(storyId) &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            exists(/databases/$(database)/documents/stores/$(existing().storeId)) &&
+            get(/databases/$(database)/documents/stores/$(existing().storeId)).data.ownerId == request.auth.uid
+          )
+        );
+
+      match /views/{viewerId} {
+        allow get: if isValidId(storyId) && isValidId(viewerId) && (
+          isOwner(viewerId) ||
+          isAdmin() ||
+          (
+            isSignedIn() &&
+            exists(/databases/$(database)/documents/stories/$(storyId)) &&
+            get(/databases/$(database)/documents/stories/$(storyId)).data.ownerId == request.auth.uid
+          )
+        );
+        allow list: if isAdmin() || (
+          isSignedIn() && resource.data.viewerId == request.auth.uid
+        );
+
+        allow create: if isSignedIn() &&
+          isValidId(storyId) &&
+          isValidId(viewerId) &&
+          isOwner(viewerId) &&
+          isValidStoryViewDoc(incoming(), storyId, viewerId) &&
+          incoming().viewedAt == request.time &&
+          exists(/databases/$(database)/documents/stories/$(storyId)) &&
+          get(/databases/$(database)/documents/stories/$(storyId)).data.storeId == incoming().storeId;
+
+        allow update: if false;
+        allow delete: if isValidId(storyId) && isValidId(viewerId) && isAdmin();
+      }
+    }
+
+    // =========================================================
+    // DESTAQUES — SPONSORED CAMPAIGNS (Admin Master Only Write)
+    // =========================================================
+    match /highlightCampaigns/{campaignId} {
+      allow get: if isValidId(campaignId) && (
+        existing().status == 'ativa' ||
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          exists(/databases/$(database)/documents/stores/$(existing().storeId)) &&
+          get(/databases/$(database)/documents/stores/$(existing().storeId)).data.ownerId == request.auth.uid
+        )
+      );
+      allow list: if resource.data.status == 'ativa' || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(campaignId) &&
+        isValidHighlightCampaignDoc(incoming(), campaignId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(campaignId) &&
+        isValidHighlightCampaignDoc(incoming(), campaignId) &&
+        incoming().id == existing().id &&
+        incoming().storeId == existing().storeId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeName', 'position', 'priority', 'status', 'startsAt', 'endsAt',
+          'periodDays', 'price', 'paymentStatus', 'paymentAmount', 'paymentMethod',
+          'paidAt', 'notes', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(campaignId) && isAdmin();
+    }
+
+    // =========================================================
+    // DESTAQUES — PRICING TIERS (Admin Master Only Write)
+    // =========================================================
+    match /highlightPricing/{tierId} {
+      allow get: if isValidShortId(tierId) && (existing().active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidShortId(tierId) &&
+        isValidHighlightPricingDoc(incoming(), tierId) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidShortId(tierId) &&
+        isValidHighlightPricingDoc(incoming(), tierId) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'label', 'positionMin', 'positionMax', 'periodDays', 'price', 'active', 'updatedAt'
+        ]);
+
+      allow delete: if isValidShortId(tierId) && isAdmin();
+    }
+
+    // =========================================================
+    // DESTAQUES — AUDIT TRAIL (Admin Master Only, Immutable)
+    // =========================================================
+    match /highlightAuditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(logId) &&
+        isValidHighlightAuditDoc(incoming(), logId) &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if false;
     }
   }
 }
