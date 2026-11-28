@@ -4260,7 +4260,7 @@ async function createServer() {
     bannerSseCleanups.set(res, cleanup);
     heartbeat = setInterval(() => {
       if (res.destroyed || res.writableEnded) { cleanup(); return; }
-      try { res.write(': keep-alive\\n\\n'); }
+      try { res.write(': keep-alive\n\n'); }
       catch { cleanup(); if (!res.writableEnded) res.destroy(); }
     }, 25000);
     maxLifetime = setTimeout(() => {
@@ -7644,7 +7644,7 @@ async function createServer() {
   });
 
   const rawPort = process.env.PORT;
-  const listenTarget = rawPort && !/^\\d+$/.test(String(rawPort).trim()) ? String(rawPort).trim() : PORT;
+  const listenTarget = rawPort && !/^\d+$/.test(String(rawPort).trim()) ? String(rawPort).trim() : PORT;
   const httpServer = typeof listenTarget === 'string'
     ? app.listen(listenTarget, () => console.log(`Kora server rodando em socket ${listenTarget} (${IS_PROD ? 'prod' : 'dev'})`))
     : app.listen(listenTarget, HOST, () => console.log(`Kora server rodando em http://${HOST}:${listenTarget} (${IS_PROD ? 'prod' : 'dev'})`));
