@@ -65,6 +65,18 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidUserPublicProfileOwnerUpdate(existingData, incomingData, userId) {
+      return incomingData.diff(existingData).affectedKeys().hasOnly(['displayName', 'cityId', 'updatedAt']) &&
+        (!('uid' in existingData) || (incomingData.uid == existingData.uid && incomingData.uid == userId)) &&
+        (!('createdAt' in existingData) || incomingData.createdAt == existingData.createdAt) &&
+        incomingData.displayName is string && incomingData.displayName.size() >= 1 && incomingData.displayName.size() <= 100 &&
+        incomingData.role in ['cliente', 'lojista', 'admin'] &&
+        incomingData.role == existingData.role &&
+        isValidShortId(incomingData.cityId) &&
+        incomingData.updatedAt is timestamp &&
+        incomingData.updatedAt == request.time;
+    }
+
     function isValidUserPrivateInfo(data, userId) {
       return data.keys().hasAll(['uid', 'email', 'phone', 'updatedAt']) &&
         data.keys().hasOnly(['uid', 'email', 'phone', 'neighborhood', 'updatedAt']) &&
@@ -505,8 +517,7 @@ service cloud.firestore {
           isAdmin() ||
           (
             isOwner(userId) &&
-            incoming().role == existing().role &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'cityId', 'updatedAt'])
+            isValidUserPublicProfileOwnerUpdate(existing(), incoming(), userId)
           )
         );
 
