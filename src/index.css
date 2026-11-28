@@ -711,6 +711,63 @@ html.dark {
 }
 
 /* =====================================================================
+   ZUNET — Banner Horizontal Promocional (Shimmer + Pulse/Float)
+   ===================================================================== */
+@keyframes zunetPromoShimmerSweep {
+  0% {
+    transform: translate3d(-140%, 0, 0) skewX(-22deg);
+  }
+  55%, 100% {
+    transform: translate3d(260%, 0, 0) skewX(-22deg);
+  }
+}
+
+@keyframes zunetPromoIconFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    box-shadow: 0 6px 16px rgba(127, 29, 29, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0) scale(1.035);
+    box-shadow: 0 10px 22px rgba(127, 29, 29, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  }
+}
+
+.zunet-promo-banner-bg {
+  background-image: linear-gradient(135deg, #b91c1c 0%, #dc2626 55%, #991b1b 100%);
+  box-shadow: 0 10px 25px -5px rgba(185, 28, 28, 0.45);
+}
+
+.zunet-promo-banner-bg:hover {
+  box-shadow: 0 14px 30px -5px rgba(185, 28, 28, 0.54);
+}
+
+.zunet-promo-shimmer-beam {
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.14) 35%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.14) 65%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  will-change: transform;
+  animation: zunetPromoShimmerSweep 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.zunet-promo-icon-float {
+  will-change: transform;
+  animation: zunetPromoIconFloat 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zunet-promo-shimmer-beam,
+  .zunet-promo-icon-float {
+    animation: none !important;
+  }
+}
+
+/* =====================================================================
    ZUNET — Camada de consistência global para Temas Escuro e Vermelho
    (Preserva botões CTA, text-white e elementos [data-theme-static])
    ===================================================================== */

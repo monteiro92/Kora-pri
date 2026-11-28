@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bell,
   ChevronDown,
+  CircleUserRound,
   MapPin,
   Menu,
   QrCode,
@@ -17,6 +18,7 @@ interface ZunetScrollHeaderProps {
   searchQuery: string;
   onSearchChange: (val: string) => void;
   cityName?: string;
+  cityUf?: string;
   bagCount?: number;
   unreadNotificationsCount?: number;
   headerTheme?: ZunetHeaderTheme;
@@ -24,6 +26,7 @@ interface ZunetScrollHeaderProps {
   onLogoClick?: () => void;
   onOpenNotifications?: () => void;
   onOpenBag?: () => void;
+  onOpenProfile?: () => void;
   onOpenQr?: () => void;
   onOpenCityPicker?: () => void;
   tickerNode?: React.ReactNode;
@@ -34,6 +37,7 @@ export function ZunetScrollHeader({
   searchQuery,
   onSearchChange,
   cityName = 'Balsas',
+  cityUf = 'MA',
   bagCount = 0,
   unreadNotificationsCount = 0,
   headerTheme,
@@ -41,9 +45,9 @@ export function ZunetScrollHeader({
   onLogoClick,
   onOpenNotifications,
   onOpenBag,
+  onOpenProfile,
   onOpenQr,
   onOpenCityPicker,
-  tickerNode,
   scrollContainerRef,
 }: ZunetScrollHeaderProps) {
   const { theme: globalTheme } = useZunetTheme();
@@ -84,7 +88,6 @@ export function ZunetScrollHeader({
 
       const node = innerRef.current;
       if (node) {
-        // Limpa estilos forçados antes da transição para o CSS conduzir o estado binário
         node.style.opacity = '';
         node.style.transform = '';
         node.style.visibility = nextCollapsed ? '' : 'visible';
@@ -106,7 +109,6 @@ export function ZunetScrollHeader({
       if (settleTimerRef.current !== null) {
         window.clearTimeout(settleTimerRef.current);
       }
-      // Garantia caso o browser não dispare transitionend
       settleTimerRef.current = window.setTimeout(() => {
         settleFinalState(collapsedRef.current);
       }, 260);
@@ -141,7 +143,6 @@ export function ZunetScrollHeader({
       const delta = y - prevY;
       lastScrollYRef.current = y;
 
-      // Reabre de imediato no topo ou ao rolar para cima, sem aguardar o fim do momentum do iOS
       if (y <= 8 || delta < -6) {
         if (collapsedRef.current) {
           blockCollapseUntilRef.current = performance.now() + 250;
@@ -150,7 +151,6 @@ export function ZunetScrollHeader({
         return;
       }
 
-      // Recolhe apenas ao descer além de 36px e fora da janela de estabilização após reabrir
       if (
         !collapsedRef.current &&
         delta > 0 &&
@@ -194,6 +194,11 @@ export function ZunetScrollHeader({
   const isDark = activeTheme === 'escuro';
 
   const headerBgClass = isLight
+    ? 'bg-[#FFFFFF] border-b border-[#E2E8F0]'
+    : isDark
+    ? 'bg-[#09090B] border-b border-[#27272F]'
+    : 'bg-[#B01E23]';
+  const headerSurfaceClass = isLight
     ? 'bg-[#FFFFFF]'
     : isDark
     ? 'bg-[#09090B]'
@@ -218,23 +223,19 @@ export function ZunetScrollHeader({
   const searchShellClass = isLight
     ? 'bg-[#F1F5F9] border border-[#E2E8F0] focus-within:bg-[#FFFFFF] focus-within:border-[#B01E23] focus-within:ring-2 focus-within:ring-[#B01E23]/15'
     : isDark
-    ? 'bg-[#18181E] border border-[#2E2E3A] focus-within:border-[#D92D36] focus-within:ring-2 focus-within:ring-[#D92D36]/25'
+    ? 'bg-[#FFFFFF] border border-[#2E2E3A] focus-within:ring-2 focus-within:ring-[#D92D36]/40'
     : 'bg-[#FFFFFF] focus-within:ring-2 focus-within:ring-[#FFFFFF]';
-  const searchIconColor = isDark ? 'text-[#A1A1AA]' : 'text-[#555555]';
-  const searchInputText = isDark
-    ? 'text-[#F4F4F5] placeholder:text-[#8E8E99]'
-    : 'text-[#111111] placeholder:text-[#555555]';
-  const qrBtnClass = isDark
-    ? 'text-[#F87171] hover:bg-[#2B1318] active:bg-[#3B1820]'
-    : 'text-[#B01E23] hover:bg-[#FBEDED] active:bg-[#F5D0D0]';
-  const locationStripClass = isLight
-    ? 'bg-[#F8FAFC] border-t border-b border-[#E2E8F0]'
+  const searchInputText = 'text-[#111111] placeholder:text-[#71717A]';
+  const searchRightIconClass = 'text-[#B01E23]';
+  const qrBtnClass = 'text-[#71717A] hover:text-[#B01E23] hover:bg-[#FBEDED] active:bg-[#F5D0D0]';
+  const locationHoverClass = isLight
+    ? 'hover:bg-[#F8FAFC] active:bg-[#F1F5F9]'
     : isDark
-    ? 'bg-[#141418] border-t border-b border-[#27272F]'
-    : 'bg-[#FFFFFF] border-b border-[#E4E4E7]';
-  const locationTextClass = isDark ? 'text-[#F4F4F5]' : 'text-[#111111]';
-  const locationChevronClass = isDark ? 'text-[#A1A1AA]' : 'text-[#52525B]';
-  const pinColorClass = isDark ? 'text-[#F87171]' : 'text-[#B01E23]';
+    ? 'hover:bg-[#18181B] active:bg-[#27272A]'
+    : 'hover:bg-[#9E1A1F] active:bg-[#8E1519]';
+  const locationChevronClass = isLight ? 'text-[#52525B]' : 'text-[#FFFFFF]/90';
+  const pinColorClass = isLight ? 'text-[#B01E23]' : 'text-[#FFFFFF]';
+  const regionLabel = cityUf ? `Região de ${cityName}/${cityUf}` : `Região de ${cityName}`;
 
   return (
     <>
@@ -242,7 +243,7 @@ export function ZunetScrollHeader({
       <div
         data-theme-static="true"
         aria-hidden="true"
-        className={`fixed top-0 left-0 right-0 h-[env(safe-area-inset-top)] ${headerBgClass} z-50 pointer-events-none transition-colors duration-200`}
+        className={`fixed top-0 left-0 right-0 h-[env(safe-area-inset-top)] ${headerSurfaceClass} z-50 pointer-events-none transition-colors duration-200`}
       />
 
       <header
@@ -251,8 +252,8 @@ export function ZunetScrollHeader({
         data-transitioning={transitioning ? 'true' : 'false'}
         className={`shrink-0 sticky top-0 z-30 ${headerBgClass} ${headerTextClass} transition-colors duration-200`}
       >
-        <div className={`${headerBgClass} zunet-header-safe-top px-4 transition-colors duration-200`}>
-          {/* (a) Linha superior binária: grid 1fr (aberto, 100% nítido) -> 0fr (recolhido) */}
+        <div className={`${headerSurfaceClass} zunet-header-safe-top px-4 transition-colors duration-200`}>
+          {/* (a) Linha superior estilo vitrine: Menu + Marca à esquerda, 3 ações à direita */}
           <div
             className="zunet-header-collapse"
             onTransitionEnd={handleTransitionEnd}
@@ -263,49 +264,44 @@ export function ZunetScrollHeader({
               inert={collapsed}
               className="zunet-header-collapse-inner"
             >
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center min-h-[60px] py-2">
-                <div className="flex items-center justify-start">
+              <div className="flex items-center justify-between min-h-[56px] py-1.5 gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <button
                     type="button"
                     onClick={onOpenMenu}
                     aria-label="Abrir menu"
-                    className={`w-[44px] h-[44px] -ml-2 rounded-full transition-colors flex items-center justify-center shrink-0 ${iconBtnHoverClass}`}
+                    className={`w-[42px] h-[42px] -ml-2 rounded-full transition-colors flex items-center justify-center shrink-0 ${iconBtnHoverClass}`}
                   >
-                    <Menu className="w-[22px] h-[22px]" color={iconColor} strokeWidth={1.9} />
+                    <Menu className="w-[24px] h-[24px]" color={iconColor} strokeWidth={2} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      applyCollapsedState(false);
+                      onLogoClick?.();
+                    }}
+                    aria-label="Início ZUNET"
+                    className="flex items-center shrink-0 select-none py-1"
+                  >
+                    <ZunetLogo size="md" dark={!isLight} showWordmark={false} shimmer />
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    applyCollapsedState(false);
-                    onLogoClick?.();
-                  }}
-                  aria-label="Início ZUNET"
-                  className="justify-self-center flex items-center justify-center shrink-0 select-none"
-                >
-                  <ZunetLogo size="xl" dark={!isLight} showWordmark={false} shimmer />
-                </button>
-
-                <div className="flex items-center justify-end -mr-2 shrink-0">
+                <div className="flex items-center justify-end gap-0.5 -mr-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={onOpenNotifications}
                     aria-label="Notificações"
-                    className={`relative w-[44px] h-[44px] rounded-full transition-colors flex items-center justify-center shrink-0 ${iconBtnHoverClass}`}
+                    className={`relative w-[42px] h-[42px] rounded-full transition-colors flex items-center justify-center shrink-0 ${iconBtnHoverClass}`}
                   >
-                    <Bell className="w-[22px] h-[22px]" color={iconColor} strokeWidth={1.9} />
-                    {unreadNotificationsCount > 0 ? (
+                    <Bell className="w-[23px] h-[23px]" color={iconColor} strokeWidth={1.9} />
+                    {unreadNotificationsCount > 0 && (
                       <span
-                        className={`absolute top-[4px] right-[4px] min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] text-[#FFFFFF] text-[13px] font-semibold tabular-nums flex items-center justify-center ring-[1.5px] ${notifRingClass}`}
+                        className={`absolute top-[4px] right-[4px] min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] text-[#FFFFFF] text-[12px] font-semibold tabular-nums flex items-center justify-center ring-[1.5px] ${notifRingClass}`}
                       >
                         {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                       </span>
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className={`absolute top-[8px] right-[8px] w-2.5 h-2.5 rounded-full bg-[#EF4444] ring-2 ${notifRingClass}`}
-                      />
                     )}
                   </button>
 
@@ -313,79 +309,91 @@ export function ZunetScrollHeader({
                     type="button"
                     onClick={onOpenBag}
                     aria-label={`Sacola, ${bagCount} ${bagCount === 1 ? 'item' : 'itens'}`}
-                    className={`relative w-[44px] h-[44px] rounded-full transition-colors flex items-center justify-center shrink-0 ${iconBtnHoverClass}`}
+                    className={`relative w-[42px] h-[42px] rounded-full transition-colors flex items-center justify-center shrink-0 ${iconBtnHoverClass}`}
                   >
-                    <ShoppingBag className="w-[22px] h-[22px]" color={iconColor} strokeWidth={1.9} />
+                    <ShoppingBag className="w-[23px] h-[23px]" color={iconColor} strokeWidth={1.9} />
                     <span
-                      className={`absolute top-[4px] right-[4px] min-w-[18px] h-[18px] px-1 rounded-full text-[13px] font-semibold tabular-nums flex items-center justify-center ${bagBadgeClass}`}
+                      className={`absolute top-[3px] right-[3px] min-w-[19px] h-[19px] px-1 rounded-full text-[12px] font-semibold tabular-nums flex items-center justify-center shadow-xs ${bagBadgeClass}`}
                     >
                       {bagCount > 99 ? '99+' : bagCount}
                     </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onOpenProfile}
+                    aria-label="Minha conta"
+                    className={`w-[42px] h-[42px] rounded-full transition-colors flex items-center justify-center shrink-0 ${iconBtnHoverClass}`}
+                  >
+                    <CircleUserRound className="w-[24px] h-[24px]" color={iconColor} strokeWidth={1.9} />
                   </button>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* (b) Barra de pesquisa sempre visível (sobe sem salto de layout) */}
-          <div className="pt-1 pb-3.5">
+          {/* (b) Barra de pesquisa arredondada com lupa destacada à direita */}
+          <div className="pt-1 pb-2">
             <div
-              className={`rounded-full h-[48px] pl-4 pr-2 flex items-center gap-2.5 transition-all ${searchShellClass}`}
+              className={`rounded-[14px] h-[48px] pl-4 pr-2 flex items-center gap-1.5 transition-all ${searchShellClass}`}
             >
-              <Search className={`w-5 h-5 shrink-0 ${searchIconColor}`} strokeWidth={1.9} />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Buscar loja, produto ou serviço"
-                aria-label="Buscar loja, produto ou serviço"
-                className={`w-full min-w-0 text-[15px] focus:outline-none bg-transparent ${searchInputText}`}
+                placeholder="Buscar na ZUNET"
+                aria-label="Buscar na ZUNET"
+                className={`w-full min-w-0 text-[15px] font-normal focus:outline-none bg-transparent ${searchInputText}`}
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => onSearchChange('')}
                   aria-label="Limpar busca"
-                  className={`w-[34px] h-[34px] rounded-full flex items-center justify-center shrink-0 ${
- isDark
- ? 'text-[#A1A1AA] hover:bg-[#272731]'
- : 'text-[#555555] hover:bg-[#F3F4F6]'
- }`}
+                  className="w-[34px] h-[34px] rounded-full flex items-center justify-center shrink-0 text-[#555555] hover:bg-[#F3F4F6]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               )}
-              <button
-                type="button"
-                onClick={onOpenQr}
-                aria-label="Ler código QR"
-                className={`w-[38px] h-[38px] rounded-full flex items-center justify-center transition-colors shrink-0 ${qrBtnClass}`}
+              {onOpenQr && (
+                <button
+                  type="button"
+                  onClick={onOpenQr}
+                  aria-label="Ler código QR"
+                  className={`w-[36px] h-[36px] rounded-full flex items-center justify-center transition-colors shrink-0 ${qrBtnClass}`}
+                >
+                  <QrCode className="w-[18px] h-[18px]" strokeWidth={2} />
+                </button>
+              )}
+              <span
+                aria-hidden="true"
+                className={`w-[36px] h-[36px] flex items-center justify-center shrink-0 ${searchRightIconClass}`}
               >
-                <QrCode className="w-[18px] h-[18px]" strokeWidth={2} />
-              </button>
+                <Search className="w-[21px] h-[21px]" strokeWidth={2.2} />
+              </span>
             </div>
           </div>
-        </div>
 
-        {/* (c) Faixa de localização sempre visível (cidade + loop de frases mantido) */}
-        <div
-          className={`px-4 py-1.5 flex items-center justify-between gap-2 transition-colors duration-200 ${locationStripClass}`}
-        >
-          <button
-            type="button"
-            onClick={onOpenCityPicker}
-            className={`h-[44px] inline-flex items-center gap-1.5 min-w-0 text-[16px] font-medium group p-0 ${locationTextClass}`}
-          >
-            <MapPin className={`w-5 h-5 shrink-0 ${pinColorClass}`} strokeWidth={1.9} />
-            <span className="truncate">{cityName}</span>
-            <ChevronDown
-              className={`w-4 h-4 shrink-0 transition-transform group-hover:translate-y-0.5 ${locationChevronClass}`}
-            />
-          </button>
-
-          {tickerNode}
+          {/* (c) Linha de localização integrada na mesma cor do topo */}
+          <div className="pb-2">
+            <button
+              type="button"
+              onClick={onOpenCityPicker}
+              className={`w-full h-[38px] -mx-1 px-1 rounded-lg flex items-center justify-between gap-2 text-[14px] font-normal transition-colors ${headerTextClass} ${locationHoverClass}`}
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <MapPin className={`w-[19px] h-[19px] shrink-0 ${pinColorClass}`} strokeWidth={2} />
+                <span className="truncate">{regionLabel}</span>
+              </span>
+              <ChevronDown
+                className={`w-[19px] h-[19px] shrink-0 ${locationChevronClass}`}
+                strokeWidth={2}
+              />
+            </button>
+          </div>
         </div>
       </header>
     </>
   );
 }
+

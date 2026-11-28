@@ -323,7 +323,7 @@ export function HighlightsCarousel({
         <h2 className="text-[18px] font-semibold tracking-tight text-[var(--z-text-primary)]">
           Destaques
         </h2>
-        <span className="text-[13px] font-normal text-[var(--z-text-secondary)]">
+        <span className="hidden text-[13px] font-normal text-[var(--z-text-secondary)]">
           {entries.length} {entries.length === 1 ? 'loja' : 'lojas'}
         </span>
       </div>

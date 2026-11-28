@@ -51,6 +51,7 @@ import {
   ZunetLogo,
 } from '../BrandUI';
 import { HomeBannerCard } from '../HomeBannerCard';
+import { ZunetPromoBanner } from '../ZunetPromoBanner';
 import { recordStoreRotationImpressions } from '../../services/rotationApi';
 import {
   NotificationsScreen,
@@ -61,7 +62,6 @@ import {
   TrackOrderScreen,
 } from './ClientSubScreens';
 import { SacolaScreen } from './SacolaScreen';
-import { ZunetBottomNav } from './ZunetBottomNav';
 import { ZunetScrollHeader } from './ZunetScrollHeader';
 import { PhraseAction, ZunetLocationTicker } from '../ZunetLocationTicker';
 import { PWAInstallButton } from '../PWAInstallButton';
@@ -1006,6 +1006,7 @@ export function ClientApp({
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             cityName={selectedCity?.name ?? 'Balsas'}
+            cityUf={selectedCity?.uf ?? 'MA'}
             bagCount={sacolaBadgeCount}
             unreadNotificationsCount={unreadNotificationsCount}
             headerTheme={theme}
@@ -1028,6 +1029,9 @@ export function ClientApp({
               setTab('sacola');
               setBagSubTab('itens');
             }}
+            onOpenProfile={() => {
+              setTab('perfil');
+            }}
             onOpenQr={() => {
               setQrCodeInput('');
               setQrModalOpen(true);
@@ -1036,54 +1040,23 @@ export function ClientApp({
               setCustomNeighborhoodInput('');
               setCityPickerOpen(true);
             }}
-            tickerNode={
-              <ZunetLocationTicker
-                phrases={state.tickerPhrases}
-                enabled={state.tickerEnabled}
-                intervalMs={state.tickerIntervalMs}
-                onAction={handleTickerAction}
-              />
-            }
           />
 
           <main
             ref={homeScrollRef}
             className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-8 bg-[var(--z-canvas)]"
           >
-            {/* Barra de Categorias Rápidas (5 cartões brancos 84x92) */}
-            <div className="p-4 flex items-center gap-2.5 overflow-x-auto no-scrollbar">
-              {CATEGORIES.map((cat) => {
-                const selected = selectedCategory === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() =>
-                      setSelectedCategory(selected ? null : cat.id)
-                    }
-                    className={`flex-none w-[84px] h-[92px] rounded-[18px] border flex flex-col items-center justify-center gap-2 text-[14px] font-medium transition-colors active:scale-[0.97] ${
- selected
- ? 'bg-[#FFF5F5] border-[#B01E23] text-[#B01E23]'
- : 'bg-[#FFFFFF] border-[#EFE3E3] text-[#111111]'
- }`}
-                  >
-                    <span className="w-10 h-10 rounded-[12px] bg-[#FBEDED] flex items-center justify-center">
-                      {cat.icon}
-                    </span>
-                    <span className="leading-none whitespace-nowrap">
-                      {cat.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
             {/* Carrossel horizontal Destaques — Stories de lojas e Patrocinados */}
             <HighlightsCarousel
               stores={state.stores}
               currentUserId={currentUser?.id ?? null}
               onOpenStore={(storeId) => setOpenStoreId(storeId)}
             />
+
+            {/* Banner horizontal responsivo ZUNET */}
+            <div className="px-4 mt-3 mb-4">
+              <ZunetPromoBanner onClick={() => setTab('busca')} />
+            </div>
 
             {/* Carrossel de Banners Promocionais (sincronizado em tempo real com banco de dados — oculto se 0 ativos) */}
             {activeBannerCount > 0 && (
@@ -1830,14 +1803,6 @@ export function ClientApp({
         </div>
       )}
 
-      {/* ===================== BOTTOM NAVIGATION FIXA ===================== */}
-      <ZunetBottomNav
-        activeTab={tab}
-        onTabChange={setTab}
-        bagCount={sacolaBadgeCount}
-        onQuickAction={handleOpenQuickQuote}
-      />
-
       {/* ===================== MODAL SELETOR DE BAIRRO ("ONDE VOCÊ ESTÁ?") ===================== */}
       {cityPickerOpen && (() => {
         const query = customNeighborhoodInput.trim().toLowerCase();
@@ -2473,7 +2438,9 @@ export function ClientApp({
           <aside
             onClick={(e) => e.stopPropagation()}
             aria-label="Menu principal"
-            className="w-[82%] max-w-[300px] h-full bg-[#FFFFFF] flex flex-col shadow-2xl overflow-hidden"
+            className={`w-[82%] max-w-[300px] h-full flex flex-col shadow-2xl overflow-hidden ${
+              theme === 'escuro' ? 'bg-[#121216] text-[#F4F4F5]' : 'bg-[#FFFFFF] text-[#111827]'
+            }`}
           >
             <div
               data-theme-static="true"
@@ -2487,9 +2454,9 @@ export function ClientApp({
             >
               <div className="flex items-center justify-between">
                 <ZunetLogo
-                  size="lg"
+                  size="md"
                   dark={theme !== 'claro'}
-                  showWordmark={false}
+                  showWordmark
                 />
                 <button
                   type="button"
@@ -2505,7 +2472,7 @@ export function ClientApp({
                 </button>
               </div>
               <div
-                className={`mt-3 text-[13px] font-semibold truncate ${
+                className={`mt-3 text-[14px] font-semibold truncate ${
  theme === 'claro' ? 'text-[#0F172A]' : 'text-[#FFFFFF]/95'
  }`}
               >
@@ -2521,28 +2488,115 @@ export function ClientApp({
             </div>
 
             <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+              <div
+                className={`px-3 pt-1 pb-1 text-[12px] font-semibold uppercase tracking-wider ${
+                  theme === 'escuro' ? 'text-[#A1A1AA]' : 'text-[#6B7280]'
+                }`}
+              >
+                Categorias
+              </div>
+              {(
+                [
+                  { id: 'Loja', label: 'Loja', icon: StoreIcon },
+                  { id: 'Tela', label: 'Tela', icon: Smartphone },
+                  { id: 'Bateria', label: 'Bateria', icon: BatteryCharging },
+                  { id: 'Reparos', label: 'Reparos', icon: Wrench },
+                ] as const
+              ).map((cat) => {
+                const Icon = cat.icon;
+                const isSelected = tab === 'inicio' && selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      setMenuDrawerOpen(false);
+                      setTab('inicio');
+                      setSelectedCategory(cat.id);
+                      homeScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`w-full h-[44px] px-3 rounded-xl flex items-center gap-3 text-[15px] font-medium transition-colors ${
+                      isSelected
+                        ? 'bg-[#FDF2F2] text-[#B01E23]'
+                        : theme === 'escuro'
+                        ? 'text-[#F4F4F5] hover:bg-[#1E1E26]'
+                        : 'text-[#111827] hover:bg-[#FDF2F2]'
+                    }`}
+                  >
+                    <Icon size={18} className="text-[#B01E23] shrink-0" />
+                    <span>{cat.label}</span>
+                  </button>
+                );
+              })}
+
+              <div
+                className={`my-2 border-t ${
+                  theme === 'escuro' ? 'border-[#27272F]' : 'border-[#F3F4F6]'
+                }`}
+              />
+
+              <div
+                className={`px-3 pt-1 pb-1 text-[12px] font-semibold uppercase tracking-wider ${
+                  theme === 'escuro' ? 'text-[#A1A1AA]' : 'text-[#6B7280]'
+                }`}
+              >
+                Menu
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
                   setMenuDrawerOpen(false);
+                  setSelectedCategory(null);
                   setTab('inicio');
+                  homeScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-[#111827] hover:bg-[#FDF2F2]"
+                className={`w-full h-[44px] px-3 rounded-xl flex items-center gap-3 text-[15px] font-medium transition-colors ${
+                  tab === 'inicio' && !selectedCategory
+                    ? 'bg-[#FDF2F2] text-[#B01E23]'
+                    : theme === 'escuro'
+                    ? 'text-[#F4F4F5] hover:bg-[#1E1E26]'
+                    : 'text-[#111827] hover:bg-[#FDF2F2]'
+                }`}
               >
-                <Home size={18} className="text-[#B91C1C]" />
+                <Home size={18} className="text-[#B01E23] shrink-0" />
                 <span>Início</span>
               </button>
+
               <button
                 type="button"
                 onClick={() => {
                   setMenuDrawerOpen(false);
                   setTab('busca');
                 }}
-                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-[#111827] hover:bg-[#FDF2F2]"
+                className={`w-full h-[44px] px-3 rounded-xl flex items-center gap-3 text-[15px] font-medium transition-colors ${
+                  tab === 'busca'
+                    ? 'bg-[#FDF2F2] text-[#B01E23]'
+                    : theme === 'escuro'
+                    ? 'text-[#F4F4F5] hover:bg-[#1E1E26]'
+                    : 'text-[#111827] hover:bg-[#FDF2F2]'
+                }`}
               >
-                <Search size={18} className="text-[#B91C1C]" />
-                <span>Buscar lojas e serviços</span>
+                <Search size={18} className="text-[#B01E23] shrink-0" />
+                <span>Busca</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuDrawerOpen(false);
+                  setQuickQuoteSheetOpen(true);
+                }}
+                className={`w-full h-[44px] px-3 rounded-xl flex items-center gap-3 text-[15px] font-medium transition-colors ${
+                  theme === 'escuro'
+                    ? 'text-[#F4F4F5] hover:bg-[#1E1E26]'
+                    : 'text-[#111827] hover:bg-[#FDF2F2]'
+                }`}
+              >
+                <FileText size={18} className="text-[#B01E23] shrink-0" />
+                <span>Orçamento</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -2550,55 +2604,28 @@ export function ClientApp({
                   setTab('sacola');
                   setBagSubTab('itens');
                 }}
-                className="w-full h-[46px] px-3 rounded-xl flex items-center justify-between text-[14px] font-medium text-[#111827] hover:bg-[#FDF2F2]"
+                className={`w-full h-[44px] px-3 rounded-xl flex items-center justify-between text-[15px] font-medium transition-colors ${
+                  tab === 'sacola'
+                    ? 'bg-[#FDF2F2] text-[#B01E23]'
+                    : theme === 'escuro'
+                    ? 'text-[#F4F4F5] hover:bg-[#1E1E26]'
+                    : 'text-[#111827] hover:bg-[#FDF2F2]'
+                }`}
               >
                 <span className="flex items-center gap-3">
-                  <ShoppingBag size={18} className="text-[#B91C1C]" />
+                  <ShoppingBag size={18} className="text-[#B01E23] shrink-0" />
                   <span>Sacola</span>
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-[#FDF2F2] text-[#B91C1C] text-[13px] font-semibold tabular-nums">
+                <span className="px-2 py-0.5 rounded-full bg-[#FDF2F2] text-[#B01E23] text-[13px] font-semibold tabular-nums">
                   {sacolaBadgeCount}
                 </span>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuDrawerOpen(false);
-                  setCityPickerOpen(true);
-                }}
-                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-[#111827] hover:bg-[#FDF2F2]"
-              >
-                <MapPin size={18} className="text-[#B91C1C]" />
-                <span>Selecionar bairro</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuDrawerOpen(false);
-                  if (!currentUser) {
-                    requestAuth('ver notificações e avisos de pedidos');
-                    return;
-                  }
-                  setNotificationsOpen(true);
-                }}
-                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-[#111827] hover:bg-[#FDF2F2]"
-              >
-                <Bell size={18} className="text-[#B91C1C]" />
-                <span>Notificações</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuDrawerOpen(false);
-                  setTab('perfil');
-                }}
-                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-[#111827] hover:bg-[#FDF2F2]"
-              >
-                <User size={18} className="text-[#B91C1C]" />
-                <span>{currentUser ? 'Meu perfil' : 'Entrar ou criar conta'}</span>
-              </button>
 
-              <div className="my-2 border-t border-[#F3F4F6]" />
+              <div
+                className={`my-2 border-t ${
+                  theme === 'escuro' ? 'border-[#27272F]' : 'border-[#F3F4F6]'
+                }`}
+              />
 
               <button
                 type="button"
@@ -2606,7 +2633,7 @@ export function ClientApp({
                   setMenuDrawerOpen(false);
                   onStartStoreRegistration();
                 }}
-                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-[#B91C1C] bg-[#FDF2F2] hover:bg-[#FEE2E2]"
+                className="w-full h-[44px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-[#B01E23] bg-[#FDF2F2] hover:bg-[#FEE2E2]"
               >
                 <StoreIcon size={18} />
                 <span>Quero vender na ZUNET</span>
@@ -2617,7 +2644,11 @@ export function ClientApp({
               </div>
             </nav>
 
-            <div className="shrink-0 p-3 pb-[max(14px,env(safe-area-inset-bottom))] border-t border-[#F3F4F6] space-y-2.5">
+            <div
+              className={`shrink-0 p-3 pb-[max(14px,env(safe-area-inset-bottom))] border-t space-y-2.5 ${
+                theme === 'escuro' ? 'border-[#27272F]' : 'border-[#F3F4F6]'
+              }`}
+            >
               <ThemeSwitcher
                 variant="compact"
                 surfaceTone={theme === 'escuro' ? 'dark' : 'light'}
@@ -2631,7 +2662,11 @@ export function ClientApp({
                     setMenuDrawerOpen(false);
                     handleLogout();
                   }}
-                  className="w-full h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-[14px] font-medium text-[#52525B] hover:bg-[#F3F4F6]"
+                  className={`w-full h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-[14px] font-medium ${
+                    theme === 'escuro'
+                      ? 'text-[#A1A1AA] hover:bg-[#1E1E26]'
+                      : 'text-[#52525B] hover:bg-[#F3F4F6]'
+                  }`}
                 >
                   <LogOut size={17} />
                   <span>Sair da conta</span>
