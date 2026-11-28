@@ -319,15 +319,6 @@ export function HighlightsCarousel({
 
   return (
     <section className="pt-2 pb-1" aria-label="Destaques de lojas">
-      <div className="px-4 flex items-center justify-between mb-2.5">
-        <h2 className="text-[18px] font-semibold tracking-tight text-[var(--z-text-primary)]">
-          Destaques
-        </h2>
-        <span className="hidden text-[13px] font-normal text-[var(--z-text-secondary)]">
-          {entries.length} {entries.length === 1 ? 'loja' : 'lojas'}
-        </span>
-      </div>
-
       <div className="flex items-start gap-3.5 px-4 overflow-x-auto no-scrollbar pb-1">
         {entries.map((entry) => {
           const { store, hasUnseenStories, isSponsored, badges, activeStoriesCount } = entry;

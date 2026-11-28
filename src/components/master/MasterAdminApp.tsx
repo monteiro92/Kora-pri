@@ -657,40 +657,40 @@ export function MasterAdminApp({
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="min-w-0 bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
                   <div className="text-[13px] text-[#5F6368] font-semibold">
                     Lojas ativas
                   </div>
-                  <div className="text-[28px] font-semibold mt-1 tabular-nums">
+                  <div className="text-[22px] sm:text-[28px] font-semibold mt-1 tabular-nums truncate">
                     {activeStoresCount}
                   </div>
                 </div>
-                <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
+                <div className="min-w-0 bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
                   <div className="text-[13px] text-[#5F6368] font-semibold">
                     Pedidos hoje
                   </div>
-                  <div className="text-[28px] font-semibold mt-1 tabular-nums">
+                  <div className="text-[22px] sm:text-[28px] font-semibold mt-1 tabular-nums truncate">
                     {ordersTodayCount}
                   </div>
                 </div>
-                <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
+                <div className="min-w-0 bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
                   <div className="text-[13px] text-[#5F6368] font-semibold">
                     Comissão e assinaturas (mês)
                   </div>
-                  <div className="text-[28px] font-semibold mt-1 tabular-nums">
+                  <div className="text-[22px] sm:text-[28px] font-semibold mt-1 tabular-nums truncate">
                     {formatBRL(totalCommissionAndSubs)}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSection('aprovacoes')}
-                  className="text-left bg-[#FFF6E0] border border-[#F0D8A0] rounded-[14px] p-3.5 hover:brightness-[0.98] transition"
+                  className="min-w-0 text-left bg-[#FFF6E0] border border-[#F0D8A0] rounded-[14px] p-3.5 hover:brightness-[0.98] transition"
                 >
                   <div className="text-[13px] text-[#8A5300] font-semibold">
                     Aguardando aprovação
                   </div>
-                  <div className="text-[28px] font-semibold mt-1 text-[#8A5300] tabular-nums">
+                  <div className="text-[22px] sm:text-[28px] font-semibold mt-1 text-[#8A5300] tabular-nums truncate">
                     {pendingApprovalStores.length}
                   </div>
                 </button>

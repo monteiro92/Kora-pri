@@ -564,7 +564,7 @@ export function SacolaScreen({
         <div
           role="tablist"
           aria-label="Seções da Sacola"
-          className="flex gap-1 bg-[#F1F5F9] border border-[#E2E8F0] rounded-full p-1 mt-2.5"
+          className="flex gap-1 bg-[#09090B] border border-[#27272A] rounded-full p-1 mt-2.5"
         >
           <button
             role="tab"
@@ -573,8 +573,8 @@ export function SacolaScreen({
             onClick={() => handleSwitchSubTab('itens')}
             className={`flex-1 h-[42px] rounded-full text-[14px] transition-all tabular-nums inline-flex items-center justify-center gap-1.5 ${
  bagSubTab === 'itens'
- ? 'bg-[#09090B] text-[#FFFFFF] font-medium shadow-[0_2px_6px_rgba(9,9,11,0.18)]'
- : 'text-[#475569] font-medium hover:text-[#09090B]'
+ ? 'bg-[#FFFFFF] text-[#09090B] font-semibold shadow-[0_2px_6px_rgba(0,0,0,0.28)]'
+ : 'text-[#A1A1AA] font-medium hover:text-[#FFFFFF]'
  }`}
           >
             <ShoppingBag size={15} strokeWidth={2.2} className="shrink-0" />
@@ -587,8 +587,8 @@ export function SacolaScreen({
             onClick={() => handleSwitchSubTab('pedidos')}
             className={`flex-1 h-[42px] rounded-full text-[14px] transition-all tabular-nums inline-flex items-center justify-center gap-1.5 ${
  bagSubTab === 'pedidos'
- ? 'bg-[#09090B] text-[#FFFFFF] font-medium shadow-[0_2px_6px_rgba(9,9,11,0.18)]'
- : 'text-[#475569] font-medium hover:text-[#09090B]'
+ ? 'bg-[#FFFFFF] text-[#09090B] font-semibold shadow-[0_2px_6px_rgba(0,0,0,0.28)]'
+ : 'text-[#A1A1AA] font-medium hover:text-[#FFFFFF]'
  }`}
           >
             <Package size={15} strokeWidth={2.2} className="shrink-0" />

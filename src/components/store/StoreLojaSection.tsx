@@ -14,6 +14,7 @@ import {
   Plus,
   Receipt,
   Search,
+  Settings,
   Smartphone,
   Tag,
   Trash2,
@@ -36,8 +37,10 @@ import {
   ORDER_STATUS_LABEL,
 } from '../../utils/format';
 import { EmptyState } from '../BrandUI';
+import { StoreManagementCouponsSection } from './StoreManagementCouponsSection';
 
-type LojaSubSection =
+export type LojaSubSection =
+  | 'atualizacao'
   | 'produtos'
   | 'celulares'
   | 'acessorios'
@@ -51,6 +54,8 @@ type LojaOrderFilter = 'ativos' | 'recebido' | 'em_andamento' | 'pronto' | 'hist
 interface StoreLojaSectionProps {
   store: Store;
   storeOrders: Order[];
+  authToken?: string | null;
+  initialSection?: LojaSubSection;
   onSelectOrder: (orderId: string) => void;
   onAdvanceStatus: (order: Order, nextStatus: OrderStatus) => void;
   onOpenQuoteModal: (order: Order) => void;
@@ -62,6 +67,7 @@ const LOJA_SECTIONS: Array<{
   label: string;
   icon: React.ReactNode;
 }> = [
+  { id: 'atualizacao', label: 'Atualizar loja', icon: <Settings size={15} /> },
   { id: 'produtos', label: 'Produtos', icon: <Package size={15} /> },
   { id: 'celulares', label: 'Celulares', icon: <Smartphone size={15} /> },
   { id: 'acessorios', label: 'Acessórios', icon: <Headphones size={15} /> },
@@ -92,6 +98,8 @@ function formatInstallmentShort(price: number): string {
 export function StoreLojaSection({
   store,
   storeOrders,
+  authToken,
+  initialSection,
   onSelectOrder,
   onAdvanceStatus,
   onOpenQuoteModal,
@@ -108,7 +116,13 @@ export function StoreLojaSection({
     deleteStoreCategory,
   } = useKora();
 
-  const [section, setSection] = useState<LojaSubSection>('produtos');
+  const [section, setSection] = useState<LojaSubSection>(initialSection || 'atualizacao');
+
+  useEffect(() => {
+    if (initialSection) {
+      setSection(initialSection);
+    }
+  }, [initialSection]);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<string>('Todas');
 
@@ -730,6 +744,15 @@ export function StoreLojaSection({
 
       {/* Main Content */}
       <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-3 pb-6">
+        {/* ==================== 0. ATUALIZAÇÃO DA LOJA, CUPONS E SELOS ==================== */}
+        {section === 'atualizacao' && (
+          <StoreManagementCouponsSection
+            store={store}
+            authToken={authToken}
+            onFeedback={onFeedback}
+          />
+        )}
+
         {/* ==================== 1. PRODUTOS ==================== */}
         {section === 'produtos' && (
           <>

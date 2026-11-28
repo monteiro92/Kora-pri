@@ -54,6 +54,7 @@ export interface UserAccount {
   favoriteStoreIds?: string[];
   addresses?: UserAddress[];
   paymentMethods?: string[];
+  avatarUrl?: string;
   createdAt: string;
 }
 
@@ -439,4 +440,72 @@ export interface HighlightStoreEntry {
   badges: StoreHighlightBadges;
 }
 
+export type CouponPackageId = 'pack_1' | 'pack_2' | 'pack_3';
 
+export interface CouponPackageOption {
+  id: CouponPackageId;
+  coupons: number;
+  label: string;
+  price: number;
+  unitPrice: number;
+  savings: number;
+}
+
+export interface StoreCouponPurchase {
+  id: string;
+  storeId: string;
+  idempotencyKey: string;
+  qty1: number;
+  qty2: number;
+  qty3: number;
+  totalCoupons: number;
+  totalPrice: number;
+  totalSavings: number;
+  paymentMethod: string;
+  status: 'confirmado' | 'estornado';
+  createdAt: string;
+}
+
+export interface StoreCouponWallet {
+  storeId: string;
+  balance: number;
+  totalPurchased: number;
+  totalSpent: number;
+  updatedAt: string;
+}
+
+export interface StoreBadgesStatus {
+  topRated: boolean;
+  topRatedRating: number | null;
+  isNew: boolean;
+  daysSinceCreated: number;
+  sponsored: boolean;
+  activeCampaign: HighlightCampaign | null;
+}
+
+export interface StoreManagementSnapshot {
+  store: {
+    id: string;
+    name: string;
+    ownerName: string;
+    whatsapp: string;
+    address: string;
+    neighborhood: string;
+    city: string;
+    categoryLabel: string;
+    etaText: string;
+    freeDelivery: boolean;
+    isOpen: boolean;
+    logoUrl?: string;
+    status: StoreStatus;
+    plan: PlanId;
+    verified: boolean;
+    createdAt: string;
+    updatedAt: string;
+  };
+  badges: StoreBadgesStatus;
+  wallet: StoreCouponWallet;
+  packages: CouponPackageOption[];
+  purchases: StoreCouponPurchase[];
+  serverTime: string;
+}

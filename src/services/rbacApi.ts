@@ -48,6 +48,10 @@ export interface ManagedStoreRecord {
   status: StoreStatus;
   verified: boolean;
   docsVerified: boolean;
+  logoUrl?: string;
+  etaText?: string;
+  freeDelivery?: boolean;
+  isOpen?: boolean;
   createdByRole?: string;
   createdAt?: string;
   updatedAt?: string;

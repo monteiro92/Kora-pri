@@ -21,12 +21,14 @@ const BACKUPS_DIR = path.resolve(DATA_DIR, 'backups');
 const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads', 'banners');
 const UPLOADS_PRODUCTS_DIR = path.resolve(DATA_DIR, 'uploads', 'products');
 const UPLOADS_STORIES_DIR = path.resolve(DATA_DIR, 'uploads', 'stories');
+const UPLOADS_LOGOS_DIR = path.resolve(DATA_DIR, 'uploads', 'store-logos');
 const DB_PATH = path.resolve(DATA_DIR, 'zunet.db');
 
 fs.mkdirSync(BACKUPS_DIR, { recursive: true });
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 fs.mkdirSync(UPLOADS_PRODUCTS_DIR, { recursive: true });
 fs.mkdirSync(UPLOADS_STORIES_DIR, { recursive: true });
+fs.mkdirSync(UPLOADS_LOGOS_DIR, { recursive: true });
 
 // =====================================================================
 // Firebase Admin SDK (ID Token Verification — Starter-Tier Safe, No IAM)
@@ -380,7 +382,51 @@ db.exec(`
     active INTEGER NOT NULL DEFAULT 1,
     updated_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS store_coupon_wallets (
+    store_id TEXT PRIMARY KEY,
+    balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),
+    total_purchased INTEGER NOT NULL DEFAULT 0 CHECK (total_purchased >= 0),
+    total_spent REAL NOT NULL DEFAULT 0 CHECK (total_spent >= 0),
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS store_coupon_purchases (
+    id TEXT PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    actor_role TEXT NOT NULL,
+    actor_email TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL UNIQUE,
+    qty_1 INTEGER NOT NULL DEFAULT 0 CHECK (qty_1 >= 0 AND qty_1 <= 50),
+    qty_2 INTEGER NOT NULL DEFAULT 0 CHECK (qty_2 >= 0 AND qty_2 <= 50),
+    qty_3 INTEGER NOT NULL DEFAULT 0 CHECK (qty_3 >= 0 AND qty_3 <= 50),
+    total_coupons INTEGER NOT NULL CHECK (total_coupons >= 1),
+    total_price REAL NOT NULL CHECK (total_price > 0),
+    total_savings REAL NOT NULL DEFAULT 0 CHECK (total_savings >= 0),
+    payment_method TEXT NOT NULL DEFAULT 'Pix',
+    status TEXT NOT NULL DEFAULT 'confirmado' CHECK (status IN ('confirmado', 'estornado')),
+    created_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_store_coupon_purchases_store_date
+    ON store_coupon_purchases (store_id, created_at DESC);
 `);
+
+(function ensureManagedStoreExtraColumns() {
+  const cols = db.prepare('PRAGMA table_info(managed_stores)').all() as Array<{ name: string }>;
+  const existing = new Set(cols.map((c) => c.name));
+  const additions: Array<[string, string]> = [
+    ['logo_url', "TEXT NOT NULL DEFAULT ''"],
+    ['eta_text', "TEXT NOT NULL DEFAULT '30–45 min'"],
+    ['free_delivery', 'INTEGER NOT NULL DEFAULT 0'],
+    ['is_open', 'INTEGER NOT NULL DEFAULT 1'],
+  ];
+  for (const [col, def] of additions) {
+    if (!existing.has(col)) {
+      db.exec(`ALTER TABLE managed_stores ADD COLUMN ${col} ${def}`);
+    }
+  }
+})();
 
 (function seedDefaultHighlightPricing() {
   const countRow = db.prepare('SELECT COUNT(*) as total FROM highlight_pricing').get() as { total: number };
@@ -476,6 +522,10 @@ interface ManagedStoreRow {
   status: 'ativa' | 'em_analise' | 'pausada' | 'recusada';
   verified: number;
   docs_verified: number;
+  logo_url?: string;
+  eta_text?: string;
+  free_delivery?: number;
+  is_open?: number;
   created_by_role: string;
   created_at: string;
   updated_at: string;
@@ -650,7 +700,42 @@ function mapBannerRow(row: BannerRow): HomeBannerDTO {
   };
 }
 
-// Banners iniciam vazios — somente banners reais criados pelo MASTER ADMIN são armazenados.
+// Seed idempotente único do banner inicial ZUNET quando não houver banners cadastrados.
+// Se o MASTER ADMIN editar, desativar ou excluir este banner depois, a decisão é preservada.
+const initialBannerSeeded = db
+  .prepare('SELECT value FROM app_meta WHERE key = ?')
+  .get('zunet_initial_banner_seeded') as { value: string } | undefined;
+
+if (!initialBannerSeeded) {
+  const existingBannersCount = (
+    db.prepare('SELECT COUNT(*) AS cnt FROM banners').get() as { cnt: number }
+  ).cnt;
+
+  if (existingBannersCount === 0) {
+    const nowIso = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO banners (id, title, subtitle, cta_text, link_url, image_url, active, position, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      'banner-zunet-inicial',
+      'Tudo para o seu celular perto de você',
+      '',
+      'ZUNET • ACESSÓRIOS & PEÇAS',
+      '#lojas',
+      '',
+      1,
+      1,
+      nowIso,
+      nowIso
+    );
+  }
+
+  db.prepare('INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)').run(
+    'zunet_initial_banner_seeded',
+    '1'
+  );
+}
+
 db.prepare('INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)').run(
   'banners_seeded',
   '1'
@@ -1780,6 +1865,35 @@ function deleteLocalProductImage(imageUrl: string) {
   }
 }
 
+function saveUploadedStoreLogo(file: Express.Multer.File): string {
+  const ext = detectImageExtension(file.buffer, file.mimetype);
+  if (!ext) {
+    throw new Error('Formato de imagem inválido. Envie apenas PNG, JPG ou WebP.');
+  }
+  const filename = `logo-${crypto.randomUUID()}.${ext}`;
+  const destination = path.resolve(UPLOADS_LOGOS_DIR, filename);
+  if (!destination.startsWith(UPLOADS_LOGOS_DIR + path.sep)) {
+    throw new Error('Caminho de arquivo inválido.');
+  }
+  fs.writeFileSync(destination, file.buffer);
+  return `/uploads/store-logos/${filename}`;
+}
+
+function deleteLocalStoreLogo(logoUrl: string) {
+  if (!logoUrl || !logoUrl.startsWith('/uploads/store-logos/')) return;
+  const filename = logoUrl.slice('/uploads/store-logos/'.length);
+  if (!/^[a-zA-Z0-9._-]+$/.test(filename)) return;
+  const targetPath = path.resolve(UPLOADS_LOGOS_DIR, filename);
+  if (!targetPath.startsWith(UPLOADS_LOGOS_DIR + path.sep)) return;
+  try {
+    if (fs.existsSync(targetPath)) {
+      fs.unlinkSync(targetPath);
+    }
+  } catch {
+    // Ignore file cleanup errors
+  }
+}
+
 const MAX_STORY_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB (fotos e vídeos curtos)
 const storyUpload = multer({
   storage: multer.memoryStorage(),
@@ -2224,6 +2338,23 @@ async function createServer() {
     const targetPath = path.resolve(UPLOADS_STORIES_DIR, filename);
     if (!targetPath.startsWith(UPLOADS_STORIES_DIR + path.sep) || !fs.existsSync(targetPath)) {
       res.status(404).json({ error: 'Mídia do Story não encontrada.' });
+      return;
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.sendFile(targetPath);
+  });
+
+  // Serve uploaded store logos safely
+  app.get('/uploads/store-logos/:filename', (req: Request, res: Response) => {
+    const filename = String(req.params.filename || '');
+    if (!/^[a-zA-Z0-9._-]+$/.test(filename)) {
+      res.status(400).json({ error: 'Nome de arquivo inválido.' });
+      return;
+    }
+    const targetPath = path.resolve(UPLOADS_LOGOS_DIR, filename);
+    if (!targetPath.startsWith(UPLOADS_LOGOS_DIR + path.sep) || !fs.existsSync(targetPath)) {
+      res.status(404).json({ error: 'Logo da loja não encontrada.' });
       return;
     }
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -3653,6 +3784,10 @@ async function createServer() {
         status: r.status,
         verified: r.verified === 1,
         docsVerified: r.docs_verified === 1,
+        logoUrl: r.logo_url || undefined,
+        etaText: r.eta_text || undefined,
+        freeDelivery: typeof r.free_delivery === 'number' ? r.free_delivery === 1 : undefined,
+        isOpen: typeof r.is_open === 'number' ? r.is_open === 1 : undefined,
         createdAt: r.created_at,
         updatedAt: r.updated_at,
       })),
@@ -4151,8 +4286,8 @@ async function createServer() {
         res.status(400).json({ error: 'O texto complementar deve ter no máximo 240 caracteres.' });
         return;
       }
-      if (ctaText.length > 40) {
-        res.status(400).json({ error: 'O texto do botão deve ter no máximo 40 caracteres.' });
+      if (ctaText.length > 60) {
+        res.status(400).json({ error: 'A tag superior / CTA deve ter no máximo 60 caracteres.' });
         return;
       }
 
@@ -4271,8 +4406,8 @@ async function createServer() {
         res.status(400).json({ error: 'O texto complementar deve ter no máximo 240 caracteres.' });
         return;
       }
-      if (ctaText.length > 40) {
-        res.status(400).json({ error: 'O texto do botão deve ter no máximo 40 caracteres.' });
+      if (ctaText.length > 60) {
+        res.status(400).json({ error: 'A tag superior / CTA deve ter no máximo 60 caracteres.' });
         return;
       }
 
@@ -6869,6 +7004,564 @@ async function createServer() {
       .prepare('SELECT * FROM highlight_pricing ORDER BY position_min ASC, period_days ASC')
       .all() as unknown as HighlightPricingRow[];
     res.json({ ok: true, pricing: rows.map(mapPricingRow) });
+  });
+
+  // =====================================================================
+  // Store Admin: Atualização da Loja, Pacotes de Cupons e Selos Automáticos
+  // =====================================================================
+  const OFFICIAL_COUPON_PACKAGES = [
+    {
+      id: 'pack_1' as const,
+      coupons: 1,
+      label: '1 cupom',
+      price: 30,
+      unitPrice: 30,
+      savings: 0,
+    },
+    {
+      id: 'pack_2' as const,
+      coupons: 2,
+      label: '2 cupons',
+      price: 52,
+      unitPrice: 26,
+      savings: 8,
+    },
+    {
+      id: 'pack_3' as const,
+      coupons: 3,
+      label: '3 cupons',
+      price: 72,
+      unitPrice: 24,
+      savings: 18,
+    },
+  ];
+
+  interface StoreCouponWalletRow {
+    store_id: string;
+    balance: number;
+    total_purchased: number;
+    total_spent: number;
+    updated_at: string;
+  }
+
+  interface StoreCouponPurchaseRow {
+    id: string;
+    store_id: string;
+    actor_role: string;
+    actor_email: string;
+    idempotency_key: string;
+    qty_1: number;
+    qty_2: number;
+    qty_3: number;
+    total_coupons: number;
+    total_price: number;
+    total_savings: number;
+    payment_method: string;
+    status: 'confirmado' | 'estornado';
+    created_at: string;
+  }
+
+  function mapCouponWalletRow(storeId: string, row?: StoreCouponWalletRow) {
+    return {
+      storeId,
+      balance: row ? Number(row.balance) : 0,
+      totalPurchased: row ? Number(row.total_purchased) : 0,
+      totalSpent: row ? Number(row.total_spent) : 0,
+      updatedAt: row?.updated_at || new Date().toISOString(),
+    };
+  }
+
+  function mapCouponPurchaseRow(row: StoreCouponPurchaseRow) {
+    return {
+      id: row.id,
+      storeId: row.store_id,
+      idempotencyKey: row.idempotency_key,
+      qty1: Number(row.qty_1),
+      qty2: Number(row.qty_2),
+      qty3: Number(row.qty_3),
+      totalCoupons: Number(row.total_coupons),
+      totalPrice: Number(row.total_price),
+      totalSavings: Number(row.total_savings),
+      paymentMethod: row.payment_method,
+      status: row.status,
+      createdAt: row.created_at,
+    };
+  }
+
+  function computeStoreBadgesServer(
+    storeId: string,
+    createdAtIso: string,
+    fallbackRating: number | null
+  ) {
+    sweepExpiredHighlights();
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    const createdMs = new Date(createdAtIso).getTime();
+    const daysSinceCreated = Number.isFinite(createdMs)
+      ? Math.max(0, Math.floor((nowMs - createdMs) / (24 * 60 * 60 * 1000)))
+      : 999;
+    const isNew = Number.isFinite(createdMs) && nowMs - createdMs >= 0 && nowMs - createdMs < 30 * 24 * 60 * 60 * 1000;
+
+    const activeCampaignRow = db
+      .prepare(
+        `SELECT * FROM highlight_campaigns
+         WHERE store_id = ? AND status = 'ativa' AND starts_at <= ? AND ends_at > ?
+         ORDER BY position ASC, priority DESC
+         LIMIT 1`
+      )
+      .get(storeId, nowIso, nowIso) as unknown as HighlightCampaignRow | undefined;
+
+    const activeCampaign = activeCampaignRow ? mapCampaignRow(activeCampaignRow) : null;
+    const topRated = typeof fallbackRating === 'number' && Number.isFinite(fallbackRating) && fallbackRating >= 4.8;
+
+    return {
+      topRated,
+      topRatedRating: typeof fallbackRating === 'number' && Number.isFinite(fallbackRating) ? fallbackRating : null,
+      isNew,
+      daysSinceCreated,
+      sponsored: Boolean(activeCampaign),
+      activeCampaign,
+    };
+  }
+
+  function getStoreWalletAndHistory(storeId: string) {
+    const walletRow = db
+      .prepare('SELECT * FROM store_coupon_wallets WHERE store_id = ?')
+      .get(storeId) as unknown as StoreCouponWalletRow | undefined;
+    const purchaseRows = db
+      .prepare(
+        `SELECT * FROM store_coupon_purchases
+         WHERE store_id = ?
+         ORDER BY created_at DESC
+         LIMIT 100`
+      )
+      .all(storeId) as unknown as StoreCouponPurchaseRow[];
+    return {
+      wallet: mapCouponWalletRow(storeId, walletRow),
+      purchases: purchaseRows.map(mapCouponPurchaseRow),
+    };
+  }
+
+  // Store Admin (own store) or Master Admin: fetch authoritative store management snapshot
+  app.get('/api/store/:storeId/management', async (req: Request, res: Response) => {
+    const storeId = String(req.params.storeId || '').trim();
+    if (!storeId || !/^[a-zA-Z0-9_-]{2,80}$/.test(storeId)) {
+      res.status(400).json({ error: 'Identificador de loja inválido.' });
+      return;
+    }
+
+    const actor = await authorizeStoreMutationAsync(req, res, storeId);
+    if (!actor) return;
+
+    const storeRow = db
+      .prepare('SELECT * FROM managed_stores WHERE id = ?')
+      .get(storeId) as unknown as ManagedStoreRow | undefined;
+
+    const nowIso = new Date().toISOString();
+    const storeInfo = storeRow
+      ? {
+          id: storeRow.id,
+          name: storeRow.name,
+          ownerName: storeRow.owner_name,
+          whatsapp: storeRow.whatsapp,
+          address: storeRow.address,
+          neighborhood: storeRow.neighborhood,
+          city: storeRow.city,
+          categoryLabel: storeRow.category_label,
+          etaText: storeRow.eta_text || '30–45 min',
+          freeDelivery: storeRow.free_delivery === 1,
+          isOpen: storeRow.is_open !== 0,
+          logoUrl: storeRow.logo_url || undefined,
+          status: storeRow.status,
+          plan: storeRow.plan,
+          verified: storeRow.verified === 1,
+          createdAt: storeRow.created_at,
+          updatedAt: storeRow.updated_at,
+        }
+      : {
+          id: storeId,
+          name: '',
+          ownerName: '',
+          whatsapp: '',
+          address: '',
+          neighborhood: '',
+          city: 'Balsas - MA',
+          categoryLabel: 'Smartphones e Assistência',
+          etaText: '30–45 min',
+          freeDelivery: false,
+          isOpen: true,
+          logoUrl: undefined,
+          status: 'ativa' as const,
+          plan: 'gratis' as const,
+          verified: false,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+
+    const queryRatingRaw = typeof req.query.rating === 'string' ? Number(req.query.rating) : NaN;
+    const safeRating =
+      Number.isFinite(queryRatingRaw) && queryRatingRaw >= 0 && queryRatingRaw <= 5
+        ? queryRatingRaw
+        : null;
+    const queryCreatedAt =
+      typeof req.query.createdAt === 'string' && !Number.isNaN(Date.parse(req.query.createdAt))
+        ? req.query.createdAt
+        : storeInfo.createdAt;
+
+    const badges = computeStoreBadgesServer(
+      storeId,
+      storeRow ? storeRow.created_at : queryCreatedAt,
+      safeRating
+    );
+    const { wallet, purchases } = getStoreWalletAndHistory(storeId);
+
+    res.json({
+      store: storeInfo,
+      badges,
+      wallet,
+      packages: OFFICIAL_COUPON_PACKAGES,
+      purchases,
+      serverTime: nowIso,
+    });
+  });
+
+  // Store Admin (own store) or Master Admin: update permitted store profile fields + logo upload
+  app.patch(
+    '/api/store/:storeId/profile',
+    handleMulterUpload,
+    async (req: Request, res: Response) => {
+      const storeId = String(req.params.storeId || '').trim();
+      if (!storeId || !/^[a-zA-Z0-9_-]{2,80}$/.test(storeId)) {
+        res.status(400).json({ error: 'Identificador de loja inválido.' });
+        return;
+      }
+
+      const actor = await authorizeStoreMutationAsync(req, res, storeId);
+      if (!actor) return;
+
+      // Reject explicit attempts by non-master roles to alter privileged store fields or badges
+      const forbiddenKeys = ['badges', 'sponsored', 'topRated', 'isNew', 'verified', 'plan', 'status', 'rating', 'couponsBalance', 'balance'];
+      if (actor.role !== 'master_admin' && req.body && typeof req.body === 'object') {
+        for (const key of forbiddenKeys) {
+          if (Object.prototype.hasOwnProperty.call(req.body, key)) {
+            res.status(403).json({
+              error: 'A loja não tem permissão para alterar selos, plano, status ou saldo de cupons manualmente.',
+            });
+            return;
+          }
+        }
+      }
+
+      const existing = db
+        .prepare('SELECT * FROM managed_stores WHERE id = ?')
+        .get(storeId) as unknown as ManagedStoreRow | undefined;
+
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const strField = (key: string, maxLen: number, fallback: string): string => {
+        if (typeof body[key] !== 'string') return fallback;
+        return body[key].trim().slice(0, maxLen);
+      };
+      const boolField = (key: string, fallback: boolean): boolean => {
+        const v = body[key];
+        if (typeof v === 'boolean') return v;
+        if (typeof v === 'string') {
+          if (v === 'true' || v === '1') return true;
+          if (v === 'false' || v === '0') return false;
+        }
+        return fallback;
+      };
+
+      const nextName = strField('name', 120, existing?.name || '');
+      if (nextName.length < 2) {
+        res.status(400).json({ error: 'Informe um nome válido para a loja (mínimo 2 caracteres).' });
+        return;
+      }
+
+      const nextWhatsapp = strField('whatsapp', 32, existing?.whatsapp || '');
+      const nextAddress = strField('address', 180, existing?.address || '');
+      const nextNeighborhood = strField('neighborhood', 80, existing?.neighborhood || 'Centro');
+      const nextCategoryLabel = strField(
+        'categoryLabel',
+        80,
+        existing?.category_label || 'Smartphones e Assistência'
+      );
+      const nextEtaText = strField('etaText', 40, existing?.eta_text || '30–45 min');
+      const nextFreeDelivery = boolField('freeDelivery', existing ? existing.free_delivery === 1 : false);
+      const nextIsOpen = boolField('isOpen', existing ? existing.is_open !== 0 : true);
+      const removeLogo = boolField('removeLogo', false);
+
+      let nextLogoUrl = existing?.logo_url || '';
+      if (req.file) {
+        try {
+          const uploadedUrl = saveUploadedStoreLogo(req.file);
+          if (existing?.logo_url) {
+            deleteLocalStoreLogo(existing.logo_url);
+          }
+          nextLogoUrl = uploadedUrl;
+        } catch (err) {
+          res.status(400).json({
+            error: err instanceof Error ? err.message : 'Falha ao validar imagem da logo.',
+          });
+          return;
+        }
+      } else if (removeLogo) {
+        if (existing?.logo_url) {
+          deleteLocalStoreLogo(existing.logo_url);
+        }
+        nextLogoUrl = '';
+      }
+
+      const nowIso = new Date().toISOString();
+
+      try {
+        if (existing) {
+          db.prepare(
+            `UPDATE managed_stores
+             SET name = ?, whatsapp = ?, address = ?, neighborhood = ?,
+                 category_label = ?, eta_text = ?, free_delivery = ?, is_open = ?,
+                 logo_url = ?, updated_at = ?
+             WHERE id = ?`
+          ).run(
+            nextName,
+            nextWhatsapp,
+            nextAddress,
+            nextNeighborhood,
+            nextCategoryLabel,
+            nextEtaText,
+            nextFreeDelivery ? 1 : 0,
+            nextIsOpen ? 1 : 0,
+            nextLogoUrl,
+            nowIso,
+            storeId
+          );
+        } else {
+          const ownerName = strField('ownerName', 100, actor.email || 'Responsável');
+          const city = strField('city', 80, 'Balsas - MA');
+          db.prepare(
+            `INSERT INTO managed_stores (
+              id, name, owner_name, owner_email, owner_password_hash, owner_salt,
+              document, whatsapp, address, neighborhood, city, category_label,
+              plan, status, verified, docs_verified, logo_url, eta_text, free_delivery, is_open,
+              created_by_role, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, '', '', '', ?, ?, ?, ?, ?, 'gratis', 'ativa', 0, 0, ?, ?, ?, ?, ?, ?, ?)`
+          ).run(
+            storeId,
+            nextName,
+            ownerName,
+            actor.email || `${storeId}@zunet.local`,
+            nextWhatsapp,
+            nextAddress,
+            nextNeighborhood,
+            city,
+            nextCategoryLabel,
+            nextLogoUrl,
+            nextEtaText,
+            nextFreeDelivery ? 1 : 0,
+            nextIsOpen ? 1 : 0,
+            actor.role,
+            nowIso,
+            nowIso
+          );
+        }
+      } catch (err) {
+        console.error('Erro ao atualizar dados comerciais da loja:', err);
+        res.status(500).json({ error: 'Não foi possível salvar as alterações da loja.' });
+        return;
+      }
+
+      recordAuditLog({
+        actorRole: actor.role,
+        actorEmail: actor.email || 'store_owner',
+        action: 'store_profile_updated',
+        targetType: 'store',
+        targetId: storeId,
+        details: `Dados da loja atualizados: ${nextName} (${nextNeighborhood})${req.file ? ' [nova logo]' : removeLogo ? ' [logo removida]' : ''}`,
+      });
+
+      const updated = db
+        .prepare('SELECT * FROM managed_stores WHERE id = ?')
+        .get(storeId) as unknown as ManagedStoreRow;
+
+      res.json({
+        ok: true,
+        store: {
+          id: updated.id,
+          name: updated.name,
+          ownerName: updated.owner_name,
+          whatsapp: updated.whatsapp,
+          address: updated.address,
+          neighborhood: updated.neighborhood,
+          city: updated.city,
+          categoryLabel: updated.category_label,
+          etaText: updated.eta_text || '30–45 min',
+          freeDelivery: updated.free_delivery === 1,
+          isOpen: updated.is_open !== 0,
+          logoUrl: updated.logo_url || undefined,
+          status: updated.status,
+          plan: updated.plan,
+          verified: updated.verified === 1,
+          createdAt: updated.created_at,
+          updatedAt: updated.updated_at,
+        },
+      });
+    }
+  );
+
+  // Store Admin (own store) or Master Admin: purchase coupon packages (server-authoritative pricing + idempotency)
+  app.post('/api/store/:storeId/coupons/purchase', async (req: Request, res: Response) => {
+    const storeId = String(req.params.storeId || '').trim();
+    if (!storeId || !/^[a-zA-Z0-9_-]{2,80}$/.test(storeId)) {
+      res.status(400).json({ error: 'Identificador de loja inválido.' });
+      return;
+    }
+
+    const actor = await authorizeStoreMutationAsync(req, res, storeId);
+    if (!actor) return;
+
+    const rawIdempotencyKey =
+      typeof req.body?.idempotencyKey === 'string' ? req.body.idempotencyKey.trim() : '';
+    if (!/^[a-zA-Z0-9_-]{12,100}$/.test(rawIdempotencyKey)) {
+      res.status(400).json({
+        error: 'Chave de confirmação da compra ausente ou inválida.',
+      });
+      return;
+    }
+
+    const rawItems =
+      req.body?.items && typeof req.body.items === 'object'
+        ? (req.body.items as Record<string, unknown>)
+        : {};
+
+    const parsePackQty = (value: unknown): number | null => {
+      if (value === undefined || value === null || value === '') return 0;
+      const n = Number(value);
+      if (!Number.isInteger(n) || n < 0 || n > 50) return null;
+      return n;
+    };
+
+    const qty1 = parsePackQty(rawItems.pack_1);
+    const qty2 = parsePackQty(rawItems.pack_2);
+    const qty3 = parsePackQty(rawItems.pack_3);
+
+    if (qty1 === null || qty2 === null || qty3 === null) {
+      res.status(400).json({
+        error: 'Quantidade de pacotes inválida. Informe números inteiros entre 0 e 50.',
+      });
+      return;
+    }
+
+    const totalPackagesCount = qty1 + qty2 + qty3;
+    if (totalPackagesCount < 1 || totalPackagesCount > 50) {
+      res.status(400).json({
+        error: 'Selecione ao menos 1 pacote de cupons (máximo 50 pacotes por compra).',
+      });
+      return;
+    }
+
+    const rawPaymentMethod =
+      typeof req.body?.paymentMethod === 'string' ? req.body.paymentMethod.trim() : 'Pix';
+    const ALLOWED_PAYMENT_METHODS = new Set(['Pix', 'Cartão de Crédito', 'Saldo ZUNET']);
+    const paymentMethod = ALLOWED_PAYMENT_METHODS.has(rawPaymentMethod)
+      ? rawPaymentMethod
+      : 'Pix';
+
+    // SERVER-AUTHORITATIVE PRICING — NEVER trust browser-submitted price, unitPrice, total, or savings
+    const totalCoupons = qty1 * 1 + qty2 * 2 + qty3 * 3;
+    const totalPrice = qty1 * 30 + qty2 * 52 + qty3 * 72;
+    const totalSavings = qty1 * 0 + qty2 * 8 + qty3 * 18;
+    const nowIso = new Date().toISOString();
+    const purchaseId = `cup-${crypto.randomUUID().slice(0, 14)}`;
+
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      const existingPurchase = db
+        .prepare('SELECT * FROM store_coupon_purchases WHERE idempotency_key = ?')
+        .get(rawIdempotencyKey) as unknown as StoreCouponPurchaseRow | undefined;
+
+      if (existingPurchase) {
+        db.exec('COMMIT');
+        if (existingPurchase.store_id !== storeId) {
+          res.status(409).json({
+            error: 'Esta solicitação de compra já foi utilizada por outra loja.',
+          });
+          return;
+        }
+        const { wallet, purchases } = getStoreWalletAndHistory(storeId);
+        res.status(200).json({
+          ok: true,
+          duplicate: true,
+          purchase: mapCouponPurchaseRow(existingPurchase),
+          wallet,
+          purchases,
+        });
+        return;
+      }
+
+      db.prepare(
+        `INSERT INTO store_coupon_purchases (
+          id, store_id, actor_role, actor_email, idempotency_key,
+          qty_1, qty_2, qty_3, total_coupons, total_price, total_savings,
+          payment_method, status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmado', ?)`
+      ).run(
+        purchaseId,
+        storeId,
+        actor.role,
+        actor.email || 'store_owner',
+        rawIdempotencyKey,
+        qty1,
+        qty2,
+        qty3,
+        totalCoupons,
+        totalPrice,
+        totalSavings,
+        paymentMethod,
+        nowIso
+      );
+
+      db.prepare(
+        `INSERT INTO store_coupon_wallets (store_id, balance, total_purchased, total_spent, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(store_id) DO UPDATE SET
+           balance = balance + excluded.balance,
+           total_purchased = total_purchased + excluded.total_purchased,
+           total_spent = total_spent + excluded.total_spent,
+           updated_at = excluded.updated_at`
+      ).run(storeId, totalCoupons, totalCoupons, totalPrice, nowIso);
+
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // Ignore rollback error if transaction already ended
+      }
+      console.error('Erro ao registrar compra de pacotes de cupons:', err);
+      res.status(500).json({ error: 'Não foi possível concluir a compra dos pacotes de cupons.' });
+      return;
+    }
+
+    recordAuditLog({
+      actorRole: actor.role,
+      actorEmail: actor.email || 'store_owner',
+      action: 'coupon_package_purchased',
+      targetType: 'store_coupon_purchase',
+      targetId: purchaseId,
+      details: `Loja ${storeId}: +${totalCoupons} cupom(ns) (1x:${qty1}, 2x:${qty2}, 3x:${qty3}) · Total R$ ${totalPrice.toFixed(2)} · Economia R$ ${totalSavings.toFixed(2)} · ${paymentMethod}`,
+    });
+
+    const createdRow = db
+      .prepare('SELECT * FROM store_coupon_purchases WHERE id = ?')
+      .get(purchaseId) as unknown as StoreCouponPurchaseRow;
+    const { wallet, purchases } = getStoreWalletAndHistory(storeId);
+
+    res.status(201).json({
+      ok: true,
+      duplicate: false,
+      purchase: mapCouponPurchaseRow(createdRow),
+      wallet,
+      purchases,
+    });
   });
 
   // =====================================================================

@@ -60,7 +60,7 @@ export function BannerManagerSection({
   const [editingBanner, setEditingBanner] = useState<HomeBanner | null>(null);
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
-  const [ctaText, setCtaText] = useState('Ver lojas');
+  const [ctaText, setCtaText] = useState('ZUNET • ACESSÓRIOS & PEÇAS');
   const [linkUrl, setLinkUrl] = useState('#lojas');
   const [position, setPosition] = useState<1 | 2 | 3>(1);
   const [active, setActive] = useState(true);
@@ -156,7 +156,7 @@ export function BannerManagerSection({
     setEditingBanner(null);
     setTitle('');
     setSubtitle('');
-    setCtaText('Ver lojas');
+    setCtaText('ZUNET • ACESSÓRIOS & PEÇAS');
     setLinkUrl('#lojas');
     setPosition(nextPos);
     setActive(true);
@@ -427,43 +427,15 @@ export function BannerManagerSection({
                 className="bg-white border border-[#E5E7EB] rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(17,24,39,0.05)] flex flex-col justify-between"
               >
                 <div>
-                  {/* Miniatura da imagem / arte do banner */}
-                  <div className="relative h-[136px] bg-[#111827] overflow-hidden border-b border-[#F3F4F6]">
-                    {thumbSrc ? (
-                      <>
-                        <img
-                          key={thumbSrc}
-                          src={thumbSrc}
-                          alt={banner.title}
-                          className="w-full h-full object-cover"
-                        />
-                        <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090B]/70 via-transparent to-[#09090B]/25" />
-                      </>
-                    ) : (
-                      <div
-                        className={`w-full h-full flex flex-col items-center justify-center text-white/85 px-4 text-center bg-gradient-to-br ${
- banner.position === 1
- ? 'from-[#991B1B] to-[#7F1D1D]'
- : banner.position === 2
- ? 'from-[#0F172A] to-[#1E293B]'
- : 'from-[#164E63] to-[#1E3A5F]'
- }`}
-                      >
-                        <ImageIcon size={22} className="opacity-80 mb-1" />
-                        <span className="text-[13px] font-semibold">
-                          Arte padrão ZUNET (sem foto enviada)
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Badges superiores: Identificação + Status */}
-                    <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-                      <span className="px-2.5 py-1 rounded-full bg-[#09090B]/80 backdrop-blur-xs text-white text-[13px] font-semibold">
+                  {/* Pré-visualização real do banner na página inicial */}
+                  <div className="relative p-3 bg-[#F8F9FA] border-b border-[#F3F4F6] space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#111827] text-white text-[12px] font-semibold">
                         Banner {banner.position}
                       </span>
 
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[13px] font-semibold ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[12px] font-semibold ${
  banner.active
  ? 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]'
  : 'bg-[#F3F4F6] text-[#374151] border border-[#D1D5DB]'
@@ -477,6 +449,19 @@ export function BannerManagerSection({
                         {banner.active ? 'Ativo' : 'Inativo'}
                       </span>
                     </div>
+
+                    <HomeBannerCard
+                      preview
+                      banner={{
+                        title: banner.title,
+                        subtitle: banner.subtitle,
+                        ctaText: banner.ctaText,
+                        linkUrl: banner.linkUrl,
+                        imageUrl: thumbSrc,
+                        position: banner.position,
+                        updatedAt: banner.updatedAt,
+                      }}
+                    />
                   </div>
 
                   {/* Detalhes do banner */}
@@ -493,7 +478,7 @@ export function BannerManagerSection({
                     <div className="pt-1.5 flex flex-wrap items-center gap-2 text-[13px]">
                       {banner.ctaText && (
                         <span className="px-2.5 py-0.5 rounded-full bg-[#FEF2F2] text-[#991B1B] font-semibold">
-                          CTA: {banner.ctaText}
+                          Tag: {banner.ctaText}
                         </span>
                       )}
                       {banner.linkUrl && (
@@ -648,10 +633,8 @@ export function BannerManagerSection({
                   <HomeBannerCard
                     preview
                     banner={{
-                      title: title.trim() || 'Título principal do banner',
-                      subtitle:
-                        subtitle.trim() ||
-                        'Texto complementar exibido abaixo do título principal',
+                      title: title.trim() || 'Tudo para o seu celular perto de você',
+                      subtitle: subtitle.trim(),
                       ctaText: ctaText.trim(),
                       linkUrl: linkUrl.trim(),
                       imageUrl: currentModalPreviewImage,
@@ -714,35 +697,35 @@ export function BannerManagerSection({
                     maxLength={120}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Ex.: Diagnóstico Grátis em Balsas"
+                    placeholder="Ex.: Tudo para o seu celular perto de você"
                     className="w-full h-[46px] mt-1 px-3.5 rounded-xl border border-[#D1D5DB] focus:border-[#991B1B] text-[14px] text-[#111827] outline-none"
                   />
                 </label>
 
                 <label className="block sm:col-span-2">
                   <span className="text-[13px] font-semibold text-[#111827]">
-                    Texto complementar
+                    Texto complementar (opcional)
                   </span>
                   <textarea
                     rows={2}
                     maxLength={240}
                     value={subtitle}
                     onChange={(e) => setSubtitle(e.target.value)}
-                    placeholder="Ex.: Orçamento rápido sem compromisso nas lojas parceiras"
+                    placeholder="Deixe vazio para o formato compacto em linha única"
                     className="w-full mt-1 p-3 rounded-xl border border-[#D1D5DB] focus:border-[#991B1B] text-[14px] text-[#111827] outline-none resize-none"
                   />
                 </label>
 
                 <label className="block">
                   <span className="text-[13px] font-semibold text-[#111827]">
-                    Texto do botão (CTA)
+                    Tag superior (badge)
                   </span>
                   <input
                     type="text"
-                    maxLength={40}
+                    maxLength={60}
                     value={ctaText}
                     onChange={(e) => setCtaText(e.target.value)}
-                    placeholder="Ex.: Ver lojas"
+                    placeholder="Ex.: ZUNET • ACESSÓRIOS & PEÇAS"
                     className="w-full h-[46px] mt-1 px-3.5 rounded-xl border border-[#D1D5DB] focus:border-[#991B1B] text-[14px] text-[#111827] outline-none"
                   />
                 </label>

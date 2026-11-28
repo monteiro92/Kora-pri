@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight, ShieldCheck, Sparkles, Wrench, Zap } from 'lucide-react';
+import { ShieldCheck, Smartphone, Zap } from 'lucide-react';
 import { getSafeBannerHref, isExternalBannerUrl } from '../services/bannersApi';
 
 export interface BannerDisplayData {
@@ -14,27 +14,18 @@ export interface BannerDisplayData {
 
 const POSITION_THEME = {
   1: {
-    gradient: 'from-[#991B1B] to-[#7F1D1D]',
-    badge: 'Destaque ZUNET',
-    glowClass: 'bg-[#FFFFFF]/20',
-    iconBgClass: 'bg-[#FFFFFF]/15 backdrop-blur-md border-[#FFFFFF]/25',
-    ctaClass: 'bg-[#FFFFFF] text-[#991B1B] hover:bg-[#FEF2F2]',
-    Icon: Wrench,
+    bgClass: 'zunet-promo-banner-bg',
+    defaultTag: 'ZUNET • ACESSÓRIOS & PEÇAS',
+    Icon: Smartphone,
   },
   2: {
-    gradient: 'from-[#0F172A] to-[#1E293B]',
-    badge: 'Oferta Especial',
-    glowClass: 'bg-[#A61C28]/35',
-    iconBgClass: 'bg-[#A61C28] border-[#FFFFFF]/20',
-    ctaClass: 'bg-[#FFFFFF] text-[#0F172A] hover:bg-[#F3F4F6]',
+    bgClass: 'bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#09090B]',
+    defaultTag: 'ZUNET • OFERTA ESPECIAL',
     Icon: Zap,
   },
   3: {
-    gradient: 'from-[#164E63] to-[#1E3A5F]',
-    badge: 'Proteção ZUNET',
-    glowClass: 'bg-[#38BDF8]/25',
-    iconBgClass: 'bg-[#FFFFFF]/15 backdrop-blur-md border-[#FFFFFF]/25',
-    ctaClass: 'bg-[#FFFFFF] text-[#164E63] hover:bg-[#F0F9FF]',
+    bgClass: 'bg-gradient-to-br from-[#164E63] via-[#1E3A5F] to-[#0F172A]',
+    defaultTag: 'ZUNET • PROTEÇÃO & SERVIÇOS',
     Icon: ShieldCheck,
   },
 } as const;
@@ -60,6 +51,9 @@ export function HomeBannerCard({
       : rawImageUrl;
   const safeHref = getSafeBannerHref(banner.linkUrl);
   const isExternal = isExternalBannerUrl(banner.linkUrl);
+  const topTag = banner.ctaText?.trim() || theme.defaultTag;
+  const trimmedSubtitle = banner.subtitle?.trim() || '';
+  const trimmedTitle = banner.title?.trim() || 'Tudo para o seu celular perto de você';
 
   const handleActivate = () => {
     if (preview) return;
@@ -71,79 +65,75 @@ export function HomeBannerCard({
   const content = (
     <div
       data-theme-static="true"
-      className={`relative overflow-hidden w-full min-h-[144px] px-4 py-4 text-left text-[#FFFFFF] flex items-center justify-between gap-3 ${
-        hasImage ? 'bg-[#111827]' : `bg-gradient-to-br ${theme.gradient}`
-      }`}
+      className={`group relative overflow-hidden w-full px-4 py-3.5 sm:px-5 sm:py-4 text-left text-white flex items-center justify-between gap-3 transition-[transform,filter] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        hasImage ? 'bg-[#111827] min-h-[104px]' : theme.bgClass
+      } ${!preview ? 'hover:brightness-[1.06] active:scale-[0.99]' : ''}`}
     >
-      {/* Imagem de fundo real (quando cadastrada via upload) */}
+      {/* Imagem de fundo real (quando cadastrada pelo Admin Master) */}
       {hasImage ? (
         <>
           <img
             key={resolvedImageSrc}
             src={resolvedImageSrc}
-            alt={banner.title || 'Banner promocional ZUNET'}
+            alt={trimmedTitle}
             decoding="async"
+            referrerPolicy="no-referrer"
             className="pointer-events-none absolute inset-0 w-full h-full object-cover"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#09090B]/85 via-[#09090B]/60 to-[#09090B]/25"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#09090B]/85 via-[#09090B]/58 to-[#09090B]/25"
           />
         </>
       ) : (
         <>
+          {/* Brilho sutil de profundidade no canto superior esquerdo */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 banner-dot-pattern opacity-65"
+            className="pointer-events-none absolute -top-12 -left-10 w-40 h-40 rounded-full bg-white/[0.08] blur-2xl"
           />
+
+          {/* Reflexo diagonal contínuo (shimmer) */}
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute -right-8 -top-10 w-36 h-36 rounded-full blur-2xl ${theme.glowClass}`}
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-7 -bottom-10 w-32 h-32 rounded-full border border-[#FFFFFF]/15 bg-[#FFFFFF]/[0.05]"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-12 -bottom-14 w-44 h-44 rounded-full border border-[#FFFFFF]/10"
+            className="pointer-events-none absolute inset-y-0 left-0 w-[44%] zunet-promo-shimmer-beam"
           />
         </>
       )}
 
-      {/* Conteúdo textual + CTA */}
-      <div className="relative z-10 min-w-0 flex-1">
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFFFF]/15 border border-[#FFFFFF]/25 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#FFFFFF] backdrop-blur-xs">
-          <Sparkles size={10.5} strokeWidth={2.2} className="shrink-0" />
-          <span>{theme.badge}</span>
+      {/* Conteúdo à esquerda: Tag glassmorphism + Título + Complemento opcional */}
+      <div className="relative z-10 min-w-0 flex-1 flex flex-col items-start gap-2">
+        <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-white/[0.16] backdrop-blur-md border border-white/[0.22] text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.08em] leading-none text-white whitespace-nowrap max-w-full truncate shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
+          {topTag}
         </span>
 
-        <div className="text-[18px] font-semibold tracking-[-0.01em] leading-snug mt-1.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
-          {banner.title || 'Título do banner'}
+        <div
+          className={`w-full text-white font-extrabold tracking-[-0.025em] drop-shadow-[0_1px_2px_rgba(0,0,0,0.32)] ${
+            trimmedSubtitle
+              ? 'text-[16px] sm:text-[18px] leading-[1.2] line-clamp-2'
+              : 'text-[clamp(12px,3.35vw,17px)] sm:text-[17px] leading-[1.2] whitespace-nowrap truncate'
+          }`}
+        >
+          {trimmedTitle}
         </div>
 
-        {banner.subtitle && (
-          <div className="text-[13px] mt-1 text-[#FFFFFF]/92 leading-snug line-clamp-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
-            {banner.subtitle}
+        {trimmedSubtitle && (
+          <div className="text-[13px] text-white/90 font-normal leading-snug line-clamp-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)] -mt-0.5">
+            {trimmedSubtitle}
           </div>
-        )}
-
-        {banner.ctaText && (
-          <span
-            className={`mt-2.5 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-[13px] font-semibold shadow-sm transition-all ${theme.ctaClass}`}
-          >
-            <span>{banner.ctaText}</span>
-            <ChevronRight size={13} strokeWidth={2.5} />
-          </span>
         )}
       </div>
 
-      {/* Ícone decorativo quando não há imagem de fundo */}
+      {/* Container de ícone glassmorphism à direita com animação suave */}
       {!hasImage && (
         <div
-          className={`relative z-10 w-12 h-12 rounded-2xl border shadow-[0_8px_20px_rgba(0,0,0,0.18)] flex items-center justify-center shrink-0 ${theme.iconBgClass}`}
+          aria-hidden="true"
+          className="relative z-10 w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-[16px] bg-white/[0.16] backdrop-blur-md border border-white/[0.24] flex items-center justify-center zunet-promo-icon-float transition-transform duration-200 group-hover:scale-105"
         >
-          <ThemeIcon size={21} strokeWidth={2} className="text-[#FFFFFF]" />
+          <ThemeIcon
+            className="w-6 h-6 sm:w-7 sm:h-7 text-white drop-shadow-[0_2px_6px_rgba(127,29,29,0.35)]"
+            strokeWidth={1.9}
+          />
         </div>
       )}
     </div>
@@ -151,7 +141,7 @@ export function HomeBannerCard({
 
   if (preview) {
     return (
-      <div className="w-full rounded-2xl overflow-hidden shadow-[0_10px_24px_rgba(17,24,39,0.12)]">
+      <div className="w-full rounded-[20px] overflow-hidden shadow-[0_10px_25px_-5px_rgba(185,28,28,0.35)]">
         {content}
       </div>
     );
@@ -163,7 +153,7 @@ export function HomeBannerCard({
         href={safeHref}
         target="_blank"
         rel="noopener noreferrer"
-        className="block shrink-0 w-full active:opacity-95 transition-opacity"
+        className="block shrink-0 w-full transition-transform duration-200 hover:-translate-y-0.5"
       >
         {content}
       </a>
@@ -181,7 +171,7 @@ export function HomeBannerCard({
           handleActivate();
         }
       }}
-      className="shrink-0 w-full active:opacity-95 transition-opacity cursor-pointer"
+      className="shrink-0 w-full cursor-pointer transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/85"
     >
       {content}
     </div>

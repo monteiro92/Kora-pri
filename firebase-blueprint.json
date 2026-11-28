@@ -250,6 +250,11 @@
           "type": "number",
           "description": "Total number of reviews."
         },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional store logo image URL."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -1257,6 +1262,134 @@
         }
       },
       "required": ["id", "actorId", "actorEmail", "action", "targetId", "details", "createdAt"]
+    },
+    "StoreCouponWalletDoc": {
+      "title": "StoreCouponWalletDoc",
+      "description": "Store coupon balance and purchase totals summary.",
+      "type": "object",
+      "properties": {
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent store ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Store owner UID."
+        },
+        "balance": {
+          "type": "integer",
+          "description": "Current available coupon count."
+        },
+        "totalPurchased": {
+          "type": "integer",
+          "description": "Cumulative coupons purchased."
+        },
+        "totalSpent": {
+          "type": "number",
+          "description": "Cumulative BRL spent on coupon packages."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["storeId", "ownerId", "balance", "totalPurchased", "totalSpent", "updatedAt"]
+    },
+    "StoreCouponPurchaseDoc": {
+      "title": "StoreCouponPurchaseDoc",
+      "description": "Immutable record of a store coupon package purchase with server-validated pricing.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Purchase document ID."
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent store ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Store owner UID."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique idempotency key preventing duplicate charges."
+        },
+        "qty1": {
+          "type": "integer",
+          "description": "Number of 1-coupon packages (R$ 30 each)."
+        },
+        "qty2": {
+          "type": "integer",
+          "description": "Number of 2-coupon packages (R$ 52 each)."
+        },
+        "qty3": {
+          "type": "integer",
+          "description": "Number of 3-coupon packages (R$ 72 each)."
+        },
+        "totalCoupons": {
+          "type": "integer",
+          "description": "Total coupons credited."
+        },
+        "totalPrice": {
+          "type": "number",
+          "description": "Authoritative total price in BRL."
+        },
+        "totalSavings": {
+          "type": "number",
+          "description": "Authoritative total savings in BRL."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Pix", "Cartão de Crédito", "Saldo ZUNET"],
+          "description": "Payment method."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmado", "estornado"],
+          "description": "Purchase confirmation status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of purchase."
+        }
+      },
+      "required": [
+        "id",
+        "storeId",
+        "ownerId",
+        "idempotencyKey",
+        "qty1",
+        "qty2",
+        "qty3",
+        "totalCoupons",
+        "totalPrice",
+        "totalSavings",
+        "paymentMethod",
+        "status",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -1299,6 +1432,14 @@
     "/stores/{storeId}/categories/{categoryId}": {
       "schema": { "$ref": "#/entities/StoreCategoryDoc" },
       "description": "Custom product categories isolated per store."
+    },
+    "/stores/{storeId}/couponWallet/{walletId}": {
+      "schema": { "$ref": "#/entities/StoreCouponWalletDoc" },
+      "description": "Store coupon balance summary document (walletId = 'summary')."
+    },
+    "/stores/{storeId}/couponPurchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/StoreCouponPurchaseDoc" },
+      "description": "Immutable store coupon package purchase history."
     },
     "/orders/{orderId}": {
       "schema": { "$ref": "#/entities/OrderDoc" },

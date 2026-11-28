@@ -20,6 +20,7 @@ import {
   Menu,
   Navigation,
   Pencil,
+  Plus,
   ScanQrCode,
   Search,
   ShieldCheck,
@@ -51,7 +52,6 @@ import {
   ZunetLogo,
 } from '../BrandUI';
 import { HomeBannerCard } from '../HomeBannerCard';
-import { ZunetPromoBanner } from '../ZunetPromoBanner';
 import { recordStoreRotationImpressions } from '../../services/rotationApi';
 import {
   NotificationsScreen,
@@ -62,13 +62,15 @@ import {
   TrackOrderScreen,
 } from './ClientSubScreens';
 import { SacolaScreen } from './SacolaScreen';
-import { ZunetScrollHeader } from './ZunetScrollHeader';
+import { ZunetScrollHeader, ZunetSearchBar } from './ZunetScrollHeader';
 import { PhraseAction, ZunetLocationTicker } from '../ZunetLocationTicker';
 import { PWAInstallButton } from '../PWAInstallButton';
 import { ZunetStatusBarTheme } from '../ZunetStatusBarTheme';
 import { useZunetTheme, ZunetTheme } from '../../context/ThemeContext';
 import { ThemeSwitcher } from '../ThemeSwitcher';
 import { HighlightsCarousel } from './HighlightsCarousel';
+import { playNotificationSound } from '../../utils/notificationSounds';
+import { processProfilePhotoFile } from '../../utils/profilePhoto';
 
 type ClientTab = 'inicio' | 'busca' | 'sacola' | 'perfil';
 type HomeFilter = 'todos' | 'proximos' | 'avaliados' | 'menor_preco' | 'entrega_gratis';
@@ -113,6 +115,8 @@ export function ClientApp({
     refreshStoreRotation,
     refreshPublicStores,
     getProductsForStoreLive,
+    clientAvatarUrl,
+    updateClientAvatar,
   } = useKora();
 
   const isGuest = !currentUser && state.guestMode;
@@ -797,7 +801,7 @@ export function ClientApp({
                 e.stopPropagation();
                 setOpenStoreId(store.id);
               }}
-              className="h-[44px] px-2 text-[14px] font-medium text-[#111111] hover:text-[#B01E23] inline-flex items-center gap-0.5 transition-colors"
+              className="h-[44px] px-2 text-[14px] font-medium text-[#111111] hover:text-[#333333] inline-flex items-center gap-0.5 transition-colors"
             >
               <span>Ver loja</span>
               <span aria-hidden="true" className="text-[16px] leading-none">›</span>
@@ -813,7 +817,7 @@ export function ClientApp({
                 setQuoteBudget('');
                 setQuoteDeliveryMode(store.freeDelivery ? 'entrega' : 'retirada');
               }}
-              className="h-[44px] px-5 rounded-[12px] bg-[#B01E23] hover:bg-[#96181D] active:scale-[0.98] text-[#FFFFFF] text-[15px] font-medium transition-all inline-flex items-center justify-center"
+              className="h-[44px] px-5 rounded-[12px] bg-[#F4F4F5] hover:bg-[#E4E4E7] active:scale-[0.98] border border-[#E4E4E7] text-[#111111] text-[15px] font-medium transition-all inline-flex items-center justify-center"
             >
               Orçamento
             </button>
@@ -980,6 +984,19 @@ export function ClientApp({
     setQuickQuoteSheetOpen(true);
   };
 
+  const handleProfilePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await processProfilePhotoFile(file);
+      updateClientAvatar(dataUrl);
+      showToast('Foto de perfil atualizada!');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Não foi possível carregar a foto.');
+    }
+  };
+
   const handleTickerAction = (action: PhraseAction) => {
     if (action === 'quote') {
       handleOpenQuickQuote();
@@ -1032,6 +1049,8 @@ export function ClientApp({
             onOpenProfile={() => {
               setTab('perfil');
             }}
+            profileAvatarUrl={clientAvatarUrl}
+            profileName={currentUser?.name}
             onOpenQr={() => {
               setQrCodeInput('');
               setQrModalOpen(true);
@@ -1044,7 +1063,7 @@ export function ClientApp({
 
           <main
             ref={homeScrollRef}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-8 bg-[var(--z-canvas)]"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-24 bg-[var(--z-canvas)]"
           >
             {/* Carrossel horizontal Destaques — Stories de lojas e Patrocinados */}
             <HighlightsCarousel
@@ -1053,14 +1072,9 @@ export function ClientApp({
               onOpenStore={(storeId) => setOpenStoreId(storeId)}
             />
 
-            {/* Banner horizontal responsivo ZUNET */}
-            <div className="px-4 mt-3 mb-4">
-              <ZunetPromoBanner onClick={() => setTab('busca')} />
-            </div>
-
-            {/* Carrossel de Banners Promocionais (sincronizado em tempo real com banco de dados — oculto se 0 ativos) */}
+            {/* Carrossel de Banners da Página Inicial (gerenciado pelo Admin Master em tempo real) */}
             {activeBannerCount > 0 && (
-              <div className="mt-4">
+              <div className="mt-3 mb-3">
                 <div
                   onMouseEnter={() => setBannerPaused(true)}
                   onMouseLeave={() => {
@@ -1072,7 +1086,7 @@ export function ClientApp({
                   onPointerDown={handleBannerPointerDown}
                   onPointerUp={handleBannerPointerUp}
                   onPointerCancel={handleBannerPointerCancel}
-                  className="relative mx-4 overflow-hidden rounded-2xl touch-pan-y select-none shadow-[0_10px_24px_rgba(17,24,39,0.12)]"
+                  className="relative mx-4 overflow-hidden rounded-[20px] touch-pan-y select-none shadow-[0_10px_25px_-5px_rgba(185,28,28,0.45)]"
                 >
                   <div
                     className={`flex transition-transform duration-500 ease-out will-change-transform ${bannerTrackTranslateClass}`}
@@ -1114,6 +1128,19 @@ export function ClientApp({
                 )}
               </div>
             )}
+
+            {/* Barra de pesquisa posicionada abaixo do banner */}
+            <div className="px-4 mt-3 mb-4">
+              <ZunetSearchBar
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                headerTheme={theme}
+                onOpenQr={() => {
+                  setQrCodeInput('');
+                  setQrModalOpen(true);
+                }}
+              />
+            </div>
 
             {/* Filtros Horizontais em Pílula */}
             <div>
@@ -1327,7 +1354,7 @@ export function ClientApp({
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-8 space-y-5">
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-24 space-y-5">
             {(selectedCategory === 'Loja' || (matchingProducts.length > 0 && (Boolean(searchQuery.trim()) || selectedCategory === 'Acessórios'))) && (
               <div>
                 <div className="text-[14px] font-semibold text-[#09090B] mb-2.5">
@@ -1471,15 +1498,36 @@ export function ClientApp({
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-4 pb-10 bg-[var(--z-canvas)] space-y-4">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-4 pb-24 bg-[var(--z-canvas)] space-y-4">
           {isGuest ? (
             <>
               {/* Hero Card — Modo visitante */}
               <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-[24px] p-5 shadow-[0_6px_24px_rgba(15,23,42,0.05)] space-y-4">
                 <div className="flex items-start gap-3.5">
-                  <div className="w-[56px] h-[56px] rounded-[18px] bg-[#09090B] text-[#FFFFFF] flex items-center justify-center shrink-0">
-                    <User size={25} strokeWidth={1.9} />
-                  </div>
+                  <label
+                    title="Adicionar ou trocar foto de perfil"
+                    className="relative w-[56px] h-[56px] rounded-[18px] bg-[#09090B] text-[#FFFFFF] flex items-center justify-center shrink-0 cursor-pointer group"
+                  >
+                    {clientAvatarUrl ? (
+                      <img
+                        src={clientAvatarUrl}
+                        alt="Foto de perfil"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full rounded-[18px] object-cover"
+                      />
+                    ) : (
+                      <User size={25} strokeWidth={1.9} />
+                    )}
+                    <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#B01E23] text-[#FFFFFF] flex items-center justify-center ring-2 ring-[#FFFFFF] shadow-xs">
+                      <Camera size={11} strokeWidth={2.2} />
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(e) => void handleProfilePhotoChange(e)}
+                      className="hidden"
+                    />
+                  </label>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center flex-wrap gap-2">
                       <span className="text-[18px] font-semibold tracking-[-0.01em] text-[#09090B] leading-tight">
@@ -1611,9 +1659,30 @@ export function ClientApp({
           ) : (
             <>
               <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-[24px] p-4 shadow-[0_4px_18px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
-                <div className="w-[54px] h-[54px] rounded-[17px] bg-[#09090B] text-[#FFFFFF] flex items-center justify-center text-[18px] font-semibold shrink-0">
-                  {getInitials(currentUser?.name ?? 'Cliente')}
-                </div>
+                <label
+                  title="Adicionar ou trocar foto de perfil"
+                  className="relative w-[54px] h-[54px] rounded-[17px] bg-[#09090B] text-[#FFFFFF] flex items-center justify-center text-[18px] font-semibold shrink-0 cursor-pointer group"
+                >
+                  {clientAvatarUrl ? (
+                    <img
+                      src={clientAvatarUrl}
+                      alt={`Foto de ${currentUser?.name ?? 'perfil'}`}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full rounded-[17px] object-cover"
+                    />
+                  ) : (
+                    getInitials(currentUser?.name ?? 'Cliente')
+                  )}
+                  <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#B01E23] text-[#FFFFFF] flex items-center justify-center ring-2 ring-[#FFFFFF] shadow-xs">
+                    <Camera size={11} strokeWidth={2.2} />
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => void handleProfilePhotoChange(e)}
+                    className="hidden"
+                  />
+                </label>
                 <div className="flex-1 min-w-0">
                   <div className="text-[16px] font-semibold text-[#09090B] truncate">
                     {currentUser?.name}
@@ -2471,19 +2540,33 @@ export function ClientApp({
                   <X size={20} />
                 </button>
               </div>
-              <div
-                className={`mt-3 text-[14px] font-semibold truncate ${
+              <div className="mt-3 flex items-center gap-2.5 min-w-0">
+                {clientAvatarUrl && (
+                  <img
+                    src={clientAvatarUrl}
+                    alt={currentUser ? `Foto de ${currentUser.name}` : 'Foto de perfil'}
+                    referrerPolicy="no-referrer"
+                    className={`w-9 h-9 rounded-full object-cover shrink-0 ring-2 ${
+                      theme === 'claro' ? 'ring-[#E2E8F0]' : 'ring-[#FFFFFF]/40'
+                    }`}
+                  />
+                )}
+                <div className="min-w-0">
+                  <div
+                    className={`text-[14px] font-semibold truncate ${
  theme === 'claro' ? 'text-[#0F172A]' : 'text-[#FFFFFF]/95'
  }`}
-              >
-                {currentUser ? currentUser.name : 'Visitante ZUNET'}
-              </div>
-              <div
-                className={`text-[13px] truncate ${
+                  >
+                    {currentUser ? currentUser.name : 'Visitante ZUNET'}
+                  </div>
+                  <div
+                    className={`text-[13px] truncate ${
  theme === 'claro' ? 'text-[#64748B]' : 'text-[#FFFFFF]/75'
  }`}
-              >
-                {cityLabel} • {activeNeighborhood}
+                  >
+                    {cityLabel} • {activeNeighborhood}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -3455,6 +3538,96 @@ export function ClientApp({
           </button>
         </div>
       )}
+
+      {/* ===================== NAVEGAÇÃO PRINCIPAL FLUTUANTE ZUNET ===================== */}
+      <nav
+        aria-label="Navegação principal ZUNET"
+        className="fixed bottom-0 inset-x-0 z-40 px-3.5 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2 pointer-events-none"
+      >
+        <div className="max-w-md mx-auto flex items-center gap-2 pointer-events-auto">
+          {/* Cápsula flutuante principal com min-w-0 para nunca empurrar o botão circular */}
+          <div className="flex-1 min-w-0 h-14 px-1.5 rounded-full bg-white/95 backdrop-blur-md border border-gray-200/80 shadow-[0_8px_24px_rgba(15,23,42,0.10)] flex items-center justify-between gap-1">
+            {/* Início */}
+            <button
+              type="button"
+              onClick={() => {
+                playNotificationSound('tap', false);
+                setTab('inicio');
+              }}
+              className={`h-10 px-3 rounded-full flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-95 shrink-0 ${
+                tab === 'inicio'
+                  ? 'bg-gray-100 text-gray-950 font-semibold text-xs'
+                  : 'text-gray-500 hover:text-gray-800'
+              }`}
+            >
+              <Home className="w-[18px] h-[18px]" />
+              {tab === 'inicio' && <span>Início</span>}
+            </button>
+
+            {/* Lojas */}
+            <button
+              type="button"
+              onClick={() => {
+                playNotificationSound('tap', false);
+                setTab('busca');
+              }}
+              className={`h-10 px-3 rounded-full flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-95 shrink-0 ${
+                tab === 'busca'
+                  ? 'bg-gray-100 text-gray-950 font-semibold text-xs'
+                  : 'text-gray-500 hover:text-gray-800'
+              }`}
+            >
+              <StoreIcon className="w-[18px] h-[18px]" />
+              {tab === 'busca' && <span>Lojas</span>}
+            </button>
+
+            {/* Botão central + */}
+            <button
+              type="button"
+              onClick={() => {
+                playNotificationSound('tap', false);
+                handleOpenQuickQuote();
+              }}
+              className="w-10 h-10 rounded-full bg-gradient-to-b from-[#DC2626] to-[#B91C1C] text-white shadow-[0_4px_12px_rgba(185,28,28,0.32)] flex items-center justify-center transition-transform duration-150 active:scale-90 shrink-0"
+              aria-label="Pedir orçamento"
+            >
+              <Plus className="w-5 h-5 stroke-[2.5]" />
+            </button>
+
+            {/* Pedidos */}
+            <button
+              type="button"
+              onClick={() => {
+                playNotificationSound('tap', false);
+                setTab('sacola');
+                setBagSubTab('pedidos');
+              }}
+              className={`h-10 px-3 rounded-full flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-95 shrink-0 ${
+                tab === 'sacola'
+                  ? 'bg-gray-100 text-gray-950 font-semibold text-xs'
+                  : 'text-gray-500 hover:text-gray-800'
+              }`}
+            >
+              <FileText className="w-[18px] h-[18px]" />
+              {tab === 'sacola' && <span>Pedidos</span>}
+            </button>
+          </div>
+
+          {/* Botão circular separado do Menu sempre 100% visível dentro do ecrã */}
+          <button
+            type="button"
+            onClick={() => {
+              playNotificationSound('tap', false);
+              setMenuDrawerOpen(true);
+            }}
+            aria-label="Abrir menu"
+            className="relative w-[52px] h-[52px] rounded-full bg-white/95 backdrop-blur-md border border-gray-200/80 shadow-[0_8px_24px_rgba(15,23,42,0.10)] flex items-center justify-center text-gray-800 transition-transform duration-150 active:scale-95 shrink-0"
+          >
+            <Menu className="w-5 h-5 stroke-[2.1]" />
+            <span className="absolute top-3 right-3 w-2 h-2 rounded-full bg-[#DC2626] ring-2 ring-white" />
+          </button>
+        </div>
+      </nav>
     </MobileShell>
   );
 }

@@ -29,6 +29,8 @@ import {
   Review,
   ServiceItem,
   Store,
+  StoreCouponPurchase,
+  StoreCouponWallet,
   StoreProduct,
   StoreProductCategoryItem,
   StoreStatus,
@@ -1006,3 +1008,169 @@ export async function mirrorHighlightAuditToFirestore(record: HighlightAuditReco
   }
 }
 
+export async function mirrorStoreProfileToFirestore(
+  storeId: string,
+  patch: {
+    name: string;
+    initials: string;
+    neighborhood: string;
+    categoryLabel: string;
+    isOpen: boolean;
+    freeDelivery: boolean;
+    etaText: string;
+    logoUrl?: string;
+    whatsapp?: string;
+    address?: string;
+  }
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const safeStoreId = sanitizeId(storeId, 128, 'store');
+  const storeRef = doc(db, 'stores', safeStoreId);
+  try {
+    const snap = await getDoc(storeRef);
+    if (!snap.exists()) return;
+    const safeLogo =
+      patch.logoUrl &&
+      (patch.logoUrl.startsWith('/uploads/store-logos/') || patch.logoUrl.startsWith('https://'))
+        ? patch.logoUrl.slice(0, 500)
+        : '';
+    await updateDoc(storeRef, {
+      name: clampString(patch.name, 100, 'Loja'),
+      initials: clampString(patch.initials, 4, 'LJ'),
+      neighborhood: clampString(patch.neighborhood, 80, 'Centro'),
+      categoryLabel: clampString(patch.categoryLabel, 120, 'Smartphones e Assistência'),
+      isOpen: Boolean(patch.isOpen),
+      freeDelivery: Boolean(patch.freeDelivery),
+      etaText: clampString(patch.etaText, 40, '30–45 min'),
+      logoUrl: safeLogo,
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Non-blocking mirror when store doc is not yet seeded in Firestore
+  }
+}
+
+export async function mirrorStoreCouponPurchaseToFirestore(
+  storeId: string,
+  purchase: StoreCouponPurchase,
+  wallet: StoreCouponWallet
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const safeStoreId = sanitizeId(storeId, 128, 'store');
+  const safePurchaseId = sanitizeId(purchase.id, 128, 'cup');
+  const ownerId = sanitizeId(auth.currentUser.uid, 128, 'usr');
+
+  try {
+    const batch = writeBatch(db);
+    const purchaseRef = doc(db, 'stores', safeStoreId, 'couponPurchases', safePurchaseId);
+    batch.set(purchaseRef, {
+      id: safePurchaseId,
+      storeId: safeStoreId,
+      ownerId,
+      idempotencyKey: clampString(purchase.idempotencyKey, 100, safePurchaseId),
+      qty1: Math.max(0, Math.min(50, Math.round(purchase.qty1))),
+      qty2: Math.max(0, Math.min(50, Math.round(purchase.qty2))),
+      qty3: Math.max(0, Math.min(50, Math.round(purchase.qty3))),
+      totalCoupons: Math.round(purchase.totalCoupons),
+      totalPrice: Number(purchase.totalPrice),
+      totalSavings: Number(purchase.totalSavings),
+      paymentMethod: purchase.paymentMethod,
+      status: 'confirmado',
+      createdAt: serverTimestamp(),
+    });
+
+    const walletRef = doc(db, 'stores', safeStoreId, 'couponWallet', 'summary');
+    batch.set(
+      walletRef,
+      {
+        storeId: safeStoreId,
+        ownerId,
+        balance: Math.max(0, Math.round(wallet.balance)),
+        totalPurchased: Math.max(0, Math.round(wallet.totalPurchased)),
+        totalSpent: Math.max(0, Number(wallet.totalSpent)),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+
+    await batch.commit();
+  } catch {
+    // Non-blocking mirror (SQLite backend remains authoritative when Firebase Auth user differs from local store login)
+  }
+}
+
+export function subscribeStoreCouponWalletFromFirestore(
+  storeId: string,
+  onUpdate: (wallet: StoreCouponWallet | null) => void
+): Unsubscribe {
+  if (!auth.currentUser) {
+    return () => {};
+  }
+  const safeStoreId = sanitizeId(storeId, 128, 'store');
+  const walletRef = doc(db, 'stores', safeStoreId, 'couponWallet', 'summary');
+  return onSnapshot(
+    walletRef,
+    (snap) => {
+      if (!snap.exists()) {
+        onUpdate(null);
+        return;
+      }
+      const d = snap.data();
+      onUpdate({
+        storeId: safeStoreId,
+        balance: typeof d.balance === 'number' ? d.balance : 0,
+        totalPurchased: typeof d.totalPurchased === 'number' ? d.totalPurchased : 0,
+        totalSpent: typeof d.totalSpent === 'number' ? d.totalSpent : 0,
+        updatedAt:
+          d.updatedAt instanceof Timestamp
+            ? d.updatedAt.toDate().toISOString()
+            : new Date().toISOString(),
+      });
+    },
+    () => {
+      // Quiet fallback to server API snapshot when user is not Firebase-authenticated for this store
+    }
+  );
+}
+
+export function subscribeStoreCouponPurchasesFromFirestore(
+  storeId: string,
+  onUpdate: (purchases: StoreCouponPurchase[]) => void
+): Unsubscribe {
+  if (!auth.currentUser) {
+    return () => {};
+  }
+  const safeStoreId = sanitizeId(storeId, 128, 'store');
+  const colRef = collection(db, 'stores', safeStoreId, 'couponPurchases');
+  return onSnapshot(
+    colRef,
+    (snap) => {
+      const list: StoreCouponPurchase[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        list.push({
+          id: typeof d.id === 'string' ? d.id : docSnap.id,
+          storeId: safeStoreId,
+          idempotencyKey: typeof d.idempotencyKey === 'string' ? d.idempotencyKey : docSnap.id,
+          qty1: typeof d.qty1 === 'number' ? d.qty1 : 0,
+          qty2: typeof d.qty2 === 'number' ? d.qty2 : 0,
+          qty3: typeof d.qty3 === 'number' ? d.qty3 : 0,
+          totalCoupons: typeof d.totalCoupons === 'number' ? d.totalCoupons : 0,
+          totalPrice: typeof d.totalPrice === 'number' ? d.totalPrice : 0,
+          totalSavings: typeof d.totalSavings === 'number' ? d.totalSavings : 0,
+          paymentMethod: typeof d.paymentMethod === 'string' ? d.paymentMethod : 'Pix',
+          status: d.status === 'estornado' ? 'estornado' : 'confirmado',
+          createdAt:
+            d.createdAt instanceof Timestamp
+              ? d.createdAt.toDate().toISOString()
+              : new Date().toISOString(),
+        });
+      });
+      list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      onUpdate(list);
+    },
+    () => {
+      // Quiet fallback to server API snapshot
+    }
+  );
+}

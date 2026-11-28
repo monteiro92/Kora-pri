@@ -55,7 +55,7 @@ import {
 import { playNotificationSound } from '../../utils/notificationSounds';
 import { EmptyState, MobileShell, StoreAvatar } from '../BrandUI';
 import { ReviewPlaqueGenerator } from './ReviewPlaqueGenerator';
-import { StoreLojaSection } from './StoreLojaSection';
+import { LojaSubSection, StoreLojaSection } from './StoreLojaSection';
 import { StoreHighlightsSection } from './StoreHighlightsSection';
 import { useZunetTheme } from '../../context/ThemeContext';
 import { ThemeSwitcher } from '../ThemeSwitcher';
@@ -118,6 +118,7 @@ export function StoreAdminApp({
   const isDarkTheme = theme === 'escuro';
 
   const [tab, setTab] = useState<StoreTab>('resumo');
+  const [lojaInitialSection, setLojaInitialSection] = useState<LojaSubSection>('atualizacao');
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'todos'>('recebido');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [catalogFilter, setCatalogFilter] = useState<CatalogFilter>('Todos');
@@ -1035,6 +1036,23 @@ export function StoreAdminApp({
                           role="menuitem"
                           onClick={() => {
                             setHeaderMenuOpen(false);
+                            setLojaInitialSection('atualizacao');
+                            setTab('loja');
+                          }}
+                          className={`w-full h-[42px] px-3 rounded-[11px] text-[14px] font-medium flex items-center gap-2.5 transition-colors ${
+ isDarkTheme
+ ? 'hover:bg-[#272731] text-[#F4F4F5]'
+ : 'hover:bg-[#F4F4F5] text-[#16181D]'
+ }`}
+                        >
+                          <StoreIcon size={15} strokeWidth={2.1} className="shrink-0" />
+                          <span>Atualizar loja e cupons</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setHeaderMenuOpen(false);
                             openProfileModal();
                           }}
                           className={`w-full h-[42px] px-3 rounded-[11px] text-[14px] font-medium flex items-center gap-2.5 transition-colors ${
@@ -1791,6 +1809,8 @@ export function StoreAdminApp({
         <StoreLojaSection
           store={currentStore}
           storeOrders={storeOrders}
+          authToken={storeOwnerToken || masterAdminToken}
+          initialSection={lojaInitialSection}
           onSelectOrder={(orderId) => setSelectedOrderId(orderId)}
           onAdvanceStatus={(ord, nextStatus) => {
             const res = advanceOrderStatus(ord.id, nextStatus);

@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  Camera,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -38,11 +39,13 @@ import {
   formatPhoneBR,
   formatShortDate,
   formatShortWarranty,
+  getInitials,
   getStoreCatalogSummary,
   ORDER_HERO_TITLE,
   ORDER_STEPS,
   ORDER_TIMELINE_LABEL,
 } from '../../utils/format';
+import { processProfilePhotoFile } from '../../utils/profilePhoto';
 import { EmptyState, StoreAvatar } from '../BrandUI';
 import { InternalRouteMap } from './InternalRouteMap';
 
@@ -1468,6 +1471,8 @@ export function ProfileSubScreen({
   const {
     state,
     currentUser,
+    clientAvatarUrl,
+    updateClientAvatar,
     updateClientProfile,
     addClientAddress,
     removeClientAddress,
@@ -1478,6 +1483,7 @@ export function ProfileSubScreen({
   const [editName, setEditName] = useState(currentUser?.name ?? '');
   const [editPhone, setEditPhone] = useState(formatPhoneBR(currentUser?.phone ?? ''));
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   const [addrLabel, setAddrLabel] = useState('Casa');
   const [addrStreet, setAddrStreet] = useState('');
@@ -1527,6 +1533,72 @@ export function ProfileSubScreen({
 
         {view === 'edit' && (
           <div className="mt-4 space-y-3">
+            <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-3.5 flex items-center gap-3.5">
+              <div className="w-[56px] h-[56px] rounded-[17px] bg-[#09090B] text-[#FFFFFF] flex items-center justify-center text-[18px] font-semibold shrink-0 overflow-hidden">
+                {clientAvatarUrl ? (
+                  <img
+                    src={clientAvatarUrl}
+                    alt={`Foto de ${currentUser?.name ?? 'perfil'}`}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  getInitials(editName || currentUser?.name || 'Cliente')
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-[14px] font-semibold text-[#09090B]">Foto de perfil</div>
+                <div className="text-[12px] text-[#52525B] mt-0.5">
+                  Aparece no seu perfil e na tela inicial
+                </div>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  <label className="h-[34px] px-3 rounded-xl bg-[#09090B] text-[#FFFFFF] text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer">
+                    <Camera size={14} />
+                    <span>{clientAvatarUrl ? 'Trocar foto' : 'Adicionar foto'}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        setPhotoError(null);
+                        try {
+                          const dataUrl = await processProfilePhotoFile(file);
+                          updateClientAvatar(dataUrl);
+                          setSavedMsg('Foto de perfil atualizada!');
+                        } catch (err) {
+                          setPhotoError(
+                            err instanceof Error
+                              ? err.message
+                              : 'Não foi possível carregar a foto.'
+                          );
+                        }
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                  {clientAvatarUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateClientAvatar(undefined);
+                        setSavedMsg('Foto de perfil removida.');
+                      }}
+                      className="h-[34px] px-3 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[#52525B] text-[13px] font-medium inline-flex items-center gap-1"
+                    >
+                      <Trash2 size={13} />
+                      <span>Remover</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+            {photoError && (
+              <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-[13px] font-medium text-[#991B1B]">
+                {photoError}
+              </div>
+            )}
             <label className="block">
               <span className="text-[13px] font-semibold text-[#09090B]">Nome</span>
               <input

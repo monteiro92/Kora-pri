@@ -107,7 +107,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'id', 'ownerId', 'ownerName', 'name', 'initials', 'neighborhood',
           'city', 'categoryLabel', 'status', 'plan', 'verified', 'isOpen',
-          'freeDelivery', 'distanceKm', 'etaText', 'reviewCount', 'createdAt', 'updatedAt'
+          'freeDelivery', 'distanceKm', 'etaText', 'reviewCount', 'logoUrl', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         data.id == storeId &&
@@ -126,8 +126,65 @@ service cloud.firestore {
         data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 500 &&
         data.etaText is string && data.etaText.size() >= 1 && data.etaText.size() <= 40 &&
         data.reviewCount is number && data.reviewCount >= 0 &&
+        (!('logoUrl' in data) || (
+          data.logoUrl is string &&
+          data.logoUrl.size() <= 500 &&
+          (data.logoUrl == '' || data.logoUrl.matches('^(/uploads/store-logos/[a-zA-Z0-9._-]+|https://.*)$'))
+        )) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidStoreCouponWalletDoc(data, storeId) {
+      return data.keys().hasAll([
+          'storeId', 'ownerId', 'balance', 'totalPurchased', 'totalSpent', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'storeId', 'ownerId', 'balance', 'totalPurchased', 'totalSpent', 'updatedAt'
+        ]) &&
+        isValidId(data.storeId) &&
+        data.storeId == storeId &&
+        isValidId(data.ownerId) &&
+        data.balance is int && data.balance >= 0 && data.balance <= 100000 &&
+        data.totalPurchased is int && data.totalPurchased >= 0 && data.totalPurchased <= 100000 &&
+        data.totalSpent is number && data.totalSpent >= 0 && data.totalSpent <= 10000000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStoreCouponPurchaseDoc(data, storeId, purchaseId) {
+      return data.keys().hasAll([
+          'id', 'storeId', 'ownerId', 'idempotencyKey',
+          'qty1', 'qty2', 'qty3', 'totalCoupons', 'totalPrice', 'totalSavings',
+          'paymentMethod', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'storeId', 'ownerId', 'idempotencyKey',
+          'qty1', 'qty2', 'qty3', 'totalCoupons', 'totalPrice', 'totalSavings',
+          'paymentMethod', 'status', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == purchaseId &&
+        isValidId(data.storeId) &&
+        data.storeId == storeId &&
+        isValidId(data.ownerId) &&
+        data.idempotencyKey is string &&
+        data.idempotencyKey.size() >= 12 &&
+        data.idempotencyKey.size() <= 100 &&
+        data.idempotencyKey.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.qty1 is int && data.qty1 >= 0 && data.qty1 <= 50 &&
+        data.qty2 is int && data.qty2 >= 0 && data.qty2 <= 50 &&
+        data.qty3 is int && data.qty3 >= 0 && data.qty3 <= 50 &&
+        (data.qty1 + data.qty2 + data.qty3) >= 1 &&
+        (data.qty1 + data.qty2 + data.qty3) <= 50 &&
+        data.totalCoupons is int &&
+        data.totalCoupons == (data.qty1 + data.qty2 * 2 + data.qty3 * 3) &&
+        data.totalPrice is number &&
+        data.totalPrice == (data.qty1 * 30 + data.qty2 * 52 + data.qty3 * 72) &&
+        data.totalSavings is number &&
+        data.totalSavings == (data.qty2 * 8 + data.qty3 * 18) &&
+        data.paymentMethod in ['Pix', 'Cartão de Crédito', 'Saldo ZUNET'] &&
+        data.status in ['confirmado', 'estornado'] &&
+        data.createdAt is timestamp;
     }
 
     function isValidStorePrivateInfo(data) {
@@ -600,12 +657,105 @@ service cloud.firestore {
             incoming().reviewCount == existing().reviewCount &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'name', 'initials', 'neighborhood', 'categoryLabel',
-              'isOpen', 'freeDelivery', 'etaText', 'updatedAt'
+              'isOpen', 'freeDelivery', 'etaText', 'logoUrl', 'updatedAt'
             ])
           )
         );
 
       allow delete: if isValidId(storeId) && isAdmin();
+
+      // Store Coupon Wallet Summary (Owner or Admin only)
+      match /couponWallet/{walletId} {
+        allow get: if isValidId(storeId) &&
+          walletId == 'summary' &&
+          (
+            isAdmin() ||
+            (
+              isSignedIn() &&
+              exists(/databases/$(database)/documents/stores/$(storeId)) &&
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid
+            )
+          );
+        allow list: if false;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(storeId) &&
+          walletId == 'summary' &&
+          isValidStoreCouponWalletDoc(incoming(), storeId) &&
+          incoming().updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              exists(/databases/$(database)/documents/stores/$(storeId)) &&
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid &&
+              incoming().ownerId == request.auth.uid
+            )
+          );
+
+        allow update: if isVerifiedUser() &&
+          isValidId(storeId) &&
+          walletId == 'summary' &&
+          isValidStoreCouponWalletDoc(incoming(), storeId) &&
+          incoming().storeId == existing().storeId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              exists(/databases/$(database)/documents/stores/$(storeId)) &&
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid &&
+              incoming().ownerId == request.auth.uid &&
+              incoming().totalPurchased >= existing().totalPurchased &&
+              incoming().totalSpent >= existing().totalSpent &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'balance', 'totalPurchased', 'totalSpent', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isValidId(storeId) && walletId == 'summary' && isAdmin();
+      }
+
+      // Store Coupon Purchase History (Immutable, Owner or Admin only)
+      match /couponPurchases/{purchaseId} {
+        allow get: if isValidId(storeId) &&
+          isValidId(purchaseId) &&
+          (
+            isAdmin() ||
+            (
+              isSignedIn() &&
+              exists(/databases/$(database)/documents/stores/$(storeId)) &&
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid
+            )
+          );
+        allow list: if isValidId(storeId) &&
+          (
+            isAdmin() ||
+            (
+              isSignedIn() &&
+              exists(/databases/$(database)/documents/stores/$(storeId)) &&
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid
+            )
+          );
+
+        allow create: if isVerifiedUser() &&
+          isValidId(storeId) &&
+          isValidId(purchaseId) &&
+          isValidStoreCouponPurchaseDoc(incoming(), storeId, purchaseId) &&
+          incoming().status == 'confirmado' &&
+          incoming().createdAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              exists(/databases/$(database)/documents/stores/$(storeId)) &&
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid &&
+              incoming().ownerId == request.auth.uid
+            )
+          );
+
+        allow update: if false;
+        allow delete: if isValidId(storeId) && isValidId(purchaseId) && isAdmin();
+      }
 
       // Store Isolated PII (Master Gate)
       match /private/{docId} {

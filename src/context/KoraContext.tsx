@@ -491,6 +491,8 @@ interface KoraContextValue {
   registerStore: (input: RegisterStoreInput) => { ok: boolean; error?: string };
   setSelectedNeighborhood: (neighborhood: string) => void;
   toggleFavoriteStore: (storeId: string) => void;
+  clientAvatarUrl?: string;
+  updateClientAvatar: (avatarUrl?: string) => void;
   updateClientProfile: (patch: { name: string; phone: string }) => void;
   addClientAddress: (address: Omit<UserAddress, 'id'>) => void;
   removeClientAddress: (addressId: string) => void;
@@ -717,6 +719,14 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
   const [storeOwnerToken, setStoreOwnerToken] = useState<string | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [firebaseAuthReady, setFirebaseAuthReady] = useState(false);
+  const [guestAvatarUrl, setGuestAvatarUrl] = useState<string | undefined>(() => {
+    try {
+      const saved = localStorage.getItem('zunet_guest_avatar_v1');
+      return saved && saved.startsWith('data:image/') ? saved : undefined;
+    } catch {
+      return undefined;
+    }
+  });
 
   const activeAuthToken = masterAdminToken || operationalAdminToken || storeOwnerToken;
 
@@ -1174,15 +1184,25 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
             byId.set(ms.id, {
               ...existing,
               name: ms.name || existing.name,
+              initials: ms.name ? getInitials(ms.name) : existing.initials,
               ownerName: ms.ownerName || existing.ownerName,
               whatsapp: ms.whatsapp || existing.whatsapp,
               address: ms.address || existing.address,
               neighborhood: ms.neighborhood || existing.neighborhood,
               city: ms.city || existing.city,
               categoryLabel: ms.categoryLabel || existing.categoryLabel,
+              logoUrl: ms.logoUrl !== undefined ? ms.logoUrl : existing.logoUrl,
+              etaText: ms.etaText || existing.etaText,
+              freeDelivery:
+                typeof ms.freeDelivery === 'boolean' ? ms.freeDelivery : existing.freeDelivery,
               status: mappedStatus,
               verified: Boolean(ms.verified),
-              isOpen: mappedStatus === 'ativa' ? existing.isOpen : false,
+              isOpen:
+                mappedStatus === 'ativa'
+                  ? typeof ms.isOpen === 'boolean'
+                    ? ms.isOpen
+                    : existing.isOpen
+                  : false,
               plan: (ms.plan as PlanId) || existing.plan,
             });
           } else {
@@ -1192,6 +1212,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
               ownerName: ms.ownerName || 'Responsável',
               name: ms.name,
               initials: getInitials(ms.name),
+              logoUrl: ms.logoUrl || undefined,
               darkLogo: false,
               document: ms.document || '00.000.000/0001-00',
               whatsapp: ms.whatsapp || '',
@@ -1203,10 +1224,11 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
               status: mappedStatus,
               plan: (ms.plan as PlanId) || 'gratis',
               verified: Boolean(ms.verified),
-              isOpen: mappedStatus === 'ativa',
-              freeDelivery: ms.plan !== 'gratis',
+              isOpen: mappedStatus === 'ativa' ? (ms.isOpen ?? true) : false,
+              freeDelivery:
+                typeof ms.freeDelivery === 'boolean' ? ms.freeDelivery : ms.plan !== 'gratis',
               distanceKm: 1.8,
-              etaText: '30–45 min',
+              etaText: ms.etaText || '30–45 min',
               rating: null,
               reviewCount: 0,
               hours: {
@@ -2019,6 +2041,36 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         };
       }),
     }));
+  };
+
+  const clientAvatarUrl = currentUser
+    ? currentUser.avatarUrl || firebaseUser?.photoURL || undefined
+    : guestAvatarUrl;
+
+  const updateClientAvatar = (avatarUrl?: string) => {
+    const safeUrl =
+      avatarUrl && (avatarUrl.startsWith('data:image/') || avatarUrl.startsWith('https://'))
+        ? avatarUrl
+        : undefined;
+    if (currentUser) {
+      setState((prev) => ({
+        ...prev,
+        users: prev.users.map((u) =>
+          u.id === currentUser.id ? { ...u, avatarUrl: safeUrl } : u
+        ),
+      }));
+      return;
+    }
+    setGuestAvatarUrl(safeUrl);
+    try {
+      if (safeUrl) {
+        localStorage.setItem('zunet_guest_avatar_v1', safeUrl);
+      } else {
+        localStorage.removeItem('zunet_guest_avatar_v1');
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
   };
 
   const updateClientProfile = (patch: { name: string; phone: string }) => {
@@ -3477,6 +3529,8 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         registerStore,
         setSelectedNeighborhood,
         toggleFavoriteStore,
+        clientAvatarUrl,
+        updateClientAvatar,
         updateClientProfile,
         addClientAddress,
         removeClientAddress,
