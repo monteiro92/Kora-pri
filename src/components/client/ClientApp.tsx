@@ -658,7 +658,7 @@ export function ClientApp({
       >
         {/* Top Highlight Pill (optional per card) */}
         {store.highlightTag && (
-          <span className="self-start bg-[#F1F1F1] text-[#333333] text-[12px] font-semibold px-2.5 py-[5px] rounded-full leading-none">
+          <span className="self-start bg-[#F1F1F1] text-[#333333] text-[13px] font-semibold px-2.5 py-[5px] rounded-full leading-none">
             {store.highlightTag === 'melhor_avaliado' ? 'Melhor avaliado' : 'Mais próximo'}
           </span>
         )}
@@ -669,7 +669,7 @@ export function ClientApp({
 
           <div className="flex-1 min-w-0 flex flex-col gap-[3px]">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h3 className="text-[17px] font-bold text-[#111111] leading-snug tracking-[-0.2px] line-clamp-2">
+              <h3 className="text-[18px] font-semibold text-[#111111] leading-snug tracking-[-0.01em] line-clamp-2">
                 {store.name}
               </h3>
 
@@ -705,7 +705,7 @@ export function ClientApp({
                     setTrustInfoStoreId((prev) => (prev === store.id ? null : store.id));
                   }}
                   aria-label="Informações sobre loja cadastrada"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F1F1F1] text-[#333333] hover:bg-[#E5E7EB] text-[11px] font-semibold shrink-0 whitespace-nowrap transition-colors"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F1F1F1] text-[#333333] hover:bg-[#E5E7EB] text-[14px] font-medium shrink-0 whitespace-nowrap transition-colors"
                 >
                   <span>Cadastrada</span>
                   <Info size={11.5} strokeWidth={2.2} className="text-[#555555] shrink-0" />
@@ -716,7 +716,7 @@ export function ClientApp({
             {showTrustTooltip && !store.verified && (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="mt-1 rounded-xl bg-[#F9FAFB] border border-[#EFE3E3] px-2.5 py-2 text-[11.5px] text-[#333333] leading-snug flex items-start justify-between gap-2"
+                className="mt-1 rounded-xl bg-[#F9FAFB] border border-[#EFE3E3] px-2.5 py-2 text-[13px] text-[#333333] leading-snug flex items-start justify-between gap-2"
               >
                 <span>
                   Loja com cadastro ativo na ZUNET em {selectedCity?.name ?? 'Balsas'}. O selo de verificação documental é opcional.
@@ -745,7 +745,7 @@ export function ClientApp({
                     className="text-[#E8A020] shrink-0"
                     fill="#E8A020"
                   />
-                  <strong className="font-bold text-[#111111]">
+                  <strong className="font-semibold text-[#111111]">
                     {store.rating.toFixed(1).replace('.', ',')}
                   </strong>
                   <span>
@@ -764,10 +764,10 @@ export function ClientApp({
 
         {/* Badges Row */}
         <div className="flex flex-wrap gap-2">
-          <span className="bg-[#F1F1F1] text-[#333333] text-[12px] font-medium px-2.5 py-[5px] rounded-full leading-none">
+          <span className="bg-[#F1F1F1] text-[#333333] text-[13px] font-medium px-2.5 py-[5px] rounded-full leading-none">
             {store.freeDelivery ? 'Entrega grátis' : 'Retirada na loja'}
           </span>
-          <span className="bg-[#F1F1F1] text-[#333333] text-[12px] font-medium px-2.5 py-[5px] rounded-full leading-none">
+          <span className="bg-[#F1F1F1] text-[#333333] text-[13px] font-medium px-2.5 py-[5px] rounded-full leading-none">
             {warrantyDays}d garantia
           </span>
         </div>
@@ -775,15 +775,15 @@ export function ClientApp({
         {/* Card Footer */}
         <div className="pt-3 border-t border-[#EFE3E3] flex items-center justify-between gap-2">
           <div className="min-w-0 flex flex-col">
-            <span className="text-[12px] text-[#555555] leading-tight truncate">
+            <span className="text-[13px] text-[#555555] leading-tight truncate">
               A partir de
             </span>
             {summary.minPrice !== null ? (
-              <strong className="text-[20px] font-bold text-[#111111] tabular-nums leading-tight mt-0.5">
+              <strong className="text-[22px] font-semibold text-[#111111] tabular-nums leading-tight mt-0.5">
                 {formatBRL(summary.minPrice)}
               </strong>
             ) : (
-              <strong className="text-[15px] font-bold text-[#111111] leading-tight mt-0.5">
+              <strong className="text-[15px] font-semibold text-[#111111] leading-tight mt-0.5">
                 Sob orçamento
               </strong>
             )}
@@ -796,7 +796,7 @@ export function ClientApp({
                 e.stopPropagation();
                 setOpenStoreId(store.id);
               }}
-              className="h-[44px] px-2 text-[14px] font-semibold text-[#111111] hover:text-[#B01E23] inline-flex items-center gap-0.5 transition-colors"
+              className="h-[44px] px-2 text-[14px] font-medium text-[#111111] hover:text-[#B01E23] inline-flex items-center gap-0.5 transition-colors"
             >
               <span>Ver loja</span>
               <span aria-hidden="true" className="text-[16px] leading-none">›</span>
@@ -812,7 +812,7 @@ export function ClientApp({
                 setQuoteBudget('');
                 setQuoteDeliveryMode(store.freeDelivery ? 'entrega' : 'retirada');
               }}
-              className="h-[44px] px-5 rounded-[12px] bg-[#B01E23] hover:bg-[#96181D] active:scale-[0.98] text-[#FFFFFF] text-[15px] font-semibold transition-all inline-flex items-center justify-center"
+              className="h-[44px] px-5 rounded-[12px] bg-[#B01E23] hover:bg-[#96181D] active:scale-[0.98] text-[#FFFFFF] text-[15px] font-medium transition-all inline-flex items-center justify-center"
             >
               Orçamento
             </button>
@@ -915,7 +915,7 @@ export function ClientApp({
               onClick={(e) => e.stopPropagation()}
               className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-[calc(24px+env(safe-area-inset-bottom))] space-y-3 border-t border-[#E4E4E7]"
             >
-              <div className="text-[18px] font-extrabold text-[#09090B]">
+              <div className="text-[18px] font-semibold text-[#09090B]">
                 Entre para continuar
               </div>
               <p className="text-[14px] text-[#52525B] leading-relaxed">
@@ -925,14 +925,14 @@ export function ClientApp({
                 <button
                   type="button"
                   onClick={goToAuth}
-                  className="w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-bold transition-colors"
+                  className="w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-medium transition-colors"
                 >
                   Entrar ou criar conta
                 </button>
                 <button
                   type="button"
                   onClick={() => setAuthPromptReason(null)}
-                  className="w-full h-[46px] rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] text-[14px] font-semibold"
+                  className="w-full h-[46px] rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] text-[14px] font-medium"
                 >
                   Agora não
                 </button>
@@ -999,7 +999,6 @@ export function ClientApp({
       {tab === 'inicio' && (
         <div
           className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--z-canvas)] text-[var(--z-ink)] transition-colors duration-200"
-          style={{ fontFamily: "'Inter', sans-serif" }}
         >
           {/* Header que recolhe ao rolar mantendo busca e cidade sempre acessíveis */}
           <ZunetScrollHeader
@@ -1061,11 +1060,11 @@ export function ClientApp({
                     onClick={() =>
                       setSelectedCategory(selected ? null : cat.id)
                     }
-                    className={`flex-none w-[84px] h-[92px] rounded-[18px] border flex flex-col items-center justify-center gap-2 text-[13px] font-medium transition-colors active:scale-[0.97] ${
-                      selected
-                        ? 'bg-[#FFF5F5] border-[#B01E23] text-[#B01E23]'
-                        : 'bg-[#FFFFFF] border-[#EFE3E3] text-[#111111]'
-                    }`}
+                    className={`flex-none w-[84px] h-[92px] rounded-[18px] border flex flex-col items-center justify-center gap-2 text-[14px] font-medium transition-colors active:scale-[0.97] ${
+ selected
+ ? 'bg-[#FFF5F5] border-[#B01E23] text-[#B01E23]'
+ : 'bg-[#FFFFFF] border-[#EFE3E3] text-[#111111]'
+ }`}
                   >
                     <span className="w-10 h-10 rounded-[12px] bg-[#FBEDED] flex items-center justify-center">
                       {cat.icon}
@@ -1123,10 +1122,10 @@ export function ClientApp({
                       >
                         <span
                           className={`block h-1.5 rounded-full transition-all duration-300 ${
-                            safeActiveBannerIndex === idx
-                              ? 'w-5 bg-[#A61C28]'
-                              : 'w-1.5 bg-[#D4D4D8] hover:bg-[#A1A1AA]'
-                          }`}
+ safeActiveBannerIndex === idx
+ ? 'w-5 bg-[#A61C28]'
+ : 'w-1.5 bg-[#D4D4D8] hover:bg-[#A1A1AA]'
+ }`}
                         />
                       </button>
                     ))}
@@ -1153,11 +1152,11 @@ export function ClientApp({
                       key={pill.id}
                       type="button"
                       onClick={() => setHomeFilter(pill.id)}
-                      className={`h-[44px] px-[18px] rounded-full text-[14px] font-semibold whitespace-nowrap shrink-0 border-[1.5px] transition-colors ${
-                        active
-                          ? 'bg-[#B01E23] text-[#FFFFFF] border-[#B01E23]'
-                          : 'bg-[#FFFFFF] border-[#E2D6D6] text-[#111111] hover:border-[#B01E23]/50'
-                      }`}
+                      className={`h-[44px] px-[18px] rounded-full text-[14px] font-medium whitespace-nowrap shrink-0 border-[1.5px] transition-colors ${
+ active
+ ? 'bg-[#B01E23] text-[#FFFFFF] border-[#B01E23]'
+ : 'bg-[#FFFFFF] border-[#E2D6D6] text-[#111111] hover:border-[#B01E23]/50'
+ }`}
                     >
                       {pill.label}
                     </button>
@@ -1175,7 +1174,7 @@ export function ClientApp({
                   </div>
 
                   <div>
-                    <h3 className="text-[16px] font-bold text-[#111111] tracking-[-0.2px]">
+                    <h3 className="text-[16px] font-semibold text-[#111111] tracking-[-0.01em]">
                       Lojas disponíveis: Em breve
                     </h3>
                     <p className="text-[13px] text-[#555555] mt-1 leading-relaxed">
@@ -1194,12 +1193,12 @@ export function ClientApp({
                             requestAuth('criar sua conta gratuita em Balsas - MA');
                           }
                         }}
-                        className="w-full h-[46px] rounded-[12px] bg-[#B01E23] hover:bg-[#96181D] text-[#FFFFFF] text-[14px] font-semibold transition-colors"
+                        className="w-full h-[46px] rounded-[12px] bg-[#B01E23] hover:bg-[#96181D] text-[#FFFFFF] text-[14px] font-medium transition-colors"
                       >
                         Criar conta grátis
                       </button>
                     ) : (
-                      <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2.5 text-[12.5px] font-semibold text-[#065F46]">
+                      <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2.5 text-[13px] font-semibold text-[#065F46]">
                         Conta ativa automaticamente em {cityLabel}. Assim que as primeiras lojas entrarem, elas aparecerão aqui.
                       </div>
                     )}
@@ -1207,7 +1206,7 @@ export function ClientApp({
                     <button
                       type="button"
                       onClick={onStartStoreRegistration}
-                      className="w-full h-[44px] rounded-[12px] border border-[#EFE3E3] bg-[#FFFFFF] hover:bg-[#FFFAFA] text-[#111111] text-[13.5px] font-semibold transition-colors"
+                      className="w-full h-[44px] rounded-[12px] border border-[#EFE3E3] bg-[#FFFFFF] hover:bg-[#FFFAFA] text-[#111111] text-[14px] font-medium transition-colors"
                     >
                       Cadastrar minha loja
                     </button>
@@ -1216,7 +1215,7 @@ export function ClientApp({
                       <button
                         type="button"
                         onClick={() => setPreviewEmptyCity(false)}
-                        className="w-full h-[38px] text-[12.5px] font-semibold text-[#B01E23] hover:underline"
+                        className="w-full h-[38px] text-[14px] font-medium text-[#B01E23] hover:underline"
                       >
                         Voltar para lojas ativas em {selectedCity?.name ?? 'Balsas'}
                       </button>
@@ -1236,7 +1235,7 @@ export function ClientApp({
                         setHomeFilter('todos');
                         setSearchQuery('');
                       }}
-                      className="w-full h-[44px] rounded-[12px] bg-[#111111] text-[#FFFFFF] text-[13.5px] font-semibold"
+                      className="w-full h-[44px] rounded-[12px] bg-[#111111] text-[#FFFFFF] text-[14px] font-medium"
                     >
                       Ver todas as lojas
                     </button>
@@ -1245,7 +1244,7 @@ export function ClientApp({
               ) : (
                 <div className="space-y-3.5">
                   <div className="pb-0.5 flex items-center justify-between gap-2">
-                    <h2 className="text-[20px] font-bold text-[#111111] tracking-[-0.3px] truncate">
+                    <h2 className="text-[18px] font-semibold text-[#111111] tracking-[-0.01em] truncate">
                       Lojas perto de você
                     </h2>
                     {(selectedCategory || homeFilter !== 'todos' || searchQuery) && (
@@ -1256,7 +1255,7 @@ export function ClientApp({
                           setHomeFilter('todos');
                           setSearchQuery('');
                         }}
-                        className="text-[13px] font-semibold text-[#B01E23] min-h-[36px] px-1 shrink-0"
+                        className="text-[14px] font-medium text-[#B01E23] min-h-[36px] px-1 shrink-0"
                       >
                         Limpar
                       </button>
@@ -1291,7 +1290,7 @@ export function ClientApp({
       {tab === 'busca' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F8F8F9]">
           <div className="bg-[#FFFFFF] px-4 zunet-header-safe-top pb-3 border-b border-[#E4E4E7] shrink-0">
-            <h1 className="text-[20px] font-extrabold tracking-[-0.5px] text-[#09090B]">
+            <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#09090B]">
               Buscar em {selectedCity?.name ?? 'Balsas'}
             </h1>
             <div className="flex items-center gap-2.5 h-[46px] mt-2.5 pl-4 pr-1.5 rounded-full bg-[#F4F4F5] border border-transparent focus-within:border-[#A62632] focus-within:bg-[#FFFFFF] transition-colors">
@@ -1303,7 +1302,7 @@ export function ClientApp({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Ex.: iPhone 13, troca de tela, bateria"
                 aria-label="Buscar serviço ou aparelho"
-                className="flex-1 min-w-0 bg-transparent border-0 text-[14.5px] text-[#09090B] placeholder:text-[#52525B] outline-none"
+                className="flex-1 min-w-0 bg-transparent border-0 text-[15px] text-[#09090B] placeholder:text-[#52525B] outline-none"
               />
               {searchQuery && (
                 <button
@@ -1320,11 +1319,11 @@ export function ClientApp({
               <button
                 type="button"
                 onClick={() => setSelectedCategory(null)}
-                className={`h-[40px] px-4 rounded-full text-[13px] font-semibold shrink-0 transition-colors ${
-                  selectedCategory === null
-                    ? 'bg-[#09090B] text-[#FFFFFF]'
-                    : 'bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B]'
-                }`}
+                className={`h-[40px] px-4 rounded-full text-[14px] font-medium shrink-0 transition-colors ${
+ selectedCategory === null
+ ? 'bg-[#09090B] text-[#FFFFFF]'
+ : 'bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B]'
+ }`}
               >
                 Todos
               </button>
@@ -1335,11 +1334,11 @@ export function ClientApp({
                   onClick={() =>
                     setSelectedCategory(selectedCategory === c.id ? null : c.id)
                   }
-                  className={`h-[40px] px-4 rounded-full text-[13px] font-semibold shrink-0 transition-colors ${
-                    selectedCategory === c.id
-                      ? 'bg-[#09090B] text-[#FFFFFF]'
-                      : 'bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B]'
-                  }`}
+                  className={`h-[40px] px-4 rounded-full text-[14px] font-medium shrink-0 transition-colors ${
+ selectedCategory === c.id
+ ? 'bg-[#09090B] text-[#FFFFFF]'
+ : 'bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B]'
+ }`}
                 >
                   {c.label}
                 </button>
@@ -1350,7 +1349,7 @@ export function ClientApp({
           <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-8 space-y-5">
             {(selectedCategory === 'Loja' || (matchingProducts.length > 0 && (Boolean(searchQuery.trim()) || selectedCategory === 'Acessórios'))) && (
               <div>
-                <div className="text-[14px] font-bold text-[#09090B] mb-2.5">
+                <div className="text-[14px] font-semibold text-[#09090B] mb-2.5">
                   Produtos e acessórios ({matchingProducts.length})
                 </div>
                 {matchingProducts.length === 0 ? (
@@ -1372,17 +1371,17 @@ export function ClientApp({
                         className="w-full text-left bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-[#09090B]/25 transition-colors"
                       >
                         <div className="min-w-0">
-                          <div className="text-[15px] font-bold text-[#09090B] truncate">
+                          <div className="text-[15px] font-semibold text-[#09090B] truncate">
                             {product.name}
                           </div>
-                          <div className="text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                          <div className="text-[13px] text-[#52525B] mt-0.5 truncate">
                             {product.condition} · {product.specs} · {store.name}
                           </div>
-                          <div className="text-[12px] font-semibold text-[#A62632] mt-1">
+                          <div className="text-[13px] font-semibold text-[#A62632] mt-1">
                             {product.warrantyLabel}
                           </div>
                         </div>
-                        <div className="text-[15px] font-extrabold text-[#09090B] tabular-nums shrink-0">
+                        <div className="text-[15px] font-semibold text-[#09090B] tabular-nums shrink-0">
                           {formatBRL(product.price)}
                         </div>
                       </button>
@@ -1394,7 +1393,7 @@ export function ClientApp({
 
             {selectedCategory !== 'Loja' && (
               <div>
-                <div className="text-[14px] font-bold text-[#09090B] mb-2.5">
+                <div className="text-[14px] font-semibold text-[#09090B] mb-2.5">
                   Serviços encontrados ({matchingServices.length})
                 </div>
                 {matchingServices.length === 0 ? (
@@ -1419,17 +1418,17 @@ export function ClientApp({
                           className="w-full text-left bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-[#09090B]/25 transition-colors"
                         >
                           <div className="min-w-0">
-                            <div className="text-[15px] font-bold text-[#09090B] truncate">
+                            <div className="text-[15px] font-semibold text-[#09090B] truncate">
                               {srv.name}
                             </div>
-                            <div className="text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                            <div className="text-[13px] text-[#52525B] mt-0.5 truncate">
                               {srv.deviceModel} · {store.name}
                             </div>
-                            <div className="text-[12px] font-semibold text-[#A62632] mt-1">
+                            <div className="text-[13px] font-semibold text-[#A62632] mt-1">
                               {srv.warrantyDays} dias de garantia · {srv.estimatedTime}
                             </div>
                           </div>
-                          <div className="text-[15px] font-extrabold text-[#09090B] tabular-nums shrink-0">
+                          <div className="text-[15px] font-semibold text-[#09090B] tabular-nums shrink-0">
                             {formatBRL(srv.price)}
                           </div>
                         </button>
@@ -1442,7 +1441,7 @@ export function ClientApp({
 
             {filteredStores.length > 0 && (
               <div>
-                <div className="text-[14px] font-bold text-[#09090B] mb-2.5">
+                <div className="text-[14px] font-semibold text-[#09090B] mb-2.5">
                   Lojas ({filteredStores.length})
                 </div>
                 <div className="flex flex-col gap-3">
@@ -1482,7 +1481,7 @@ export function ClientApp({
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--z-canvas)]">
           <div className="bg-[#FFFFFF] px-5 zunet-header-safe-top pb-3.5 border-b border-[#E4E4E7] shrink-0">
             <div className="flex items-center justify-between h-[44px]">
-              <h1 className="text-[24px] font-extrabold tracking-[-0.5px] text-[#09090B]">
+              <h1 className="text-[24px] font-bold tracking-[-0.02em] text-[#09090B]">
                 Perfil
               </h1>
               <span className="text-[13px] font-medium text-[#52525B]">
@@ -1502,14 +1501,14 @@ export function ClientApp({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center flex-wrap gap-2">
-                      <span className="text-[18px] font-extrabold tracking-[-0.3px] text-[#09090B] leading-tight">
+                      <span className="text-[18px] font-semibold tracking-[-0.01em] text-[#09090B] leading-tight">
                         Modo visitante
                       </span>
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F3F4F6] text-[#52525B] text-[10.5px] font-bold tracking-[0.04em] uppercase">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F3F4F6] text-[#52525B] text-[13px] font-semibold tracking-[0.04em] uppercase">
                         GRATUITO
                       </span>
                     </div>
-                    <p className="text-[13.5px] text-[#52525B] leading-[1.45] mt-1.5">
+                    <p className="text-[14px] text-[#52525B] leading-[1.45] mt-1.5">
                       Acesso 100% gratuito para clientes. Entre sem taxas para acompanhar pedidos e salvar lojas favoritas.
                     </p>
                   </div>
@@ -1520,13 +1519,13 @@ export function ClientApp({
                     type="button"
                     onClick={goToAuth}
                     data-theme-static="true"
-                    className="w-full h-[50px] rounded-[16px] bg-[#A61C28] hover:bg-[#8E1519] active:scale-[0.99] text-[#FFFFFF] text-[15px] font-bold inline-flex items-center justify-center gap-2 transition-all shadow-[0_6px_16px_rgba(166,28,40,0.22)]"
+                    className="w-full h-[50px] rounded-[16px] bg-[#A61C28] hover:bg-[#8E1519] active:scale-[0.99] text-[#FFFFFF] text-[15px] font-medium inline-flex items-center justify-center gap-2 transition-all shadow-[0_6px_16px_rgba(166,28,40,0.22)]"
                   >
                     <span>Entrar ou criar conta gratuita</span>
                     <ArrowRight size={17} strokeWidth={2.3} />
                   </button>
 
-                  <div className="flex items-center justify-center gap-1.5 text-[12px] font-medium text-[#52525B]">
+                  <div className="flex items-center justify-center gap-1.5 text-[13px] font-medium text-[#52525B]">
                     <ShieldCheck size={15} strokeWidth={2.1} className="text-[#059669] shrink-0" />
                     <span>Leva menos de 1 minuto</span>
                     <span aria-hidden="true" className="text-[#94A3B8]">•</span>
@@ -1546,10 +1545,10 @@ export function ClientApp({
                     <MapPin size={19} strokeWidth={2} />
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[15px] font-bold text-[#09090B] leading-snug truncate">
+                    <span className="block text-[15px] font-semibold text-[#09090B] leading-snug truncate">
                       Cidade: {cityLabel}
                     </span>
-                    <span className="block text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                    <span className="block text-[13px] text-[#52525B] mt-0.5 truncate">
                       Exibindo lojas e assistências locais
                     </span>
                   </span>
@@ -1565,10 +1564,10 @@ export function ClientApp({
                     <Headphones size={19} strokeWidth={2} />
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[15px] font-bold text-[#09090B] leading-snug truncate">
+                    <span className="block text-[15px] font-semibold text-[#09090B] leading-snug truncate">
                       Ajuda e suporte
                     </span>
-                    <span className="block text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                    <span className="block text-[13px] text-[#52525B] mt-0.5 truncate">
                       Dúvidas sobre pedidos e orçamentos
                     </span>
                   </span>
@@ -1584,7 +1583,7 @@ export function ClientApp({
                     <FileText size={19} strokeWidth={2} />
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[15px] font-bold text-[#09090B] leading-snug truncate">
+                    <span className="block text-[15px] font-semibold text-[#09090B] leading-snug truncate">
                       Termos e privacidade
                     </span>
                   </span>
@@ -1605,10 +1604,10 @@ export function ClientApp({
                   <StoreIcon size={22} strokeWidth={2} />
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-[15.5px] font-extrabold text-[#09090B] leading-snug truncate">
+                  <span className="block text-[16px] font-semibold text-[#09090B] leading-snug truncate">
                     Cadastrar minha loja na ZUNET
                   </span>
-                  <span className="block text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                  <span className="block text-[13px] text-[#52525B] mt-0.5 truncate">
                     Venda produtos ou receba pedidos de serviço
                   </span>
                 </span>
@@ -1622,7 +1621,7 @@ export function ClientApp({
               <div className="pt-1 flex justify-center">
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FFFFFF] border border-[#E4E4E7] shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
                   <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" aria-hidden="true" />
-                  <span className="text-[12px] font-medium text-[#52525B]">
+                  <span className="text-[13px] font-medium text-[#52525B]">
                     Conectando você ao comércio local de {selectedCity?.name ?? 'Balsas'}
                   </span>
                 </div>
@@ -1631,11 +1630,11 @@ export function ClientApp({
           ) : (
             <>
               <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-[24px] p-4 shadow-[0_4px_18px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
-                <div className="w-[54px] h-[54px] rounded-[17px] bg-[#09090B] text-[#FFFFFF] flex items-center justify-center text-[18px] font-extrabold shrink-0">
+                <div className="w-[54px] h-[54px] rounded-[17px] bg-[#09090B] text-[#FFFFFF] flex items-center justify-center text-[18px] font-semibold shrink-0">
                   {getInitials(currentUser?.name ?? 'Cliente')}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[16.5px] font-extrabold text-[#09090B] truncate">
+                  <div className="text-[16px] font-semibold text-[#09090B] truncate">
                     {currentUser?.name}
                   </div>
                   <div className="text-[13px] text-[#52525B] mt-0.5 truncate">
@@ -1645,7 +1644,7 @@ export function ClientApp({
                 <button
                   type="button"
                   onClick={() => setProfileSubView('edit')}
-                  className="h-[40px] px-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#FAFAFB] text-[13px] font-semibold text-[#09090B] shrink-0 transition-colors"
+                  className="h-[40px] px-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#FAFAFB] text-[14px] font-medium text-[#09090B] shrink-0 transition-colors"
                 >
                   Editar
                 </button>
@@ -1689,14 +1688,14 @@ export function ClientApp({
                     type="button"
                     onClick={row.onClick}
                     className={`w-full min-h-[58px] px-4 py-3 bg-transparent hover:bg-[#FAFAFB] flex items-center justify-between text-left transition-colors ${
-                      idx < arr.length - 1 ? 'border-b border-[#F1F5F9]' : ''
-                    }`}
+ idx < arr.length - 1 ? 'border-b border-[#F1F5F9]' : ''
+ }`}
                   >
                     <span className="min-w-0 pr-2">
-                      <span className="block text-[14.5px] font-bold text-[#09090B]">
+                      <span className="block text-[15px] font-semibold text-[#09090B]">
                         {row.title}
                       </span>
-                      <span className="block text-[12px] text-[#52525B] font-medium mt-0.5 truncate">
+                      <span className="block text-[13px] text-[#52525B] font-medium mt-0.5 truncate">
                         {row.sub}
                       </span>
                     </span>
@@ -1715,10 +1714,10 @@ export function ClientApp({
                     <MapPin size={19} strokeWidth={2} />
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[15px] font-bold text-[#09090B] leading-snug truncate">
+                    <span className="block text-[15px] font-semibold text-[#09090B] leading-snug truncate">
                       Cidade: {cityLabel}
                     </span>
-                    <span className="block text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                    <span className="block text-[13px] text-[#52525B] mt-0.5 truncate">
                       Exibindo lojas e assistências locais
                     </span>
                   </span>
@@ -1734,7 +1733,7 @@ export function ClientApp({
                     <Bell size={19} strokeWidth={2} />
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[15px] font-bold text-[#09090B] leading-snug truncate">
+                    <span className="block text-[15px] font-semibold text-[#09090B] leading-snug truncate">
                       Notificações
                     </span>
                   </span>
@@ -1750,10 +1749,10 @@ export function ClientApp({
                     <Headphones size={19} strokeWidth={2} />
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[15px] font-bold text-[#09090B] leading-snug truncate">
+                    <span className="block text-[15px] font-semibold text-[#09090B] leading-snug truncate">
                       Ajuda e suporte
                     </span>
-                    <span className="block text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                    <span className="block text-[13px] text-[#52525B] mt-0.5 truncate">
                       Dúvidas sobre pedidos e orçamentos
                     </span>
                   </span>
@@ -1769,7 +1768,7 @@ export function ClientApp({
                     <FileText size={19} strokeWidth={2} />
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[15px] font-bold text-[#09090B] leading-snug truncate">
+                    <span className="block text-[15px] font-semibold text-[#09090B] leading-snug truncate">
                       Termos e privacidade
                     </span>
                   </span>
@@ -1789,10 +1788,10 @@ export function ClientApp({
                   <StoreIcon size={22} strokeWidth={2} />
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-[15.5px] font-extrabold text-[#09090B] leading-snug truncate">
+                  <span className="block text-[16px] font-semibold text-[#09090B] leading-snug truncate">
                     Cadastrar minha loja na ZUNET
                   </span>
-                  <span className="block text-[12.5px] text-[#52525B] mt-0.5 truncate">
+                  <span className="block text-[13px] text-[#52525B] mt-0.5 truncate">
                     Venda produtos ou receba pedidos de serviço
                   </span>
                 </span>
@@ -1804,7 +1803,7 @@ export function ClientApp({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full h-[48px] rounded-[16px] border border-[#E4E4E7] bg-[#FFFFFF] text-[#A62632] text-[14.5px] font-bold hover:bg-[#FDF2F3] transition-colors"
+                className="w-full h-[48px] rounded-[16px] border border-[#E4E4E7] bg-[#FFFFFF] text-[#A62632] text-[15px] font-medium hover:bg-[#FDF2F3] transition-colors"
               >
                 Sair da conta
               </button>
@@ -1812,7 +1811,7 @@ export function ClientApp({
               <div className="pt-1 flex justify-center">
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FFFFFF] border border-[#E4E4E7] shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
                   <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" aria-hidden="true" />
-                  <span className="text-[12px] font-medium text-[#52525B]">
+                  <span className="text-[13px] font-medium text-[#52525B]">
                     Conectando você ao comércio local de {selectedCity?.name ?? 'Balsas'}
                   </span>
                 </div>
@@ -1877,17 +1876,17 @@ export function ClientApp({
               <div className="px-5 pb-4 border-b border-[#F1F5F9] flex items-start justify-between gap-3 shrink-0">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 text-[13px] leading-none">
-                    <span className="font-extrabold text-[#B91C1C]">{cityLabel}</span>
+                    <span className="font-semibold text-[#B91C1C]">{cityLabel}</span>
                     <span className="text-[#CBD5E1]" aria-hidden="true">•</span>
-                    <span className="font-bold text-[#059669]">Cidade ativa</span>
+                    <span className="font-semibold text-[#059669]">Cidade ativa</span>
                   </div>
                   <h2
                     id="zunet-where-title"
-                    className="text-[22px] font-extrabold tracking-[-0.4px] text-[#09090B] leading-tight mt-1.5"
+                    className="text-[22px] font-semibold tracking-[-0.02em] text-[#09090B] leading-tight mt-1.5"
                   >
                     Onde você está?
                   </h2>
-                  <p className="text-[13.5px] text-[#64748B] leading-snug mt-1">
+                  <p className="text-[14px] text-[#64748B] leading-snug mt-1">
                     Escolha seu bairro em {cityLabel} para ver lojas e prazos
                   </p>
                 </div>
@@ -1939,25 +1938,25 @@ export function ClientApp({
                       setDraftNeighborhood(customNeighborhoodInput.trim());
                     }}
                     className={`w-full px-4 py-3.5 rounded-[18px] border text-left flex items-center justify-between gap-3 transition-all ${
-                      !draftComingSoonNeighborhood &&
-                      draftNeighborhood.toLowerCase() === customNeighborhoodInput.trim().toLowerCase()
-                        ? 'border-[1.5px] border-[#B91C1C] bg-[#FFF5F5]'
-                        : 'border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#CBD5E1]'
-                    }`}
+ !draftComingSoonNeighborhood &&
+ draftNeighborhood.toLowerCase() === customNeighborhoodInput.trim().toLowerCase()
+ ? 'border-[1.5px] border-[#B91C1C] bg-[#FFF5F5]'
+ : 'border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#CBD5E1]'
+ }`}
                   >
                     <div className="min-w-0">
                       <div
-                        className={`text-[15.5px] font-extrabold truncate ${
-                          !draftComingSoonNeighborhood &&
-                          draftNeighborhood.toLowerCase() === customNeighborhoodInput.trim().toLowerCase()
-                            ? 'text-[#B91C1C]'
-                            : 'text-[#09090B]'
-                        }`}
+                        className={`text-[16px] font-semibold truncate ${
+ !draftComingSoonNeighborhood &&
+ draftNeighborhood.toLowerCase() === customNeighborhoodInput.trim().toLowerCase()
+ ? 'text-[#B91C1C]'
+ : 'text-[#09090B]'
+ }`}
                       >
                         {customNeighborhoodInput.trim()}
                       </div>
                       <div className="text-[13px] text-[#64748B] mt-0.5 tabular-nums">
-                        <strong className="font-bold text-[#1E293B]">
+                        <strong className="font-semibold text-[#1E293B]">
                           {Math.max(4, activeStores.length)} lojas
                         </strong>{' '}
                         <span className="text-[#94A3B8]">•</span> ~30 min
@@ -1965,11 +1964,11 @@ export function ClientApp({
                     </div>
                     <span
                       className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                        !draftComingSoonNeighborhood &&
-                        draftNeighborhood.toLowerCase() === customNeighborhoodInput.trim().toLowerCase()
-                          ? 'bg-[#B91C1C] text-[#FFFFFF]'
-                          : 'border-2 border-[#CBD5E1] bg-[#FFFFFF]'
-                      }`}
+ !draftComingSoonNeighborhood &&
+ draftNeighborhood.toLowerCase() === customNeighborhoodInput.trim().toLowerCase()
+ ? 'bg-[#B91C1C] text-[#FFFFFF]'
+ : 'border-2 border-[#CBD5E1] bg-[#FFFFFF]'
+ }`}
                     >
                       {!draftComingSoonNeighborhood &&
                         draftNeighborhood.toLowerCase() === customNeighborhoodInput.trim().toLowerCase() && (
@@ -2000,27 +1999,27 @@ export function ClientApp({
                           }
                         }}
                         className={`w-full px-4 py-3.5 rounded-[18px] text-left flex items-center justify-between gap-3 transition-all ${
-                          isSelected
-                            ? 'border-[1.5px] border-[#B91C1C] bg-[#FFF5F5]'
-                            : 'border border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#CBD5E1]'
-                        }`}
+ isSelected
+ ? 'border-[1.5px] border-[#B91C1C] bg-[#FFF5F5]'
+ : 'border border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#CBD5E1]'
+ }`}
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span
-                              className={`text-[16px] font-extrabold leading-tight ${
-                                isSelected ? 'text-[#B91C1C]' : 'text-[#09090B]'
-                              }`}
+                              className={`text-[16px] font-semibold leading-tight ${
+ isSelected ? 'text-[#B91C1C]' : 'text-[#09090B]'
+ }`}
                             >
                               {item.name}
                             </span>
                             {item.highlight === 'Mais lojas' && (
-                              <span className="px-2 py-0.5 rounded-md bg-[#F1F5F9] text-[#475569] text-[11.5px] font-bold">
+                              <span className="px-2 py-0.5 rounded-md bg-[#F1F5F9] text-[#475569] text-[13px] font-semibold">
                                 Mais lojas
                               </span>
                             )}
                             {item.comingSoon && (
-                              <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[11.5px] font-bold">
+                              <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[13px] font-semibold">
                                 Em breve
                               </span>
                             )}
@@ -2031,8 +2030,8 @@ export function ClientApp({
                               Expansão prevista em {cityLabel}
                             </div>
                           ) : (
-                            <div className="text-[13.5px] text-[#64748B] mt-1 tabular-nums">
-                              <strong className="font-bold text-[#1E293B]">
+                            <div className="text-[14px] text-[#64748B] mt-1 tabular-nums">
+                              <strong className="font-semibold text-[#1E293B]">
                                 {item.stores} lojas
                               </strong>{' '}
                               <span className="text-[#94A3B8]">•</span> {item.eta}
@@ -2043,10 +2042,10 @@ export function ClientApp({
                         <span
                           aria-hidden="true"
                           className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                            isSelected
-                              ? 'bg-[#B91C1C] text-[#FFFFFF]'
-                              : 'border-2 border-[#CBD5E1] bg-[#FFFFFF]'
-                          }`}
+ isSelected
+ ? 'bg-[#B91C1C] text-[#FFFFFF]'
+ : 'border-2 border-[#CBD5E1] bg-[#FFFFFF]'
+ }`}
                         >
                           {isSelected && <Check size={15} strokeWidth={2.8} />}
                         </span>
@@ -2058,7 +2057,7 @@ export function ClientApp({
                 {/* Outras cidades (Em breve / GPS) */}
                 {state.cities.some((c) => !c.available) && (
                   <div className="pt-2 space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
+                    <div className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
                       Outras cidades
                     </div>
                     {state.cities
@@ -2075,11 +2074,11 @@ export function ClientApp({
                             }}
                             className="w-full min-h-[50px] px-4 py-2.5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#CBD5E1] flex items-center justify-between gap-2 text-left"
                           >
-                            <span className="flex items-center gap-2 min-w-0 text-[13.5px] font-bold text-[#334155]">
+                            <span className="flex items-center gap-2 min-w-0 text-[14px] font-semibold text-[#334155]">
                               <MapPin size={15} className="text-[#94A3B8] shrink-0" />
                               <span className="truncate">{cityFullLabel}</span>
                             </span>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[11px] font-bold shrink-0">
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[13px] font-semibold shrink-0">
                               Em breve
                             </span>
                           </button>
@@ -2095,7 +2094,7 @@ export function ClientApp({
                       setCityPickerOpen(false);
                       onOpenCitySelect();
                     }}
-                    className="w-full h-[44px] rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] text-[13px] font-bold hover:bg-[#F1F5F9] transition-colors"
+                    className="w-full h-[44px] rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] text-[14px] font-medium hover:bg-[#F1F5F9] transition-colors"
                   >
                     Buscar outra cidade por GPS
                   </button>
@@ -2123,7 +2122,7 @@ export function ClientApp({
                     setCityPickerOpen(false);
                     showToast(`Bairro selecionado: ${chosen} (${cityLabel}).`);
                   }}
-                  className="w-full h-[54px] rounded-[18px] bg-[#B91C1C] hover:bg-[#991B1B] active:scale-[0.985] text-[#FFFFFF] text-[16px] font-extrabold shadow-[0_10px_22px_rgba(185,28,28,0.28)] transition-all"
+                  className="w-full h-[54px] rounded-[18px] bg-[#B91C1C] hover:bg-[#991B1B] active:scale-[0.985] text-[#FFFFFF] text-[16px] font-medium shadow-[0_10px_22px_rgba(185,28,28,0.28)] transition-all"
                 >
                   Confirmar {effectiveSelected}
                 </button>
@@ -2134,7 +2133,7 @@ export function ClientApp({
                     setPreviewEmptyCity((prev) => !prev);
                     setCityPickerOpen(false);
                   }}
-                  className="w-full h-[32px] text-[12.5px] font-semibold text-[#64748B] hover:text-[#09090B] transition-colors"
+                  className="w-full h-[32px] text-[14px] font-medium text-[#64748B] hover:text-[#09090B] transition-colors"
                 >
                   {previewEmptyCity
                     ? 'Voltar para bairros com lojas ativas'
@@ -2165,14 +2164,14 @@ export function ClientApp({
             aria-labelledby="city-coming-soon-title"
             className="w-full max-w-[330px] bg-[#FFFFFF] border border-[#E4E4E7] rounded-3xl p-6 text-center shadow-xl"
           >
-            <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F3] text-[#A62632] text-[13px] font-bold">
+            <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F3] text-[#A62632] text-[13px] font-semibold">
               <span aria-hidden="true">📍</span>
               <span>{comingSoonCityLabel}</span>
             </div>
 
             <h3
               id="city-coming-soon-title"
-              className="mt-3 text-[20px] font-extrabold text-[#09090B] tracking-[-0.4px]"
+              className="mt-3 text-[18px] font-semibold text-[#09090B] tracking-[-0.02em]"
             >
               Em breve!
             </h3>
@@ -2190,7 +2189,7 @@ export function ClientApp({
                   if (fallback) selectCity(fallback.id);
                 }
               }}
-              className="mt-5 w-full h-[46px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[14px] font-bold transition-colors"
+              className="mt-5 w-full h-[46px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[14px] font-medium transition-colors"
             >
               Entendi
             </button>
@@ -2239,7 +2238,7 @@ export function ClientApp({
               <div className="w-10 h-1 rounded-full bg-[#E4E4E7] mx-auto" />
               <div className="flex items-start justify-between gap-2 pt-1">
                 <div>
-                  <div className="text-[18px] font-extrabold text-[#09090B] tracking-[-0.3px]">
+                  <div className="text-[18px] font-semibold text-[#09090B] tracking-[-0.01em]">
                     Pedir orçamento
                   </div>
                   <div className="text-[13px] text-[#52525B] mt-0.5">
@@ -2258,7 +2257,7 @@ export function ClientApp({
 
               {storeActiveServices.length > 0 && (
                 <div>
-                  <div className="text-[12.5px] font-bold text-[#09090B] mb-1.5">
+                  <div className="text-[13px] font-semibold text-[#09090B] mb-1.5">
                     Serviços populares da loja
                   </div>
                   <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
@@ -2275,18 +2274,18 @@ export function ClientApp({
                             setQuoteBudget(String(srv.price));
                           }}
                           className={`shrink-0 min-h-[44px] px-3 py-1.5 rounded-xl border text-left transition-colors ${
-                            active
-                              ? 'bg-[#09090B] border-[#09090B] text-[#FFFFFF]'
-                              : 'bg-[#F8F8F9] border-[#E4E4E7] text-[#09090B]'
-                          }`}
+ active
+ ? 'bg-[#09090B] border-[#09090B] text-[#FFFFFF]'
+ : 'bg-[#F8F8F9] border-[#E4E4E7] text-[#09090B]'
+ }`}
                         >
-                          <div className="text-[12.5px] font-bold leading-tight whitespace-nowrap">
+                          <div className="text-[13px] font-semibold leading-tight whitespace-nowrap">
                             {srv.name}
                           </div>
                           <div
-                            className={`text-[12px] font-bold tabular-nums mt-0.5 ${
-                              active ? 'text-[#FDF2F3]' : 'text-[#A62632]'
-                            }`}
+                            className={`text-[13px] font-semibold tabular-nums mt-0.5 ${
+ active ? 'text-[#FDF2F3]' : 'text-[#A62632]'
+ }`}
                           >
                             {formatBRL(srv.price)}
                           </div>
@@ -2300,18 +2299,18 @@ export function ClientApp({
                         setQuoteBudget('');
                       }}
                       className={`shrink-0 min-h-[44px] px-3 py-1.5 rounded-xl border text-left transition-colors ${
-                        quoteServiceId === null
-                          ? 'bg-[#09090B] border-[#09090B] text-[#FFFFFF]'
-                          : 'bg-[#F8F8F9] border-[#E4E4E7] text-[#09090B]'
-                      }`}
+ quoteServiceId === null
+ ? 'bg-[#09090B] border-[#09090B] text-[#FFFFFF]'
+ : 'bg-[#F8F8F9] border-[#E4E4E7] text-[#09090B]'
+ }`}
                     >
-                      <div className="text-[12.5px] font-bold leading-tight whitespace-nowrap">
+                      <div className="text-[13px] font-semibold leading-tight whitespace-nowrap">
                         Outro reparo
                       </div>
                       <div
-                        className={`text-[12px] font-semibold mt-0.5 ${
-                          quoteServiceId === null ? 'text-[#FFFFFF]/80' : 'text-[#52525B]'
-                        }`}
+                        className={`text-[13px] font-semibold mt-0.5 ${
+ quoteServiceId === null ? 'text-[#FFFFFF]/80' : 'text-[#52525B]'
+ }`}
                       >
                         Sob orçamento
                       </div>
@@ -2321,7 +2320,7 @@ export function ClientApp({
               )}
 
               <label className="block">
-                <span className="text-[13px] font-bold text-[#09090B]">
+                <span className="text-[13px] font-semibold text-[#09090B]">
                   Modelo do aparelho
                 </span>
                 <input
@@ -2330,12 +2329,12 @@ export function ClientApp({
                   value={quoteDevice}
                   onChange={(e) => setQuoteDevice(e.target.value)}
                   placeholder="Ex.: iPhone 13, Galaxy A54, Redmi Note 13"
-                  className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] focus:border-[#A62632] text-[14.5px] text-[#09090B] placeholder:text-[#52525B] outline-none"
+                  className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] focus:border-[#A62632] text-[15px] text-[#09090B] placeholder:text-[#52525B] outline-none"
                 />
               </label>
 
               <label className="block">
-                <span className="text-[13px] font-bold text-[#09090B]">
+                <span className="text-[13px] font-semibold text-[#09090B]">
                   Descreva o serviço ou defeito
                 </span>
                 <textarea
@@ -2344,12 +2343,12 @@ export function ClientApp({
                   value={quoteIssue}
                   onChange={(e) => setQuoteIssue(e.target.value)}
                   placeholder="Ex.: Tela trincada, bateria descarregando rápido ou conector"
-                  className="w-full mt-1.5 p-3.5 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] focus:border-[#A62632] text-[14.5px] text-[#09090B] placeholder:text-[#52525B] outline-none resize-none"
+                  className="w-full mt-1.5 p-3.5 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] focus:border-[#A62632] text-[15px] text-[#09090B] placeholder:text-[#52525B] outline-none resize-none"
                 />
               </label>
 
               <label className="block">
-                <span className="text-[13px] font-bold text-[#09090B]">
+                <span className="text-[13px] font-semibold text-[#09090B]">
                   WhatsApp para retorno
                 </span>
                 <input
@@ -2359,12 +2358,12 @@ export function ClientApp({
                   value={quotePhone}
                   onChange={(e) => setQuotePhone(formatPhoneBR(e.target.value))}
                   placeholder="(99) 99999-9999"
-                  className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] focus:border-[#A62632] text-[14.5px] text-[#09090B] placeholder:text-[#52525B] outline-none"
+                  className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] focus:border-[#A62632] text-[15px] text-[#09090B] placeholder:text-[#52525B] outline-none"
                 />
               </label>
 
               <div>
-                <div className="text-[13px] font-bold text-[#09090B] mb-1.5">
+                <div className="text-[13px] font-semibold text-[#09090B] mb-1.5">
                   Atendimento
                 </div>
                 <div className="flex gap-2">
@@ -2383,11 +2382,11 @@ export function ClientApp({
                       key={opt.id}
                       type="button"
                       onClick={() => setQuoteDeliveryMode(opt.id)}
-                      className={`flex-1 h-[42px] rounded-xl text-[13px] font-semibold transition-colors ${
-                        quoteDeliveryMode === opt.id
-                          ? 'bg-[#09090B] text-[#FFFFFF]'
-                          : 'bg-[#F4F4F5] text-[#09090B]'
-                      }`}
+                      className={`flex-1 h-[42px] rounded-xl text-[14px] font-medium transition-colors ${
+ quoteDeliveryMode === opt.id
+ ? 'bg-[#09090B] text-[#FFFFFF]'
+ : 'bg-[#F4F4F5] text-[#09090B]'
+ }`}
                     >
                       {opt.label}
                     </button>
@@ -2397,21 +2396,21 @@ export function ClientApp({
 
               <div className="rounded-xl bg-[#FDF2F3] px-3.5 py-2.5 flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-[12px] font-bold text-[#A62632]">
+                  <div className="text-[13px] font-semibold text-[#A62632]">
                     {validBudget > 0 ? 'Valor de referência · orçamento grátis' : 'Orçamento 100% gratuito e sem compromisso'}
                   </div>
-                  <div className="text-[11.5px] text-[#4B5563]">
+                  <div className="text-[13px] text-[#4B5563]">
                     Sem taxa da ZUNET · valores finais são informados pela loja antes da contratação
                   </div>
                 </div>
-                <div className="text-[15px] font-extrabold text-[#09090B] tabular-nums whitespace-nowrap">
+                <div className="text-[15px] font-semibold text-[#09090B] tabular-nums whitespace-nowrap">
                   {validBudget > 0 ? formatBRL(validBudget) : 'Grátis'}
                 </div>
               </div>
 
               <button
                 type="submit"
-                className="w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-bold transition-colors"
+                className="w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-medium transition-colors"
               >
                 Adicionar à sacola
               </button>
@@ -2431,7 +2430,7 @@ export function ClientApp({
             className="w-full bg-[#FFFFFF] rounded-t-3xl p-5 pb-[calc(24px+env(safe-area-inset-bottom))] space-y-3 border-t border-[#E4E4E7]"
           >
             <div className="w-10 h-1 rounded-full bg-[#E4E4E7] mx-auto mb-1" />
-            <div className="text-[18px] font-extrabold text-[#09090B]">
+            <div className="text-[18px] font-semibold text-[#09090B]">
               Entre para continuar
             </div>
             <p className="text-[14px] text-[#52525B] leading-relaxed">
@@ -2441,14 +2440,14 @@ export function ClientApp({
               <button
                 type="button"
                 onClick={goToAuth}
-                className="w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-bold transition-colors"
+                className="w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-medium transition-colors"
               >
                 Entrar ou criar conta
               </button>
               <button
                 type="button"
                 onClick={() => setAuthPromptReason(null)}
-                className="w-full h-[44px] rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] text-[14px] font-semibold"
+                className="w-full h-[44px] rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[#09090B] text-[14px] font-medium"
               >
                 Agora não
               </button>
@@ -2471,12 +2470,12 @@ export function ClientApp({
             <div
               data-theme-static="true"
               className={`px-4 zunet-header-safe-top pb-4 transition-colors ${
-                theme === 'claro'
-                  ? 'bg-[#FFFFFF] text-[#0F172A] border-b border-[#E2E8F0]'
-                  : theme === 'escuro'
-                  ? 'bg-[#09090B] text-[#FFFFFF] border-b border-[#24242C]'
-                  : 'bg-[#B01E23] text-[#FFFFFF]'
-              }`}
+ theme === 'claro'
+ ? 'bg-[#FFFFFF] text-[#0F172A] border-b border-[#E2E8F0]'
+ : theme === 'escuro'
+ ? 'bg-[#09090B] text-[#FFFFFF] border-b border-[#24242C]'
+ : 'bg-[#B01E23] text-[#FFFFFF]'
+ }`}
             >
               <div className="flex items-center justify-between">
                 <ZunetLogo
@@ -2489,25 +2488,25 @@ export function ClientApp({
                   onClick={() => setMenuDrawerOpen(false)}
                   aria-label="Fechar menu"
                   className={`w-[38px] h-[38px] -mr-1.5 rounded-full flex items-center justify-center ${
-                    theme === 'claro'
-                      ? 'hover:bg-[#F1F5F9] text-[#0F172A]'
-                      : 'hover:bg-[#FFFFFF]/15 text-[#FFFFFF]'
-                  }`}
+ theme === 'claro'
+ ? 'hover:bg-[#F1F5F9] text-[#0F172A]'
+ : 'hover:bg-[#FFFFFF]/15 text-[#FFFFFF]'
+ }`}
                 >
                   <X size={20} />
                 </button>
               </div>
               <div
                 className={`mt-3 text-[13px] font-semibold truncate ${
-                  theme === 'claro' ? 'text-[#0F172A]' : 'text-[#FFFFFF]/95'
-                }`}
+ theme === 'claro' ? 'text-[#0F172A]' : 'text-[#FFFFFF]/95'
+ }`}
               >
                 {currentUser ? currentUser.name : 'Visitante ZUNET'}
               </div>
               <div
-                className={`text-[11.5px] truncate ${
-                  theme === 'claro' ? 'text-[#64748B]' : 'text-[#FFFFFF]/75'
-                }`}
+                className={`text-[13px] truncate ${
+ theme === 'claro' ? 'text-[#64748B]' : 'text-[#FFFFFF]/75'
+ }`}
               >
                 {cityLabel} • {activeNeighborhood}
               </div>
@@ -2520,7 +2519,7 @@ export function ClientApp({
                   setMenuDrawerOpen(false);
                   setTab('inicio');
                 }}
-                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-semibold text-[#111827] hover:bg-[#FDF2F2]"
+                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-[#111827] hover:bg-[#FDF2F2]"
               >
                 <Home size={18} className="text-[#B91C1C]" />
                 <span>Início</span>
@@ -2531,7 +2530,7 @@ export function ClientApp({
                   setMenuDrawerOpen(false);
                   setTab('busca');
                 }}
-                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-semibold text-[#111827] hover:bg-[#FDF2F2]"
+                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-[#111827] hover:bg-[#FDF2F2]"
               >
                 <Search size={18} className="text-[#B91C1C]" />
                 <span>Buscar lojas e serviços</span>
@@ -2543,13 +2542,13 @@ export function ClientApp({
                   setTab('sacola');
                   setBagSubTab('itens');
                 }}
-                className="w-full h-[46px] px-3 rounded-xl flex items-center justify-between text-[14px] font-semibold text-[#111827] hover:bg-[#FDF2F2]"
+                className="w-full h-[46px] px-3 rounded-xl flex items-center justify-between text-[14px] font-medium text-[#111827] hover:bg-[#FDF2F2]"
               >
                 <span className="flex items-center gap-3">
                   <ShoppingBag size={18} className="text-[#B91C1C]" />
                   <span>Sacola</span>
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-[#FDF2F2] text-[#B91C1C] text-[11.5px] font-bold tabular-nums">
+                <span className="px-2 py-0.5 rounded-full bg-[#FDF2F2] text-[#B91C1C] text-[13px] font-semibold tabular-nums">
                   {sacolaBadgeCount}
                 </span>
               </button>
@@ -2559,7 +2558,7 @@ export function ClientApp({
                   setMenuDrawerOpen(false);
                   setCityPickerOpen(true);
                 }}
-                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-semibold text-[#111827] hover:bg-[#FDF2F2]"
+                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-[#111827] hover:bg-[#FDF2F2]"
               >
                 <MapPin size={18} className="text-[#B91C1C]" />
                 <span>Selecionar bairro</span>
@@ -2574,7 +2573,7 @@ export function ClientApp({
                   }
                   setNotificationsOpen(true);
                 }}
-                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-semibold text-[#111827] hover:bg-[#FDF2F2]"
+                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-[#111827] hover:bg-[#FDF2F2]"
               >
                 <Bell size={18} className="text-[#B91C1C]" />
                 <span>Notificações</span>
@@ -2585,7 +2584,7 @@ export function ClientApp({
                   setMenuDrawerOpen(false);
                   setTab('perfil');
                 }}
-                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-semibold text-[#111827] hover:bg-[#FDF2F2]"
+                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-[#111827] hover:bg-[#FDF2F2]"
               >
                 <User size={18} className="text-[#B91C1C]" />
                 <span>{currentUser ? 'Meu perfil' : 'Entrar ou criar conta'}</span>
@@ -2599,7 +2598,7 @@ export function ClientApp({
                   setMenuDrawerOpen(false);
                   onStartStoreRegistration();
                 }}
-                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-bold text-[#B91C1C] bg-[#FDF2F2] hover:bg-[#FEE2E2]"
+                className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-[#B91C1C] bg-[#FDF2F2] hover:bg-[#FEE2E2]"
               >
                 <StoreIcon size={18} />
                 <span>Quero vender na ZUNET</span>
@@ -2624,7 +2623,7 @@ export function ClientApp({
                     setMenuDrawerOpen(false);
                     handleLogout();
                   }}
-                  className="w-full h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-[13.5px] font-semibold text-[#52525B] hover:bg-[#F3F4F6]"
+                  className="w-full h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-[14px] font-medium text-[#52525B] hover:bg-[#F3F4F6]"
                 >
                   <LogOut size={17} />
                   <span>Sair da conta</span>
@@ -2706,11 +2705,11 @@ export function ClientApp({
                 <div className="min-w-0">
                   <h2
                     id="zunet-qr-title"
-                    className="text-[19px] font-extrabold tracking-[-0.35px] text-[#0F172A] leading-tight"
+                    className="text-[18px] font-semibold tracking-[-0.01em] text-[#0F172A] leading-tight"
                   >
                     Leitor QR e Código ZUNET
                   </h2>
-                  <p className="text-[13.5px] text-[#64748B] leading-snug mt-0.5">
+                  <p className="text-[14px] text-[#64748B] leading-snug mt-0.5">
                     {qrMode === 'code'
                       ? 'Digite ou cole o código da loja ou cupom'
                       : 'Aponte a câmera para o QR Code da placa ZUNET'}
@@ -2741,11 +2740,11 @@ export function ClientApp({
                   setQrMode('scan');
                   setQrFeedback(null);
                 }}
-                className={`h-[42px] px-3 rounded-xl text-[13px] inline-flex items-center justify-center gap-2 transition-all ${
-                  qrMode === 'scan'
-                    ? 'bg-[#FFFFFF] text-[#0F172A] font-bold shadow-[0_2px_6px_rgba(15,23,42,0.08)]'
-                    : 'text-[#475569] font-semibold hover:text-[#0F172A]'
-                }`}
+                className={`h-[42px] px-3 rounded-xl text-[14px] inline-flex items-center justify-center gap-2 transition-all ${
+ qrMode === 'scan'
+ ? 'bg-[#FFFFFF] text-[#0F172A] font-medium shadow-[0_2px_6px_rgba(15,23,42,0.08)]'
+ : 'text-[#475569] font-medium hover:text-[#0F172A]'
+ }`}
               >
                 <Camera
                   size={16}
@@ -2761,11 +2760,11 @@ export function ClientApp({
                   setQrMode('code');
                   setQrFeedback(null);
                 }}
-                className={`h-[42px] px-3 rounded-xl text-[13px] inline-flex items-center justify-center gap-2 transition-all ${
-                  qrMode === 'code'
-                    ? 'bg-[#FFFFFF] text-[#0F172A] font-bold shadow-[0_2px_6px_rgba(15,23,42,0.08)]'
-                    : 'text-[#475569] font-semibold hover:text-[#0F172A]'
-                }`}
+                className={`h-[42px] px-3 rounded-xl text-[14px] inline-flex items-center justify-center gap-2 transition-all ${
+ qrMode === 'code'
+ ? 'bg-[#FFFFFF] text-[#0F172A] font-medium shadow-[0_2px_6px_rgba(15,23,42,0.08)]'
+ : 'text-[#475569] font-medium hover:text-[#0F172A]'
+ }`}
               >
                 <Keyboard
                   size={16}
@@ -2788,7 +2787,7 @@ export function ClientApp({
                     }}
                     placeholder="EX.: ZUNET10 OU LOJA-BALSAS"
                     aria-label="Código da loja ou cupom"
-                    className="flex-1 min-w-0 bg-transparent text-[14.5px] font-semibold text-[#0F172A] placeholder:text-[#94A3B8] uppercase outline-none"
+                    className="flex-1 min-w-0 bg-transparent text-[15px] font-semibold text-[#0F172A] placeholder:text-[#94A3B8] uppercase outline-none"
                   />
                   <button
                     type="button"
@@ -2806,7 +2805,7 @@ export function ClientApp({
                       setQrCodeInput('ZUNET15');
                       setQrFeedback(null);
                     }}
-                    className="h-[36px] px-3.5 rounded-xl bg-[#FFFFFF] border border-[#E2E8F0] hover:bg-[#FFF1F2] text-[#B91C1C] text-[13px] font-bold shadow-xs shrink-0 transition-colors"
+                    className="h-[36px] px-3.5 rounded-xl bg-[#FFFFFF] border border-[#E2E8F0] hover:bg-[#FFF1F2] text-[#B91C1C] text-[14px] font-medium shadow-xs shrink-0 transition-colors"
                   >
                     Colar
                   </button>
@@ -2823,11 +2822,11 @@ export function ClientApp({
                         setQrCodeInput(sample);
                         setQrFeedback(null);
                       }}
-                      className={`h-[32px] px-3 rounded-full text-[12px] font-bold border transition-colors ${
-                        qrCodeInput.trim().toUpperCase() === sample
-                          ? 'bg-[#FFF1F2] border-[#FECDD3] text-[#B91C1C]'
-                          : 'bg-[#F1F5F9] border-[#E2E8F0] text-[#334155] hover:bg-[#E2E8F0]'
-                      }`}
+                      className={`h-[32px] px-3 rounded-full text-[14px] font-medium border transition-colors ${
+ qrCodeInput.trim().toUpperCase() === sample
+ ? 'bg-[#FFF1F2] border-[#FECDD3] text-[#B91C1C]'
+ : 'bg-[#F1F5F9] border-[#E2E8F0] text-[#334155] hover:bg-[#E2E8F0]'
+ }`}
                     >
                       {sample}
                     </button>
@@ -2837,11 +2836,11 @@ export function ClientApp({
                 {qrFeedback && (
                   <div
                     role="status"
-                    className={`rounded-xl px-3.5 py-2.5 text-[12.5px] font-semibold border ${
-                      qrFeedback.type === 'error'
-                        ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
-                        : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]'
-                    }`}
+                    className={`rounded-xl px-3.5 py-2.5 text-[13px] font-semibold border ${
+ qrFeedback.type === 'error'
+ ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+ : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]'
+ }`}
                   >
                     {qrFeedback.text}
                   </div>
@@ -2850,11 +2849,11 @@ export function ClientApp({
                 <button
                   type="submit"
                   disabled={!qrCodeInput.trim()}
-                  className={`w-full h-[54px] rounded-2xl text-[15.5px] font-bold transition-all ${
-                    qrCodeInput.trim()
-                      ? 'bg-[#B91C1C] hover:bg-[#991B1B] active:scale-[0.985] text-[#FFFFFF] shadow-[0_10px_22px_rgba(185,28,28,0.28)]'
-                      : 'bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed'
-                  }`}
+                  className={`w-full h-[54px] rounded-2xl text-[16px] font-medium transition-all ${
+ qrCodeInput.trim()
+ ? 'bg-[#B91C1C] hover:bg-[#991B1B] active:scale-[0.985] text-[#FFFFFF] shadow-[0_10px_22px_rgba(185,28,28,0.28)]'
+ : 'bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed'
+ }`}
                 >
                   Buscar código
                 </button>
@@ -2870,7 +2869,7 @@ export function ClientApp({
                     <span className="absolute bottom-0 right-0 w-6 h-6 border-b-[3px] border-r-[3px] border-[#EF4444] rounded-br-lg" />
                     <ScanQrCode size={42} className="text-white/75" />
                   </div>
-                  <p className="text-[12px] text-white/75 mt-2">
+                  <p className="text-[13px] text-white/75 mt-2">
                     Enquadre o QR Code da placa ZUNET ou teste uma loja abaixo
                   </p>
                 </div>
@@ -2885,7 +2884,7 @@ export function ClientApp({
                         setOpenStoreId(store.id);
                         showToast(`QR Code lido: ${store.name}`);
                       }}
-                      className="min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#B91C1C] text-[12.5px] font-bold text-[#0F172A] truncate transition-colors"
+                      className="min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#B91C1C] text-[14px] font-medium text-[#0F172A] truncate transition-colors"
                     >
                       Ler QR: {store.name}
                     </button>
@@ -3022,10 +3021,10 @@ export function ClientApp({
 
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="text-[22px] font-extrabold text-[#09090B] tracking-[-0.03em] leading-tight">
+                    <h3 className="text-[22px] font-semibold text-[#09090B] tracking-[-0.03em] leading-tight">
                       Pedir orçamento
                     </h3>
-                    <p className="text-[13.5px] font-medium text-[#64748B] mt-1">
+                    <p className="text-[14px] font-medium text-[#64748B] mt-1">
                       {activeStores.length > 0
                         ? `Escolha uma ou mais lojas em ${cityLabel}`
                         : `${cityLabel} · Lojas disponíveis em breve`}
@@ -3049,7 +3048,7 @@ export function ClientApp({
                         type="button"
                         onClick={() => setQuickQuoteContextOpen((v) => !v)}
                         aria-expanded={quickQuoteContextOpen}
-                        className="inline-flex items-center gap-2 max-w-full px-3.5 py-1.5 rounded-full bg-[#FFF1F2] border border-[#FECDD3] hover:bg-[#FFE4E6] text-[#991B1B] text-[13px] font-bold transition-colors"
+                        className="inline-flex items-center gap-2 max-w-full px-3.5 py-1.5 rounded-full bg-[#FFF1F2] border border-[#FECDD3] hover:bg-[#FFE4E6] text-[#991B1B] text-[14px] font-medium transition-colors"
                       >
                         <span className="w-2 h-2 rounded-full bg-[#DC2626] shrink-0" />
                         <span className="truncate">
@@ -3061,7 +3060,7 @@ export function ClientApp({
                       {quickQuoteContextOpen && (
                         <div className="mt-2.5 p-3 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2.5">
                           <div>
-                            <div className="text-[11px] font-bold uppercase tracking-wide text-[#64748B] mb-1.5">
+                            <div className="text-[13px] font-semibold uppercase tracking-wide text-[#64748B] mb-1.5">
                               Tipo de pedido
                             </div>
                             <div className="flex flex-wrap gap-1.5">
@@ -3073,11 +3072,11 @@ export function ClientApp({
                                       key={tag}
                                       type="button"
                                       onClick={() => setQuickQuoteServiceTag(tag)}
-                                      className={`px-2.5 py-1 rounded-lg text-[12px] font-bold border transition-colors ${
-                                        active
-                                          ? 'bg-[#991B1B] border-[#991B1B] text-[#FFFFFF]'
-                                          : 'bg-[#FFFFFF] border-[#E2E8F0] text-[#334155] hover:border-[#CBD5E1]'
-                                      }`}
+                                      className={`px-2.5 py-1 rounded-lg text-[14px] font-medium border transition-colors ${
+ active
+ ? 'bg-[#991B1B] border-[#991B1B] text-[#FFFFFF]'
+ : 'bg-[#FFFFFF] border-[#E2E8F0] text-[#334155] hover:border-[#CBD5E1]'
+ }`}
                                     >
                                       {tag}
                                     </button>
@@ -3088,7 +3087,7 @@ export function ClientApp({
                           </div>
 
                           <div>
-                            <div className="text-[11px] font-bold uppercase tracking-wide text-[#64748B] mb-1.5">
+                            <div className="text-[13px] font-semibold uppercase tracking-wide text-[#64748B] mb-1.5">
                               Atendimento
                             </div>
                             <div className="flex flex-wrap gap-1.5">
@@ -3100,11 +3099,11 @@ export function ClientApp({
                                       key={opt}
                                       type="button"
                                       onClick={() => setQuickQuoteDeliveryTag(opt)}
-                                      className={`px-2.5 py-1 rounded-lg text-[12px] font-bold border transition-colors ${
-                                        active
-                                          ? 'bg-[#09090B] border-[#09090B] text-[#FFFFFF]'
-                                          : 'bg-[#FFFFFF] border-[#E2E8F0] text-[#334155] hover:border-[#CBD5E1]'
-                                      }`}
+                                      className={`px-2.5 py-1 rounded-lg text-[14px] font-medium border transition-colors ${
+ active
+ ? 'bg-[#09090B] border-[#09090B] text-[#FFFFFF]'
+ : 'bg-[#FFFFFF] border-[#E2E8F0] text-[#334155] hover:border-[#CBD5E1]'
+ }`}
                                     >
                                       {opt}
                                     </button>
@@ -3132,11 +3131,11 @@ export function ClientApp({
                           setQuickQuoteCompareStep('select');
                           setQuickQuoteLimitNotice(false);
                         }}
-                        className={`h-[40px] rounded-[12px] text-[13.5px] transition-all ${
-                          quickQuoteMode === 'single'
-                            ? 'bg-[#FFFFFF] text-[#09090B] font-extrabold shadow-xs'
-                            : 'text-[#475569] font-semibold hover:text-[#0F172A]'
-                        }`}
+                        className={`h-[40px] rounded-[12px] text-[14px] transition-all ${
+ quickQuoteMode === 'single'
+ ? 'bg-[#FFFFFF] text-[#09090B] font-medium shadow-xs'
+ : 'text-[#475569] font-medium hover:text-[#0F172A]'
+ }`}
                       >
                         Escolher 1 loja
                       </button>
@@ -3148,11 +3147,11 @@ export function ClientApp({
                           setQuickQuoteMode('compare');
                           setQuickQuoteCompareStep('select');
                         }}
-                        className={`h-[40px] rounded-[12px] text-[13.5px] transition-all ${
-                          quickQuoteMode === 'compare'
-                            ? 'bg-[#FFFFFF] text-[#09090B] font-extrabold shadow-xs'
-                            : 'text-[#475569] font-semibold hover:text-[#0F172A]'
-                        }`}
+                        className={`h-[40px] rounded-[12px] text-[14px] transition-all ${
+ quickQuoteMode === 'compare'
+ ? 'bg-[#FFFFFF] text-[#09090B] font-medium shadow-xs'
+ : 'text-[#475569] font-medium hover:text-[#0F172A]'
+ }`}
                       >
                         Comparar várias (até 3)
                       </button>
@@ -3169,13 +3168,13 @@ export function ClientApp({
                     className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 pb-[calc(22px+env(safe-area-inset-bottom))] space-y-3.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="text-[13px] font-bold text-[#0F172A]">
+                      <div className="text-[13px] font-semibold text-[#0F172A]">
                         Lojas selecionadas ({selectedCompareStores.length})
                       </div>
                       <button
                         type="button"
                         onClick={() => setQuickQuoteCompareStep('select')}
-                        className="text-[12.5px] font-bold text-[#B91C1C] hover:underline"
+                        className="text-[14px] font-medium text-[#B91C1C] hover:underline"
                       >
                         Alterar lojas
                       </button>
@@ -3185,7 +3184,7 @@ export function ClientApp({
                       {selectedCompareStores.map((st) => (
                         <span
                           key={st.id}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[12.5px] font-bold text-[#0F172A]"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[13px] font-semibold text-[#0F172A]"
                         >
                           <span>{st.name}</span>
                           {st.verified && <VerifiedBadge tone="blue" />}
@@ -3194,7 +3193,7 @@ export function ClientApp({
                     </div>
 
                     <div>
-                      <label className="block text-[12.5px] font-bold text-[#0F172A] mb-1.5">
+                      <label className="block text-[13px] font-medium text-[#0F172A] mb-1.5">
                         Qual é o modelo do aparelho?
                       </label>
                       <input
@@ -3208,7 +3207,7 @@ export function ClientApp({
                     </div>
 
                     <div>
-                      <label className="block text-[12.5px] font-bold text-[#0F172A] mb-1.5">
+                      <label className="block text-[13px] font-medium text-[#0F172A] mb-1.5">
                         Descreva o serviço ou defeito
                       </label>
                       <textarea
@@ -3223,7 +3222,7 @@ export function ClientApp({
                     <button
                       type="submit"
                       disabled={!quickQuoteCompareDevice.trim()}
-                      className="w-full h-[50px] rounded-2xl bg-[#B91C1C] hover:bg-[#991B1B] disabled:bg-[#CBD5E1] disabled:text-[#64748B] text-[#FFFFFF] text-[14.5px] font-extrabold transition-colors"
+                      className="w-full h-[50px] rounded-2xl bg-[#B91C1C] hover:bg-[#991B1B] disabled:bg-[#CBD5E1] disabled:text-[#64748B] text-[#FFFFFF] text-[15px] font-medium transition-colors"
                     >
                       Enviar orçamento para {selectedCompareStores.length}{' '}
                       {selectedCompareStores.length === 1 ? 'loja' : 'lojas'}
@@ -3233,13 +3232,13 @@ export function ClientApp({
                   <>
                     <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-3">
                       {quickQuoteMode === 'compare' && (
-                        <div className="flex items-center justify-between text-[12.5px] px-0.5">
+                        <div className="flex items-center justify-between text-[13px] px-0.5">
                           <span className="font-semibold text-[#475569]">
                             {quickQuoteLimitNotice
                               ? 'Limite de 3 lojas atingido para comparação.'
                               : 'Toque nas lojas que deseja comparar:'}
                           </span>
-                          <span className="font-extrabold text-[#B91C1C] tabular-nums">
+                          <span className="font-semibold text-[#B91C1C] tabular-nums">
                             {quickQuoteSelectedIds.length}/3
                           </span>
                         </div>
@@ -3266,16 +3265,16 @@ export function ClientApp({
                             }
                             aria-pressed={quickQuoteMode === 'compare' ? isSelected : undefined}
                             className={`w-full p-4 rounded-[22px] border flex items-center gap-3.5 text-left transition-all active:scale-[0.99] ${
-                              quickQuoteMode === 'compare' && isSelected
-                                ? 'border-[#B91C1C] bg-[#FFFDFD] ring-1 ring-[#B91C1C]/15'
-                                : 'border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#CBD5E1]'
-                            }`}
+ quickQuoteMode === 'compare' && isSelected
+ ? 'border-[#B91C1C] bg-[#FFFDFD] ring-1 ring-[#B91C1C]/15'
+ : 'border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#CBD5E1]'
+ }`}
                           >
                             <StoreAvatar store={st} size="lg" />
 
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-[15.5px] font-extrabold text-[#09090B] tracking-[-0.02em] truncate">
+                                <span className="text-[16px] font-semibold text-[#09090B] tracking-[-0.02em] truncate">
                                   {st.name}
                                 </span>
                                 {st.verified && <VerifiedBadge tone="blue" />}
@@ -3286,7 +3285,7 @@ export function ClientApp({
                                   size={13}
                                   className="text-[#F59E0B] fill-[#F59E0B] shrink-0"
                                 />
-                                <span className="font-bold text-[#0F172A]">{ratingText}</span>
+                                <span className="font-semibold text-[#0F172A]">{ratingText}</span>
                                 {st.reviewCount > 0 && (
                                   <span className="text-[#94A3B8] font-medium">
                                     ({st.reviewCount})
@@ -3302,8 +3301,8 @@ export function ClientApp({
                                 {st.categoryLabel}
                               </div>
 
-                              <div className="flex items-center gap-1.5 mt-1.5 text-[12.5px] min-w-0">
-                                <span className="font-bold text-[#047857] shrink-0">
+                              <div className="flex items-center gap-1.5 mt-1.5 text-[13px] min-w-0">
+                                <span className="font-semibold text-[#047857] shrink-0">
                                   Responde em {responseMinutes} min
                                 </span>
                                 <span className="text-[#94A3B8] shrink-0">·</span>
@@ -3317,10 +3316,10 @@ export function ClientApp({
                               <span
                                 aria-hidden="true"
                                 className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                                  isSelected
-                                    ? 'bg-[#B91C1C] text-[#FFFFFF]'
-                                    : 'border-2 border-[#CBD5E1] bg-[#FFFFFF]'
-                                }`}
+ isSelected
+ ? 'bg-[#B91C1C] text-[#FFFFFF]'
+ : 'border-2 border-[#CBD5E1] bg-[#FFFFFF]'
+ }`}
                               >
                                 {isSelected && <Check size={14} strokeWidth={2.7} />}
                               </span>
@@ -3342,7 +3341,7 @@ export function ClientApp({
                           type="button"
                           disabled={quickQuoteSelectedIds.length === 0}
                           onClick={() => setQuickQuoteCompareStep('details')}
-                          className="w-full h-[50px] rounded-2xl bg-[#B91C1C] hover:bg-[#991B1B] disabled:bg-[#E2E8F0] disabled:text-[#94A3B8] text-[#FFFFFF] text-[14.5px] font-extrabold transition-colors"
+                          className="w-full h-[50px] rounded-2xl bg-[#B91C1C] hover:bg-[#991B1B] disabled:bg-[#E2E8F0] disabled:text-[#94A3B8] text-[#FFFFFF] text-[15px] font-medium transition-colors"
                         >
                           {quickQuoteSelectedIds.length > 0
                             ? `Continuar com ${quickQuoteSelectedIds.length} ${
@@ -3358,7 +3357,7 @@ export function ClientApp({
                 )
               ) : (
                 <div className="px-5 py-4 pb-[calc(24px+env(safe-area-inset-bottom))] space-y-3">
-                  <p className="text-[13.5px] text-[#52525B] leading-relaxed">
+                  <p className="text-[14px] text-[#52525B] leading-relaxed">
                     As primeiras lojas e assistências de {cityLabel} estão sendo cadastradas. Assim que estiverem ativas, você poderá solicitar orçamentos direto por aqui.
                   </p>
                   <div className="flex flex-col gap-2">
@@ -3373,7 +3372,7 @@ export function ClientApp({
                             goToAuth();
                           }
                         }}
-                        className="w-full h-[46px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] text-[14px] font-bold transition-colors"
+                        className="w-full h-[46px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] text-[14px] font-medium transition-colors"
                       >
                         Criar conta grátis
                       </button>
@@ -3384,7 +3383,7 @@ export function ClientApp({
                         closeQuickQuoteSheet();
                         onStartStoreRegistration();
                       }}
-                      className="w-full h-[44px] rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F8F8F9] text-[#09090B] text-[13.5px] font-bold transition-colors"
+                      className="w-full h-[44px] rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F8F8F9] text-[#09090B] text-[14px] font-medium transition-colors"
                     >
                       Cadastrar minha loja na ZUNET
                     </button>
@@ -3407,7 +3406,7 @@ export function ClientApp({
               setTab('sacola');
               setBagSubTab('itens');
             }}
-            className="px-2.5 py-1 rounded-full bg-[#A62632] text-[#FFFFFF] text-[12px] font-bold whitespace-nowrap shrink-0"
+            className="px-2.5 py-1 rounded-full bg-[#A62632] text-[#FFFFFF] text-[14px] font-medium whitespace-nowrap shrink-0"
           >
             Ver sacola
           </button>

@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "ZUNET",
-  "short_name": "ZUNET",
-  "description": "Assistência técnica, smartphones e acessórios na sua cidade",
+  "name": "Kora",
+  "short_name": "Kora",
+  "description": "Marketplace de lojas de celulares e assistência técnica em Balsas - MA.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

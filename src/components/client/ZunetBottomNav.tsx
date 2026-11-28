@@ -43,7 +43,6 @@ export function ZunetBottomNav({
     <nav
       data-theme-static="true"
       aria-label="Navegação principal"
-      style={{ fontFamily: "'Inter', sans-serif" }}
       className={`relative shrink-0 z-40 w-full pb-[max(12px,env(safe-area-inset-bottom))] transition-colors duration-200 ${navSurfaceClass}`}
     >
       <div className="mx-auto grid h-[72px] max-w-md grid-cols-5 items-start pt-2.5">
@@ -52,11 +51,11 @@ export function ZunetBottomNav({
           type="button"
           onClick={() => onTabChange('inicio')}
           className={`flex flex-col items-center justify-center gap-[3px] transition-colors ${
-            activeTab === 'inicio' ? activeColorClass : inactiveColorClass
-          }`}
+ activeTab === 'inicio' ? activeColorClass : inactiveColorClass
+ }`}
         >
           <Home className="w-6 h-6" strokeWidth={1.9} />
-          <span className="text-[11px] leading-none">Início</span>
+          <span className="text-[13px] leading-none">Início</span>
         </button>
 
         {/* Aba 2: Busca */}
@@ -64,11 +63,11 @@ export function ZunetBottomNav({
           type="button"
           onClick={() => onTabChange('busca')}
           className={`flex flex-col items-center justify-center gap-[3px] transition-colors ${
-            activeTab === 'busca' ? activeColorClass : inactiveColorClass
-          }`}
+ activeTab === 'busca' ? activeColorClass : inactiveColorClass
+ }`}
         >
           <Search className="w-6 h-6" strokeWidth={1.9} />
-          <span className="text-[11px] leading-none">Busca</span>
+          <span className="text-[13px] leading-none">Busca</span>
         </button>
 
         {/* Centro: Botão Circular Elevado (+) + rótulo Orçamento */}
@@ -81,7 +80,7 @@ export function ZunetBottomNav({
           >
             <Plus className="w-[26px] h-[26px]" strokeWidth={1.9} />
           </button>
-          <span className={`text-[11px] font-semibold leading-none ${fabLabelClass}`}>
+          <span className={`text-[13px] font-semibold leading-none ${fabLabelClass}`}>
             Orçamento
           </span>
         </div>
@@ -91,18 +90,18 @@ export function ZunetBottomNav({
           type="button"
           onClick={() => onTabChange('sacola')}
           className={`relative flex flex-col items-center justify-center gap-[3px] transition-colors ${
-            activeTab === 'sacola' ? activeColorClass : inactiveColorClass
-          }`}
+ activeTab === 'sacola' ? activeColorClass : inactiveColorClass
+ }`}
         >
           <div className="relative">
             <ShoppingBag className="w-6 h-6" strokeWidth={1.9} />
             {bagCount > 0 && (
-              <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#B01E23] text-[#FFFFFF] text-[10px] font-bold flex items-center justify-center leading-none">
+              <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B01E23] text-[#FFFFFF] text-[12px] font-semibold flex items-center justify-center leading-none tabular-nums">
                 {bagCount > 99 ? '99+' : bagCount}
               </span>
             )}
           </div>
-          <span className="text-[11px] leading-none">Sacola</span>
+          <span className="text-[13px] leading-none">Sacola</span>
         </button>
 
         {/* Aba 4: Perfil */}
@@ -110,11 +109,11 @@ export function ZunetBottomNav({
           type="button"
           onClick={() => onTabChange('perfil')}
           className={`flex flex-col items-center justify-center gap-[3px] transition-colors ${
-            activeTab === 'perfil' ? activeColorClass : inactiveColorClass
-          }`}
+ activeTab === 'perfil' ? activeColorClass : inactiveColorClass
+ }`}
         >
           <User className="w-6 h-6" strokeWidth={1.9} />
-          <span className="text-[11px] leading-none">Perfil</span>
+          <span className="text-[13px] leading-none">Perfil</span>
         </button>
       </div>
     </nav>

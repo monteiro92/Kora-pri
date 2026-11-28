@@ -274,6 +274,43 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidCategoryDoc(data, storeId, categoryId) {
+      return data.keys().hasAll([
+          'id', 'storeId', 'ownerId', 'name', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'storeId', 'ownerId', 'name', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == categoryId &&
+        isValidId(data.storeId) &&
+        data.storeId == storeId &&
+        isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotificationDoc(data, userId, notificationId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'type', 'title', 'body', 'read', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'type', 'title', 'body', 'read', 'orderId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == notificationId &&
+        isValidId(data.userId) &&
+        data.userId == userId &&
+        data.type in ['pedido', 'promocao', 'reparo', 'loja', 'sistema'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.body is string && data.body.size() <= 400 &&
+        data.read is bool &&
+        (!('orderId' in data) || isValidId(data.orderId)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // =========================================================
     // USERS & ISOLATED PII
     // =========================================================
@@ -334,6 +371,40 @@ service cloud.firestore {
           );
 
         allow delete: if isValidId(userId) && isValidShortId(docId) && isAdmin();
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(notificationId) &&
+          isValidNotificationDoc(incoming(), userId, notificationId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isOwner(userId) || isAdmin());
+
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(notificationId) &&
+          isValidNotificationDoc(incoming(), userId, notificationId) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(notificationId) &&
+          (isOwner(userId) || isAdmin());
       }
     }
 
@@ -579,6 +650,54 @@ service cloud.firestore {
         allow delete: if isVerifiedUser() &&
           isValidId(storeId) &&
           isValidId(productId) &&
+          exists(/databases/$(database)/documents/stores/$(storeId)) &&
+          (
+            isAdmin() ||
+            get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid
+          );
+      }
+
+      // Store Categories (Master Gate)
+      match /categories/{categoryId} {
+        allow get: if isValidId(storeId) && isValidId(categoryId);
+        allow list: if isValidId(storeId) && resource.data.storeId == storeId;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(storeId) &&
+          isValidId(categoryId) &&
+          isValidCategoryDoc(incoming(), storeId, categoryId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/stores/$(storeId)) &&
+          (
+            isAdmin() ||
+            (
+              incoming().ownerId == request.auth.uid &&
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid
+            )
+          );
+
+        allow update: if isVerifiedUser() &&
+          isValidId(storeId) &&
+          isValidId(categoryId) &&
+          isValidCategoryDoc(incoming(), storeId, categoryId) &&
+          incoming().id == existing().id &&
+          incoming().storeId == existing().storeId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/stores/$(storeId)) &&
+          (
+            isAdmin() ||
+            (
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isVerifiedUser() &&
+          isValidId(storeId) &&
+          isValidId(categoryId) &&
           exists(/databases/$(database)/documents/stores/$(storeId)) &&
           (
             isAdmin() ||

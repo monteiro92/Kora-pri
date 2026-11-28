@@ -43,11 +43,11 @@ class KoraErrorBoundary extends React.Component<
       return (
         <div className="h-dvh w-full bg-[#F8F8F9] flex items-center justify-center p-6">
           <div className="w-full max-w-[360px] bg-white border border-[#E4E4E7] rounded-2xl p-5 text-center space-y-3">
-            <h1 className="text-[18px] font-extrabold text-[#09090B]">
+            <h1 className="text-[22px] font-bold text-[#09090B]">
               Algo saiu do esperado
             </h1>
-            <p className="text-[13px] text-[#52525B]">
-              Recarregue os dados locais da ZUNET para continuar normalmente.
+            <p className="text-[14px] text-[#52525B]">
+              Recarregue os dados locais do Kora para continuar normalmente.
             </p>
             <button
               type="button"
@@ -61,7 +61,7 @@ class KoraErrorBoundary extends React.Component<
                 }
                 window.location.href = '/';
               }}
-              className="w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-white text-[14px] font-bold transition-colors"
+              className="w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-white text-[15px] font-medium transition-colors"
             >
               Recarregar aplicativo
             </button>
@@ -352,7 +352,7 @@ function KoraRouter() {
     }
     if (currentUser?.role === 'admin' && !masterSessionChecked) {
       return (
-        <div className="min-h-dvh w-full flex items-center justify-center bg-[#16181D] text-white text-[14px] font-semibold">
+        <div className="min-h-dvh w-full flex items-center justify-center bg-[#16181D] text-white text-[15px] font-medium">
           Validando sessão MASTER ADMIN...
         </div>
       );
@@ -529,7 +529,7 @@ function KoraRouter() {
     }
     if (!masterSessionChecked) {
       return (
-        <div className="min-h-dvh w-full flex items-center justify-center bg-[#16181D] text-white text-[14px] font-semibold">
+        <div className="min-h-dvh w-full flex items-center justify-center bg-[#16181D] text-white text-[15px] font-medium">
           Validando sessão MASTER ADMIN...
         </div>
       );
@@ -675,14 +675,14 @@ export default function App() {
     <ThemeProvider>
       <KoraErrorBoundary>
         {mapsQuotaExceeded && (
-          <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+          <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-[13px] md:text-[14px] text-center sticky top-0 z-50 shadow-sm">
             <span>
               Google Maps Platform quota reached. If you are the app owner, visit{' '}
               <a
                 href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline font-semibold text-amber-950 hover:text-amber-800"
+                className="underline font-medium text-amber-950 hover:text-amber-800"
               >
                 maps developer site
               </a>{' '}

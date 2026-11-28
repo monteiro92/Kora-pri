@@ -157,6 +157,20 @@ export async function createStoreCategoryApi(
   }>(res);
 }
 
+export async function updateStoreCategoryApi(
+  categoryId: string,
+  storeId: string,
+  name: string,
+  authToken?: string | null
+): Promise<{ ok: boolean; category: StoreProductCategoryItem } & StoreProductsResponse> {
+  const res = await fetch(`/api/store-products/categories/${encodeURIComponent(categoryId)}`, {
+    method: 'PATCH',
+    headers: buildAuthHeaders(authToken, true),
+    body: JSON.stringify({ storeId, name }),
+  });
+  return parseJsonSafe<{ ok: boolean; category: StoreProductCategoryItem } & StoreProductsResponse>(res);
+}
+
 export async function deleteStoreCategoryApi(
   categoryId: string,
   storeId: string,

@@ -1,7 +1,7 @@
-const CACHE_NAME = 'zunet-pwa-v13';
+const CACHE_NAME = 'kora-pwa-v14';
 const CORE_ASSETS = [
   '/',
-  '/manifest.json?v=5',
+  '/manifest.json?v=6',
   '/favicon.svg?v=5',
   '/apple-touch-icon.png?v=5',
   '/icon-192.png?v=5',

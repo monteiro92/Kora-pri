@@ -335,7 +335,7 @@ export function StoreDetailScreen({
         >
           <ChevronLeft size={22} strokeWidth={2.2} aria-hidden="true" />
         </button>
-        <div className="text-[17px] font-bold tracking-[-0.3px] text-[#111111] text-center truncate px-2">
+        <div className="text-[18px] font-semibold tracking-[-0.01em] text-[#111111] text-center truncate px-2">
           {store.name}
         </div>
         <button
@@ -392,7 +392,7 @@ export function StoreDetailScreen({
 
             <div className="flex-1 min-w-0">
               <div className="relative flex items-center gap-1.5 flex-wrap">
-                <h1 className="text-[21px] font-bold text-[#111111] leading-tight tracking-[-0.35px]">
+                <h1 className="text-[22px] font-bold text-[#111111] leading-tight tracking-[-0.01em]">
                   {store.name}
                 </h1>
                 {store.verified && (
@@ -435,9 +435,9 @@ export function StoreDetailScreen({
                         id="verified-badge-tooltip"
                         role="tooltip"
                         onClick={(e) => e.stopPropagation()}
-                        className="absolute right-0 sm:left-0 top-full mt-2 w-[235px] rounded-xl bg-[#111111] text-[#FFFFFF] text-[12.5px] leading-relaxed p-3 shadow-lg z-30"
+                        className="absolute right-0 sm:left-0 top-full mt-2 w-[235px] rounded-xl bg-[#111111] text-[#FFFFFF] text-[13px] leading-relaxed p-3 shadow-lg z-30"
                       >
-                        <div className="font-bold text-[#FFFFFF] mb-0.5">
+                        <div className="font-semibold text-[#FFFFFF] mb-0.5">
                           Loja verificada
                         </div>
                         <p className="text-[#E6E6E6]">
@@ -462,7 +462,7 @@ export function StoreDetailScreen({
                   fill="#EAB308"
                   aria-hidden="true"
                 />
-                <strong className="font-bold text-[#111111] tabular-nums">
+                <strong className="font-semibold text-[#111111] tabular-nums">
                   {store.rating ? store.rating.toFixed(1).replace('.', ',') : 'Novo'}
                 </strong>
                 <span>
@@ -477,7 +477,7 @@ export function StoreDetailScreen({
                   {profileTags.map((tag) => (
                     <span
                       key={tag}
-                      className="px-2.5 py-1 rounded-full bg-[#F0F0F0] text-[#333333] text-[12px] font-medium leading-none"
+                      className="px-2.5 py-1 rounded-full bg-[#F0F0F0] text-[#333333] text-[13px] font-medium leading-none"
                     >
                       {tag}
                     </span>
@@ -499,7 +499,7 @@ export function StoreDetailScreen({
               <p className="text-[14px] text-[#333333] leading-snug">
                 {store.address}
               </p>
-              <p className="text-[13.5px] font-bold text-[#111111] mt-0.5 tabular-nums">
+              <p className="text-[14px] font-semibold text-[#111111] mt-0.5 tabular-nums">
                 {formatDistanceKm(store.distanceKm)} · {estimateTravelMinutes(store.distanceKm)}
               </p>
             </div>
@@ -510,15 +510,15 @@ export function StoreDetailScreen({
             <details className="group w-full">
               <summary
                 className={`list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]/30 rounded-full ${
-                  store.freeDelivery ? 'w-[calc(50%-5px)]' : 'inline-flex'
-                }`}
+ store.freeDelivery ? 'w-[calc(50%-5px)]' : 'inline-flex'
+ }`}
               >
                 <span
                   className={`w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold transition-colors ${
-                    store.isOpen
-                      ? 'bg-[#DFF3E7] text-[#0B5A31]'
-                      : 'bg-[#F0F0F0] text-[#333333]'
-                  }`}
+ store.isOpen
+ ? 'bg-[#DFF3E7] text-[#0B5A31]'
+ : 'bg-[#F0F0F0] text-[#333333]'
+ }`}
                 >
                   <span>
                     {store.isOpen ? 'Aberta agora' : 'Fechada agora'}
@@ -566,11 +566,11 @@ export function StoreDetailScreen({
               onClick={() => setRouteMapOpen((prev) => !prev)}
               aria-expanded={routeMapOpen}
               aria-controls="zunet-internal-route-map"
-              className={`h-[52px] px-3 rounded-[14px] border text-[14.5px] font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-colors active:scale-[0.98] ${
-                routeMapOpen
-                  ? 'border-[#8E1F32] bg-[#FBEAEC]/60 text-[#111111]'
-                  : 'border-[#D4D4D4] bg-[#FFFFFF] hover:bg-[#F6F6F6] text-[#111111]'
-              }`}
+              className={`h-[52px] px-3 rounded-[14px] border text-[15px] font-medium flex items-center justify-center gap-2 whitespace-nowrap transition-colors active:scale-[0.98] ${
+ routeMapOpen
+ ? 'border-[#8E1F32] bg-[#FBEAEC]/60 text-[#111111]'
+ : 'border-[#D4D4D4] bg-[#FFFFFF] hover:bg-[#F6F6F6] text-[#111111]'
+ }`}
             >
               <MapPin
                 size={18}
@@ -585,11 +585,11 @@ export function StoreDetailScreen({
               href={storeWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`h-[52px] px-3 rounded-[14px] text-[14.5px] font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-colors active:scale-[0.98] ${
-                store.isOpen
-                  ? 'bg-[#0E7A3E] hover:bg-[#0B6432] text-[#FFFFFF]'
-                  : 'border-2 border-[#0E7A3E] bg-[#FFFFFF] hover:bg-[#DFF3E7]/40 text-[#0E7A3E]'
-              }`}
+              className={`h-[52px] px-3 rounded-[14px] text-[15px] font-medium flex items-center justify-center gap-2 whitespace-nowrap transition-colors active:scale-[0.98] ${
+ store.isOpen
+ ? 'bg-[#0E7A3E] hover:bg-[#0B6432] text-[#FFFFFF]'
+ : 'border-2 border-[#0E7A3E] bg-[#FFFFFF] hover:bg-[#DFF3E7]/40 text-[#0E7A3E]'
+ }`}
             >
               <svg
                 width="18"
@@ -625,19 +625,19 @@ export function StoreDetailScreen({
             <button
               type="button"
               onClick={() => setActiveTab('servicos')}
-              className={`flex-1 h-[38px] px-2 rounded-lg text-[12.5px] whitespace-nowrap transition-all flex items-center justify-center gap-1.5 ${
-                activeTab === 'servicos'
-                  ? 'bg-[#FFFFFF] text-[#111111] font-bold border border-[#E4E4E7] shadow-xs'
-                  : 'text-[#555555] font-semibold hover:text-[#111111]'
-              }`}
+              className={`flex-1 h-[38px] px-2 rounded-lg text-[14px] whitespace-nowrap transition-all flex items-center justify-center gap-1.5 ${
+ activeTab === 'servicos'
+ ? 'bg-[#FFFFFF] text-[#111111] font-medium border border-[#E4E4E7] shadow-xs'
+ : 'text-[#555555] font-medium hover:text-[#111111]'
+ }`}
             >
               <span>Serviços e catálogo</span>
               <span
-                className={`text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${
-                  activeTab === 'servicos'
-                    ? 'bg-[#FBEDEE] text-[#9B2F36] font-bold'
-                    : 'bg-[#E4E4E7]/80 text-[#555555]'
-                }`}
+                className={`text-[13px] px-1.5 py-0.5 rounded-full tabular-nums ${
+ activeTab === 'servicos'
+ ? 'bg-[#FBEDEE] text-[#9B2F36] font-semibold'
+ : 'bg-[#E4E4E7]/80 text-[#555555]'
+ }`}
               >
                 {activeServices.length}
               </span>
@@ -646,19 +646,19 @@ export function StoreDetailScreen({
             <button
               type="button"
               onClick={() => setActiveTab('loja')}
-              className={`flex-1 h-[38px] px-2 rounded-lg text-[12.5px] whitespace-nowrap transition-all flex items-center justify-center gap-1.5 ${
-                activeTab === 'loja'
-                  ? 'bg-[#FFFFFF] text-[#111111] font-bold border border-[#E4E4E7] shadow-xs'
-                  : 'text-[#555555] font-semibold hover:text-[#111111]'
-              }`}
+              className={`flex-1 h-[38px] px-2 rounded-lg text-[14px] whitespace-nowrap transition-all flex items-center justify-center gap-1.5 ${
+ activeTab === 'loja'
+ ? 'bg-[#FFFFFF] text-[#111111] font-medium border border-[#E4E4E7] shadow-xs'
+ : 'text-[#555555] font-medium hover:text-[#111111]'
+ }`}
             >
               <span>Loja</span>
               <span
-                className={`text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${
-                  activeTab === 'loja'
-                    ? 'bg-[#FBEDEE] text-[#9B2F36] font-bold'
-                    : 'bg-[#E4E4E7]/80 text-[#555555]'
-                }`}
+                className={`text-[13px] px-1.5 py-0.5 rounded-full tabular-nums ${
+ activeTab === 'loja'
+ ? 'bg-[#FBEDEE] text-[#9B2F36] font-semibold'
+ : 'bg-[#E4E4E7]/80 text-[#555555]'
+ }`}
               >
                 {storeProducts.length}
               </span>
@@ -667,7 +667,7 @@ export function StoreDetailScreen({
 
           {activeTab === 'servicos' ? (
             <div className="pt-4 pb-1">
-              <h2 className="text-[22px] font-extrabold tracking-[-0.4px] text-[#111111] leading-tight">
+              <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-[#111111] leading-tight">
                 Serviços e catálogo
               </h2>
               {deviceChips.length > 0 && (
@@ -685,11 +685,11 @@ export function StoreDetailScreen({
                         key={device}
                         type="button"
                         onClick={() => setSelectedDevice(device)}
-                        className={`shrink-0 rounded-full px-4 py-2.5 text-[14px] font-semibold transition-colors active:scale-[0.98] ${
-                          isSelected
-                            ? 'bg-[#9B2F36] text-[#FFFFFF] border border-[#9B2F36]'
-                            : 'bg-[#FFFFFF] text-[#222222] border border-[#D5D5D8] hover:border-[#9B2F36]/40'
-                        }`}
+                        className={`shrink-0 rounded-full px-4 py-2.5 text-[14px] font-medium transition-colors active:scale-[0.98] ${
+ isSelected
+ ? 'bg-[#9B2F36] text-[#FFFFFF] border border-[#9B2F36]'
+ : 'bg-[#FFFFFF] text-[#222222] border border-[#D5D5D8] hover:border-[#9B2F36]/40'
+ }`}
                       >
                         {device}
                       </button>
@@ -709,10 +709,10 @@ export function StoreDetailScreen({
             </div>
           ) : (
             <div className="flex items-center justify-between gap-2 mt-3 mb-1">
-              <h2 className="text-[15px] font-bold tracking-[-0.2px] text-[#09090B]">
+              <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-[#09090B]">
                 Produtos da loja
               </h2>
-              <span className="text-[12px] font-semibold text-[#52525B] tabular-nums">
+              <span className="text-[13px] font-semibold text-[#52525B] tabular-nums">
                 {filteredProducts.length}{' '}
                 {filteredProducts.length === 1 ? 'item' : 'itens'} · WhatsApp
               </span>
@@ -741,7 +741,7 @@ export function StoreDetailScreen({
                     className="bg-[#FFFFFF] rounded-[20px] p-[18px] flex flex-col gap-2.5 shadow-[0_1px_4px_rgba(0,0,0,0.08)]"
                   >
                     <div>
-                      <h3 className="text-[17px] font-bold text-[#111111] leading-snug">
+                      <h3 className="text-[18px] font-semibold text-[#111111] leading-snug">
                         {srv.name}
                       </h3>
                       <p className="text-[14px] text-[#555555] mt-1 leading-snug">
@@ -763,14 +763,14 @@ export function StoreDetailScreen({
                     <div className="flex items-center justify-between gap-3 mt-1">
                       <div>
                         {showsStartingFrom && (
-                          <div className="text-[12px] text-[#555555] leading-tight">
+                          <div className="text-[13px] text-[#555555] leading-tight">
                             a partir de
                           </div>
                         )}
-                        <div className="text-[22px] font-extrabold text-[#111111] leading-tight tabular-nums">
+                        <div className="text-[22px] font-semibold text-[#111111] leading-tight tabular-nums">
                           {formatBRL(srv.price)}
                         </div>
-                        <div className="text-[12px] text-[#555555] leading-tight mt-0.5 tabular-nums">
+                        <div className="text-[13px] text-[#555555] leading-tight mt-0.5 tabular-nums">
                           {formatTwelveInstallments(srv.price)}
                         </div>
                       </div>
@@ -778,11 +778,11 @@ export function StoreDetailScreen({
                       <button
                         type="button"
                         onClick={() => handleToggleServiceInBag(srv)}
-                        className={`min-h-[44px] px-[22px] rounded-full text-[15px] font-semibold transition-all active:scale-[0.98] inline-flex items-center justify-center gap-1.5 shrink-0 ${
-                          isInBag
-                            ? 'bg-[#E3F3E8] text-[#17623A]'
-                            : 'bg-[#9B2F36] hover:bg-[#82252B] text-[#FFFFFF]'
-                        }`}
+                        className={`min-h-[44px] px-[22px] rounded-full text-[15px] font-medium transition-all active:scale-[0.98] inline-flex items-center justify-center gap-1.5 shrink-0 ${
+ isInBag
+ ? 'bg-[#E3F3E8] text-[#17623A]'
+ : 'bg-[#9B2F36] hover:bg-[#82252B] text-[#FFFFFF]'
+ }`}
                       >
                         {isInBag ? (
                           <>
@@ -806,12 +806,12 @@ export function StoreDetailScreen({
                 return (
                   <div className="bg-[#FBEDEE] rounded-[16px] p-[14px] flex items-center justify-between gap-2.5">
                     <div className="min-w-0">
-                      <div className="text-[14px] font-bold text-[#111111] leading-snug">
+                      <div className="text-[14px] font-semibold text-[#111111] leading-snug">
                         Leve junto: {upsellAccessory.name}
                       </div>
                       <div className="text-[13px] text-[#555555] mt-0.5 leading-snug">
                         <s>{formatBRL(upsellAccessory.price)}</s> por{' '}
-                        <strong className="text-[#7E2128] font-bold">
+                        <strong className="text-[#7E2128] font-semibold">
                           {formatBRL(comboPrice)}
                         </strong>{' '}
                         {hasScreenRepair ? 'com a troca de tela' : 'junto com o reparo'}
@@ -820,11 +820,11 @@ export function StoreDetailScreen({
                     <button
                       type="button"
                       onClick={() => handleToggleServiceInBag(upsellAccessory, comboPrice)}
-                      className={`shrink-0 min-h-[44px] px-4 rounded-full text-[14px] font-semibold transition-all active:scale-[0.98] inline-flex items-center justify-center gap-1 ${
-                        isIncluded
-                          ? 'bg-[#9B2F36] text-[#FFFFFF] border-2 border-[#9B2F36]'
-                          : 'bg-[#FFFFFF] text-[#9B2F36] border-2 border-[#9B2F36] hover:bg-[#FDF2F3]'
-                      }`}
+                      className={`shrink-0 min-h-[44px] px-4 rounded-full text-[14px] font-medium transition-all active:scale-[0.98] inline-flex items-center justify-center gap-1 ${
+ isIncluded
+ ? 'bg-[#9B2F36] text-[#FFFFFF] border-2 border-[#9B2F36]'
+ : 'bg-[#FFFFFF] text-[#9B2F36] border-2 border-[#9B2F36] hover:bg-[#FDF2F3]'
+ }`}
                     >
                       {isIncluded ? (
                         <>
@@ -857,11 +857,11 @@ export function StoreDetailScreen({
                       key={cat}
                       type="button"
                       onClick={() => setProductCategory(cat)}
-                      className={`h-[36px] px-3.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
-                        active
-                          ? 'bg-[#09090B] text-[#FFFFFF] border border-[#09090B] shadow-[0_2px_6px_rgba(9,9,11,0.16)]'
-                          : 'bg-[#FFFFFF] text-[#09090B] border border-[#E4E4E7] hover:border-[#D4D4D8]'
-                      }`}
+                      className={`h-[36px] px-3.5 rounded-full text-[14px] font-medium whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
+ active
+ ? 'bg-[#09090B] text-[#FFFFFF] border border-[#09090B] shadow-[0_2px_6px_rgba(9,9,11,0.16)]'
+ : 'bg-[#FFFFFF] text-[#09090B] border border-[#E4E4E7] hover:border-[#D4D4D8]'
+ }`}
                     >
                       <span
                         className={
@@ -886,7 +886,7 @@ export function StoreDetailScreen({
                   <button
                     type="button"
                     onClick={() => setProductCategory('Todos')}
-                    className="w-full h-[42px] rounded-xl bg-[#09090B] text-[#FFFFFF] text-[13px] font-bold"
+                    className="w-full h-[42px] rounded-xl bg-[#09090B] text-[#FFFFFF] text-[14px] font-medium"
                   >
                     Ver todos os produtos
                   </button>
@@ -929,35 +929,35 @@ export function StoreDetailScreen({
                         )}
 
                         <span
-                          className={`absolute top-1.5 right-1.5 text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap shadow-xs ${
-                            prod.condition === 'Seminovo'
-                              ? 'bg-[#FFFFFF] text-[#09090B] border border-[#E4E4E7]'
-                              : 'bg-[#09090B] text-[#FFFFFF]'
-                          }`}
+                          className={`absolute top-1.5 right-1.5 text-[13px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap shadow-xs ${
+ prod.condition === 'Seminovo'
+ ? 'bg-[#FFFFFF] text-[#09090B] border border-[#E4E4E7]'
+ : 'bg-[#09090B] text-[#FFFFFF]'
+ }`}
                         >
                           {prod.condition}
                         </span>
                       </div>
 
-                      <h3 className="font-bold text-[#09090B] text-[13.5px] leading-tight">
+                      <h3 className="font-semibold text-[#09090B] text-[16px] leading-tight">
                         {prod.name}
                       </h3>
 
                       {prod.condition === 'Seminovo' && prod.batteryHealth ? (
-                        <p className="text-[11.5px] text-[#52525B] mt-1 flex items-center gap-1 flex-wrap leading-snug">
+                        <p className="text-[13px] text-[#52525B] mt-1 flex items-center gap-1 flex-wrap leading-snug">
                           <span>{prod.specs || prod.description}</span>
                           <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center font-bold text-[#09090B] tabular-nums">
+                          <span className="inline-flex items-center font-semibold text-[#09090B] tabular-nums">
                             🔋 {prod.batteryHealth}%
                           </span>
                         </p>
                       ) : (
-                        <p className="text-[11.5px] text-[#52525B] mt-1 leading-snug line-clamp-2">
+                        <p className="text-[13px] text-[#52525B] mt-1 leading-snug line-clamp-2">
                           {prod.specs || prod.description}
                         </p>
                       )}
 
-                      <p className="text-[11px] text-[#52525B] mt-1.5 truncate">
+                      <p className="text-[13px] text-[#52525B] mt-1.5 truncate">
                         {typeof prod.stockQuantity === 'number' && prod.stockQuantity <= 2
                           ? `Últimas ${prod.stockQuantity} un. • ${shortWarranty}`
                           : `Pronta entrega • ${shortWarranty}`}
@@ -965,10 +965,10 @@ export function StoreDetailScreen({
                     </div>
 
                     <div className="mt-2.5 pt-2 border-t border-[#F4F4F5] flex flex-col">
-                      <span className="font-extrabold text-[#09090B] text-[16px] leading-tight tabular-nums">
+                      <span className="font-semibold text-[#09090B] text-[16px] leading-tight tabular-nums">
                         {formatBRL(prod.price)}
                       </span>
-                      <span className="text-[11px] text-[#52525B] leading-tight mt-0.5 tabular-nums truncate">
+                      <span className="text-[13px] text-[#52525B] leading-tight mt-0.5 tabular-nums truncate">
                         {formatInstallment(prod.price)}
                       </span>
 
@@ -977,7 +977,7 @@ export function StoreDetailScreen({
                           href={whatsappBuyUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex-1 h-[36px] bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[12px] font-bold px-2.5 rounded-xl transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                          className="flex-1 h-[36px] bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[14px] font-medium px-2.5 rounded-xl transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
                         >
                           <svg
                             width="14"
@@ -1019,7 +1019,7 @@ export function StoreDetailScreen({
         )}
 
         <div ref={reviewsSectionRef} id="store-reviews-section" className="mt-6 mb-2.5 scroll-mt-4">
-          <h2 className="text-[16px] font-bold tracking-[-0.2px] text-[#111111]">
+          <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-[#111111]">
             Avaliações ({totalReviewsCount})
           </h2>
         </div>
@@ -1038,14 +1038,14 @@ export function StoreDetailScreen({
                 className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-4"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[14px] font-bold text-[#09090B]">{rev.clientName}</span>
-                  <span className="text-[13px] font-bold text-[#A62632] tabular-nums inline-flex items-center gap-1">
+                  <span className="text-[14px] font-semibold text-[#09090B]">{rev.clientName}</span>
+                  <span className="text-[13px] font-semibold text-[#A62632] tabular-nums inline-flex items-center gap-1">
                     <Star size={13} fill="#A62632" className="text-[#A62632]" />
                     {rev.rating.toFixed(1).replace('.', ',')}
                   </span>
                 </div>
                 {rev.aspects.length > 0 && (
-                  <div className="text-[12px] text-[#52525B] mt-1">
+                  <div className="text-[13px] text-[#52525B] mt-1">
                     {rev.aspects.join(' · ')}
                   </div>
                 )}
@@ -1068,14 +1068,14 @@ export function StoreDetailScreen({
               {storeCartItems.length === 1 ? 'serviço' : 'serviços'}
               {storeCartDuration ? ` · ${storeCartDuration}` : ''}
             </div>
-            <div className="text-[20px] font-extrabold text-[#111111] leading-tight tabular-nums">
+            <div className="text-[22px] font-semibold text-[#111111] leading-tight tabular-nums">
               {formatBRL(storeCartTotal)}
             </div>
           </div>
           <button
             type="button"
             onClick={onGoToBag}
-            className="min-h-[48px] px-[26px] rounded-full bg-[#9B2F36] hover:bg-[#82252B] active:scale-[0.98] text-[#FFFFFF] text-[16px] font-bold transition-all shrink-0"
+            className="min-h-[48px] px-[26px] rounded-full bg-[#9B2F36] hover:bg-[#82252B] active:scale-[0.98] text-[#FFFFFF] text-[16px] font-medium transition-all shrink-0"
           >
             Agendar
           </button>
@@ -1087,7 +1087,7 @@ export function StoreDetailScreen({
             <button
               type="button"
               onClick={onGoToBag}
-              className="px-3 py-1.5 rounded-full bg-[#9B2F36] text-[#FFFFFF] text-[12px] font-bold shrink-0"
+              className="px-3 py-1.5 rounded-full bg-[#9B2F36] text-[#FFFFFF] text-[14px] font-medium shrink-0"
             >
               Ver sacola
             </button>
@@ -1130,17 +1130,17 @@ export function TrackOrderScreen({
           >
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
-          <div className="text-[18px] font-extrabold tracking-[-0.4px] text-[#09090B]">
+          <div className="text-[18px] font-semibold tracking-[-0.02em] text-[#09090B]">
             Acompanhar pedido
           </div>
         </div>
 
         {/* Cartão de status escuro */}
         <div className="mt-3 bg-[#09090B] text-[#FFFFFF] rounded-2xl p-4">
-          <div className="text-[12px] text-[#FFFFFF]/75 font-semibold tabular-nums">
+          <div className="text-[13px] text-[#FFFFFF]/75 font-semibold tabular-nums">
             Pedido #{order.code}
           </div>
-          <div className="text-[20px] font-extrabold tracking-[-0.4px] mt-0.5 leading-snug">
+          <div className="text-[22px] font-semibold tracking-[-0.02em] mt-0.5 leading-snug">
             {ORDER_HERO_TITLE[order.status]}
           </div>
           <div className="text-[13px] text-[#FFFFFF]/85 mt-1">
@@ -1174,32 +1174,32 @@ export function TrackOrderScreen({
                 >
                   <div
                     className={`w-[14px] h-[14px] rounded-full shrink-0 z-10 box-border ${
-                      isDone
-                        ? 'bg-[#A62632]'
-                        : isCurrent
-                        ? 'bg-[#FFFFFF] border-4 border-[#A62632]'
-                        : 'bg-[#E4E4E7]'
-                    }`}
+ isDone
+ ? 'bg-[#A62632]'
+ : isCurrent
+ ? 'bg-[#FFFFFF] border-4 border-[#A62632]'
+ : 'bg-[#E4E4E7]'
+ }`}
                   />
                   {!isLast && (
                     <div
                       className={`absolute left-[6px] top-[24px] w-[2px] h-[24px] ${
-                        idx < currentIdx ? 'bg-[#A62632]' : 'bg-[#E4E4E7]'
-                      }`}
+ idx < currentIdx ? 'bg-[#A62632]' : 'bg-[#E4E4E7]'
+ }`}
                     />
                   )}
                   <div
                     className={`flex-1 text-[14px] ${
-                      isCurrent
-                        ? 'font-bold text-[#09090B]'
-                        : isDone
-                        ? 'font-semibold text-[#09090B]'
-                        : 'font-semibold text-[#52525B]'
-                    }`}
+ isCurrent
+ ? 'font-semibold text-[#09090B]'
+ : isDone
+ ? 'font-semibold text-[#09090B]'
+ : 'font-semibold text-[#52525B]'
+ }`}
                   >
                     {ORDER_TIMELINE_LABEL[stepStatus as Exclude<OrderStatus, 'cancelado'>]}
                   </div>
-                  <div className="text-[12px] text-[#52525B] tabular-nums">
+                  <div className="text-[13px] text-[#52525B] tabular-nums">
                     {isCurrent ? 'Agora' : event?.timestamp ?? ''}
                   </div>
                 </div>
@@ -1213,19 +1213,19 @@ export function TrackOrderScreen({
           {store ? (
             <StoreAvatar store={store} size="md" />
           ) : (
-            <div className="w-12 h-12 rounded-xl bg-[#09090B] text-[#FFFFFF] flex items-center justify-center font-extrabold">
+            <div className="w-12 h-12 rounded-xl bg-[#09090B] text-[#FFFFFF] flex items-center justify-center font-semibold">
               ZN
             </div>
           )}
           <div className="flex-1 min-w-0">
-            <div className="text-[15px] font-bold text-[#09090B] truncate">
+            <div className="text-[15px] font-semibold text-[#09090B] truncate">
               {order.storeName}
             </div>
-            <div className="text-[12px] text-[#52525B] mt-0.5">
+            <div className="text-[13px] text-[#52525B] mt-0.5">
               {order.serviceName} · {order.warrantyDays} dias de garantia
             </div>
             {store && (
-              <div className="text-[12px] text-[#52525B] mt-0.5 truncate">
+              <div className="text-[13px] text-[#52525B] mt-0.5 truncate">
                 {store.address}
               </div>
             )}
@@ -1246,14 +1246,14 @@ export function TrackOrderScreen({
           </div>
           {order.quoteNote && (
             <div className="pt-1 text-[13px] text-[#09090B] bg-[#F8F8F9] border border-[#E4E4E7] rounded-xl p-2.5">
-              <span className="text-[11px] font-bold text-[#52525B] block">
+              <span className="text-[13px] font-semibold text-[#52525B] block">
                 Orçamento da loja
               </span>
               {order.quoteNote}
             </div>
           )}
           <div className="flex justify-between pt-2.5 border-t border-[#E4E4E7] text-[15px]">
-            <span className="font-bold text-[#09090B]">Total</span>
+            <span className="font-semibold text-[#09090B]">Total</span>
             <strong className="tabular-nums text-[#09090B]">
               {order.total > 0 ? formatBRL(order.total) : 'Sob orçamento'}
             </strong>
@@ -1264,7 +1264,7 @@ export function TrackOrderScreen({
           <button
             type="button"
             onClick={() => onOpenReview(order.id)}
-            className="mt-3 w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-bold transition-colors"
+            className="mt-3 w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-medium transition-colors"
           >
             Avaliar serviço
           </button>
@@ -1277,7 +1277,7 @@ export function TrackOrderScreen({
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full h-[48px] rounded-xl bg-[#09090B] hover:bg-[#09090B]/90 text-[#FFFFFF] text-[15px] font-bold flex items-center justify-center transition-colors"
+          className="w-full h-[48px] rounded-xl bg-[#09090B] hover:bg-[#09090B]/90 text-[#FFFFFF] text-[15px] font-medium flex items-center justify-center transition-colors"
         >
           Falar com a loja no WhatsApp
         </a>
@@ -1348,7 +1348,7 @@ export function ReviewOrderScreen({
           >
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
-          <div className="text-[18px] font-extrabold tracking-[-0.4px] text-[#09090B]">
+          <div className="text-[18px] font-semibold tracking-[-0.02em] text-[#09090B]">
             Avaliar serviço
           </div>
         </div>
@@ -1356,14 +1356,14 @@ export function ReviewOrderScreen({
         <div className="mt-3 bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-3.5 flex gap-3 items-center">
           {store && <StoreAvatar store={store} size="md" />}
           <div>
-            <div className="text-[15px] font-bold text-[#09090B]">{order.storeName}</div>
-            <div className="text-[12px] text-[#52525B] mt-0.5">
+            <div className="text-[15px] font-semibold text-[#09090B]">{order.storeName}</div>
+            <div className="text-[13px] text-[#52525B] mt-0.5">
               {order.serviceName} · Pedido #{order.code}
             </div>
           </div>
         </div>
 
-        <h1 className="text-[21px] font-extrabold tracking-[-0.5px] text-center text-[#09090B] mt-7">
+        <h1 className="text-[22px] font-bold tracking-[-0.02em] text-center text-[#09090B] mt-7">
           Como foi sua experiência?
         </h1>
 
@@ -1389,7 +1389,7 @@ export function ReviewOrderScreen({
           })}
         </div>
 
-        <div className="text-[13px] font-bold text-[#09090B] mt-6">O que mais pesou?</div>
+        <div className="text-[13px] font-semibold text-[#09090B] mt-6">O que mais pesou?</div>
         <div className="flex gap-2 flex-wrap mt-2">
           {ASPECT_OPTIONS.map((item) => {
             const active = aspects.includes(item);
@@ -1398,11 +1398,11 @@ export function ReviewOrderScreen({
                 key={item}
                 type="button"
                 onClick={() => toggleAspect(item)}
-                className={`h-[40px] px-4 rounded-full text-[13.5px] font-semibold transition-colors ${
-                  active
-                    ? 'bg-[#09090B] text-[#FFFFFF]'
-                    : 'bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B]'
-                }`}
+                className={`h-[40px] px-4 rounded-full text-[14px] font-medium transition-colors ${
+ active
+ ? 'bg-[#09090B] text-[#FFFFFF]'
+ : 'bg-[#FFFFFF] border border-[#E4E4E7] text-[#09090B]'
+ }`}
               >
                 {item}
               </button>
@@ -1411,13 +1411,13 @@ export function ReviewOrderScreen({
         </div>
 
         <label className="block mt-5">
-          <span className="text-[13px] font-bold text-[#09090B]">Comentário (opcional)</span>
+          <span className="text-[13px] font-semibold text-[#09090B]">Comentário (opcional)</span>
           <textarea
             rows={3}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder="Conte como foi"
-            className="block w-full mt-1.5 p-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[14.5px] text-[#09090B] outline-none focus:border-[#A62632] resize-none"
+            className="block w-full mt-1.5 p-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[15px] text-[#09090B] outline-none focus:border-[#A62632] resize-none"
           />
         </label>
 
@@ -1432,7 +1432,7 @@ export function ReviewOrderScreen({
         <button
           type="button"
           onClick={handleSubmit}
-          className="w-full h-[50px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-bold transition-colors"
+          className="w-full h-[50px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-medium transition-colors"
         >
           Enviar avaliação
         </button>
@@ -1520,7 +1520,7 @@ export function ProfileSubScreen({
           >
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
-          <div className="text-[18px] font-extrabold tracking-[-0.4px] text-[#09090B]">
+          <div className="text-[18px] font-semibold tracking-[-0.02em] text-[#09090B]">
             {titles[view]}
           </div>
         </div>
@@ -1528,16 +1528,16 @@ export function ProfileSubScreen({
         {view === 'edit' && (
           <div className="mt-4 space-y-3">
             <label className="block">
-              <span className="text-[13px] font-bold text-[#09090B]">Nome</span>
+              <span className="text-[13px] font-semibold text-[#09090B]">Nome</span>
               <input
                 type="text"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[14.5px] text-[#09090B] outline-none focus:border-[#A62632]"
+                className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[15px] text-[#09090B] outline-none focus:border-[#A62632]"
               />
             </label>
             <label className="block">
-              <span className="text-[13px] font-bold text-[#09090B]">Celular / WhatsApp</span>
+              <span className="text-[13px] font-semibold text-[#09090B]">Celular / WhatsApp</span>
               <input
                 type="tel"
                 inputMode="numeric"
@@ -1545,16 +1545,16 @@ export function ProfileSubScreen({
                 value={editPhone}
                 onChange={(e) => setEditPhone(formatPhoneBR(e.target.value))}
                 placeholder="(99) 99999-9999"
-                className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[14.5px] text-[#09090B] outline-none focus:border-[#A62632]"
+                className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[15px] text-[#09090B] outline-none focus:border-[#A62632]"
               />
             </label>
             <label className="block">
-              <span className="text-[13px] font-bold text-[#09090B]">E-mail</span>
+              <span className="text-[13px] font-semibold text-[#09090B]">E-mail</span>
               <input
                 type="email"
                 value={currentUser?.email ?? ''}
                 disabled
-                className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#E4E4E7] bg-[#F4F4F5] text-[14.5px] text-[#52525B]"
+                className="w-full h-[46px] mt-1.5 px-3.5 rounded-xl border border-[#E4E4E7] bg-[#F4F4F5] text-[15px] text-[#52525B]"
               />
             </label>
             {savedMsg && (
@@ -1569,7 +1569,7 @@ export function ProfileSubScreen({
                 updateClientProfile({ name: editName, phone: editPhone });
                 setSavedMsg('Dados atualizados com sucesso.');
               }}
-              className="w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-bold transition-colors"
+              className="w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-medium transition-colors"
             >
               Salvar alterações
             </button>
@@ -1591,7 +1591,7 @@ export function ProfileSubScreen({
                   className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-4 flex items-center justify-between gap-2"
                 >
                   <div>
-                    <div className="text-[14px] font-bold text-[#09090B]">{addr.label}</div>
+                    <div className="text-[14px] font-semibold text-[#09090B]">{addr.label}</div>
                     <div className="text-[13px] text-[#52525B] mt-0.5">
                       {addr.street} · {addr.neighborhood} · {addr.city}
                     </div>
@@ -1609,7 +1609,7 @@ export function ProfileSubScreen({
             )}
 
             <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-4 space-y-3 mt-4">
-              <div className="text-[14px] font-bold text-[#09090B]">Adicionar endereço</div>
+              <div className="text-[14px] font-semibold text-[#09090B]">Adicionar endereço</div>
               <input
                 type="text"
                 value={addrLabel}
@@ -1639,7 +1639,7 @@ export function ProfileSubScreen({
                 className="w-full h-[46px] px-3.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] text-[14px] text-[#09090B] outline-none focus:border-[#A62632]"
               />
               {addrError && (
-                <p className="text-[12px] font-medium text-[#A8203A]">{addrError}</p>
+                <p className="text-[13px] font-medium text-[#A8203A]">{addrError}</p>
               )}
               <button
                 type="button"
@@ -1663,7 +1663,7 @@ export function ProfileSubScreen({
                   setAddrStreet('');
                   setAddrNeighborhood('');
                 }}
-                className="w-full h-[46px] rounded-xl bg-[#09090B] text-[#FFFFFF] text-[14px] font-bold flex items-center justify-center gap-1.5"
+                className="w-full h-[46px] rounded-xl bg-[#09090B] text-[#FFFFFF] text-[14px] font-medium flex items-center justify-center gap-1.5"
               >
                 <Plus size={18} /> Salvar endereço
               </button>
@@ -1686,8 +1686,8 @@ export function ProfileSubScreen({
                   <CreditCard size={18} />
                 </div>
                 <div className="flex-1">
-                  <div className="text-[14px] font-bold text-[#09090B]">{method}</div>
-                  <div className="text-[12px] text-[#52525B]">
+                  <div className="text-[14px] font-semibold text-[#09090B]">{method}</div>
+                  <div className="text-[13px] text-[#52525B]">
                     Aceito em todas as lojas ativas na ZUNET
                   </div>
                 </div>
@@ -1720,10 +1720,10 @@ export function ProfileSubScreen({
                     >
                       <StoreAvatar store={store} size="md" />
                       <div className="min-w-0">
-                        <div className="text-[15px] font-bold text-[#09090B] truncate">
+                        <div className="text-[15px] font-semibold text-[#09090B] truncate">
                           {store.name}
                         </div>
-                        <div className="text-[12px] text-[#52525B] mt-0.5">
+                        <div className="text-[13px] text-[#52525B] mt-0.5">
                           {store.neighborhood} ·{' '}
                           {summary.minPrice !== null
                             ? `a partir de ${formatBRL(summary.minPrice)}`
@@ -1761,15 +1761,15 @@ export function ProfileSubScreen({
                   className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-4"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="text-[15px] font-bold text-[#09090B]">{ord.serviceName}</div>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#FDF2F3] text-[#A62632] text-[12px] font-bold">
+                    <div className="text-[15px] font-semibold text-[#09090B]">{ord.serviceName}</div>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#FDF2F3] text-[#A62632] text-[13px] font-semibold">
                       {ord.warrantyDays} dias
                     </span>
                   </div>
                   <div className="text-[13px] text-[#52525B] mt-1">
                     {ord.storeName} · {ord.deviceModel}
                   </div>
-                  <div className="text-[12px] text-[#52525B] mt-2 pt-2 border-t border-[#E4E4E7] flex justify-between">
+                  <div className="text-[13px] text-[#52525B] mt-2 pt-2 border-t border-[#E4E4E7] flex justify-between">
                     <span>Pedido #{ord.code}</span>
                     <span>Emitida em {formatShortDate(ord.createdAt)}</span>
                   </div>
@@ -1782,7 +1782,7 @@ export function ProfileSubScreen({
         {view === 'help' && (
           <div className="mt-4 space-y-3">
             <div className="bg-[#FFFFFF] border border-[#E4E4E7] rounded-2xl p-4 space-y-3">
-              <div className="flex items-center gap-2 text-[15px] font-bold text-[#09090B]">
+              <div className="flex items-center gap-2 text-[15px] font-semibold text-[#09090B]">
                 <HelpCircle size={18} className="text-[#A62632]" />
                 <span>Enviar mensagem ao suporte ZUNET</span>
               </div>
@@ -1814,7 +1814,7 @@ export function ProfileSubScreen({
                   setTicketMessage('');
                   setTicketSent(true);
                 }}
-                className="w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[14px] font-bold transition-colors"
+                className="w-full h-[48px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[14px] font-medium transition-colors"
               >
                 Enviar chamado
               </button>
@@ -1823,13 +1823,13 @@ export function ProfileSubScreen({
         )}
 
         {view === 'terms' && (
-          <div className="mt-4 bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-5 space-y-4 text-[13.5px] text-[#4B5563] leading-relaxed">
+          <div className="mt-4 bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-5 space-y-4 text-[14px] text-[#4B5563] leading-relaxed">
             <div className="pb-3 border-b border-[#F3F4F6]">
-              <h2 className="text-[17px] font-extrabold text-[#111827] tracking-[-0.3px]">
+              <h2 className="text-[18px] font-semibold text-[#111827] tracking-[-0.01em]">
                 Termos de Uso e Privacidade — ZUNET
               </h2>
               <p className="mt-2">
-                A <strong className="font-bold text-[#111827]">ZUNET (zunet.com.br)</strong> é uma
+                A <strong className="font-semibold text-[#111827]">ZUNET (zunet.com.br)</strong> é uma
                 plataforma que conecta clientes a lojas de celulares e assistências técnicas
                 parceiras, facilitando a busca por produtos, serviços de reparo e soluções para
                 dispositivos móveis.
@@ -1837,7 +1837,7 @@ export function ProfileSubScreen({
             </div>
 
             <section className="space-y-1.5">
-              <h3 className="text-[14px] font-bold text-[#111827]">
+              <h3 className="text-[16px] font-semibold text-[#111827]">
                 1. Lojas e serviços
               </h3>
               <p>
@@ -1850,7 +1850,7 @@ export function ProfileSubScreen({
             </section>
 
             <section className="space-y-1.5">
-              <h3 className="text-[14px] font-bold text-[#111827]">
+              <h3 className="text-[16px] font-semibold text-[#111827]">
                 2. Garantia dos serviços
               </h3>
               <p>
@@ -1863,7 +1863,7 @@ export function ProfileSubScreen({
             </section>
 
             <section className="space-y-1.5">
-              <h3 className="text-[14px] font-bold text-[#111827]">
+              <h3 className="text-[16px] font-semibold text-[#111827]">
                 3. Proteção e compartilhamento de dados
               </h3>
               <p>
@@ -1875,7 +1875,7 @@ export function ProfileSubScreen({
             </section>
 
             <section className="space-y-1.5">
-              <h3 className="text-[14px] font-bold text-[#111827]">
+              <h3 className="text-[16px] font-semibold text-[#111827]">
                 4. Privacidade e segurança
               </h3>
               <p>
@@ -1886,7 +1886,7 @@ export function ProfileSubScreen({
             </section>
 
             <section className="space-y-1.5">
-              <h3 className="text-[14px] font-bold text-[#111827]">
+              <h3 className="text-[16px] font-semibold text-[#111827]">
                 5. Responsabilidades
               </h3>
               <p>
@@ -1897,7 +1897,7 @@ export function ProfileSubScreen({
             </section>
 
             <section className="space-y-1.5">
-              <h3 className="text-[14px] font-bold text-[#111827]">
+              <h3 className="text-[16px] font-semibold text-[#111827]">
                 6. Atualizações dos termos
               </h3>
               <p>
@@ -1908,7 +1908,7 @@ export function ProfileSubScreen({
             </section>
 
             <div className="pt-3 border-t border-[#F3F4F6]">
-              <p className="text-[13px] font-bold text-[#111827]">
+              <p className="text-[13px] font-semibold text-[#111827]">
                 ZUNET — Conectando você às melhores soluções para seu celular.
               </p>
             </div>

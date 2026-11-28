@@ -502,12 +502,12 @@ export function AuthScreen({
         <header
           data-theme-static="true"
           className={`shrink-0 zunet-safe-top border-b z-20 transition-colors duration-200 ${
-            isRedTheme
-              ? 'bg-[#B01E23] text-[#FFFFFF] border-[#FFFFFF]/15'
-              : isDarkTheme
-              ? 'bg-[#09090B] text-[#F4F4F5] border-[#24242C]'
-              : 'bg-[#FFFFFF] text-[#09090B] border-[#E4E4E7]'
-          }`}
+ isRedTheme
+ ? 'bg-[#B01E23] text-[#FFFFFF] border-[#FFFFFF]/15'
+ : isDarkTheme
+ ? 'bg-[#09090B] text-[#F4F4F5] border-[#24242C]'
+ : 'bg-[#FFFFFF] text-[#09090B] border-[#E4E4E7]'
+ }`}
         >
           <div className="grid grid-cols-[1fr_auto_1fr] items-center h-[64px] px-4">
             <button
@@ -515,8 +515,8 @@ export function AuthScreen({
               onClick={handleGoHome}
               aria-label="Voltar para o início"
               className={`justify-self-start w-[44px] h-[44px] -ml-2.5 flex items-center justify-center ${
-                isRedTheme || isDarkTheme ? 'text-[#FFFFFF]' : 'text-[#16181D]'
-              }`}
+ isRedTheme || isDarkTheme ? 'text-[#FFFFFF]' : 'text-[#16181D]'
+ }`}
             >
               <ChevronLeft size={24} strokeWidth={2} />
             </button>
@@ -552,7 +552,7 @@ export function AuthScreen({
             <button
               type="button"
               onClick={onBackToActiveRole}
-              className="mt-3 h-[44px] px-3 rounded-[12px] border border-[#E3E4E8] bg-white text-[13px] font-semibold text-[#16181D] inline-flex items-center gap-2"
+              className="mt-3 h-[44px] px-3 rounded-[12px] border border-[#E3E4E8] bg-white text-[14px] font-medium text-[#16181D] inline-flex items-center gap-2"
             >
               <ArrowLeft size={16} />
               <span>Voltar para {activeOtherRoleLabel}</span>
@@ -569,13 +569,13 @@ export function AuthScreen({
                   setResetError(null);
                   setResetSuccess(null);
                 }}
-                className="h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-[14px] font-semibold text-[#5F6368]"
+                className="h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-[14px] font-medium text-[#5F6368]"
               >
                 <ArrowLeft size={18} />
                 <span>Voltar para entrar</span>
               </button>
 
-              <h1 className="text-[24px] font-extrabold tracking-[-0.6px] text-[#16181D] mt-2 leading-tight">
+              <h1 className="text-[24px] font-bold tracking-[-0.02em] text-[#16181D] mt-2 leading-tight">
                 Redefinir senha
               </h1>
               <p className="text-[14px] text-[#5F6368] mt-1 leading-relaxed">
@@ -586,7 +586,7 @@ export function AuthScreen({
                 <div className="block">
                   <label
                     htmlFor="reset-email"
-                    className="block text-[13px] font-semibold text-[#16181D]"
+                    className="block text-[13px] font-medium text-[#16181D]"
                   >
                     E-mail
                   </label>
@@ -605,14 +605,14 @@ export function AuthScreen({
                       }}
                       placeholder="voce@email.com"
                       className={`w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
-                        resetError
-                          ? 'border-[#C42A44]'
-                          : 'border-[#D5D8DF] focus:border-[var(--brand)]'
-                      }`}
+ resetError
+ ? 'border-[#C42A44]'
+ : 'border-[#D5D8DF] focus:border-[var(--brand)]'
+ }`}
                     />
                   </div>
                   {resetError && (
-                    <p className="mt-1.5 text-[12px] font-medium text-[#A8203A]">
+                    <p className="mt-1.5 text-[13px] font-medium text-[#A8203A]">
                       {resetError}
                     </p>
                   )}
@@ -626,7 +626,7 @@ export function AuthScreen({
 
                 <button
                   type="submit"
-                  className="w-full h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[16px] font-bold transition-colors"
+                  className="w-full h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[16px] font-medium transition-colors"
                 >
                   Enviar link de redefinição
                 </button>
@@ -643,13 +643,13 @@ export function AuthScreen({
                   clearErrors();
                   setView('login');
                 }}
-                className="h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-[14px] font-semibold text-[#5F6368]"
+                className="h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-[14px] font-medium text-[#5F6368]"
               >
                 <ArrowLeft size={18} />
                 <span>Voltar para entrar</span>
               </button>
 
-              <h1 className="text-[24px] font-extrabold tracking-[-0.6px] text-[#16181D] mt-1 leading-tight">
+              <h1 className="text-[24px] font-bold tracking-[-0.02em] text-[#16181D] mt-1 leading-tight">
                 Crie sua conta grátis.
               </h1>
               <p className="text-[14px] text-[#4B5563] mt-1 leading-relaxed">
@@ -660,7 +660,7 @@ export function AuthScreen({
                 <div>
                   <label
                     htmlFor="signup-name"
-                    className="block text-[13px] font-semibold text-[#16181D]"
+                    className="block text-[13px] font-medium text-[#16181D]"
                   >
                     Nome
                   </label>
@@ -679,14 +679,14 @@ export function AuthScreen({
                       }}
                       placeholder="Seu nome completo"
                       className={`w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
-                        nameError
-                          ? 'border-[#C42A44]'
-                          : 'border-[#D5D8DF] focus:border-[var(--brand)]'
-                      }`}
+ nameError
+ ? 'border-[#C42A44]'
+ : 'border-[#D5D8DF] focus:border-[var(--brand)]'
+ }`}
                     />
                   </div>
                   {nameError && (
-                    <p className="mt-1 text-[12px] font-medium text-[#A8203A]">
+                    <p className="mt-1 text-[13px] font-medium text-[#A8203A]">
                       {nameError}
                     </p>
                   )}
@@ -695,7 +695,7 @@ export function AuthScreen({
                 <div>
                   <label
                     htmlFor="signup-email"
-                    className="block text-[13px] font-semibold text-[#16181D]"
+                    className="block text-[13px] font-medium text-[#16181D]"
                   >
                     E-mail
                   </label>
@@ -714,14 +714,14 @@ export function AuthScreen({
                       }}
                       placeholder="voce@email.com"
                       className={`w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
-                        emailError
-                          ? 'border-[#C42A44]'
-                          : 'border-[#D5D8DF] focus:border-[var(--brand)]'
-                      }`}
+ emailError
+ ? 'border-[#C42A44]'
+ : 'border-[#D5D8DF] focus:border-[var(--brand)]'
+ }`}
                     />
                   </div>
                   {emailError && (
-                    <p className="mt-1 text-[12px] font-medium text-[#A8203A]">
+                    <p className="mt-1 text-[13px] font-medium text-[#A8203A]">
                       {emailError}
                     </p>
                   )}
@@ -730,7 +730,7 @@ export function AuthScreen({
                 <div>
                   <label
                     htmlFor="signup-neighborhood"
-                    className="block text-[13px] font-semibold text-[#16181D]"
+                    className="block text-[13px] font-medium text-[#16181D]"
                   >
                     Bairro
                   </label>
@@ -753,14 +753,14 @@ export function AuthScreen({
                       }}
                       placeholder="Digite o seu bairro"
                       className={`w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
-                        neighborhoodError
-                          ? 'border-[#C42A44]'
-                          : 'border-[#D5D8DF] focus:border-[var(--brand)]'
-                      }`}
+ neighborhoodError
+ ? 'border-[#C42A44]'
+ : 'border-[#D5D8DF] focus:border-[var(--brand)]'
+ }`}
                     />
                   </div>
                   {neighborhoodError && (
-                    <p className="mt-1 text-[12px] font-medium text-[#A8203A]">
+                    <p className="mt-1 text-[13px] font-medium text-[#A8203A]">
                       {neighborhoodError}
                     </p>
                   )}
@@ -769,7 +769,7 @@ export function AuthScreen({
                 <div>
                   <label
                     htmlFor="signup-phone"
-                    className="block text-[13px] font-semibold text-[#16181D]"
+                    className="block text-[13px] font-medium text-[#16181D]"
                   >
                     Celular
                   </label>
@@ -790,14 +790,14 @@ export function AuthScreen({
                       }}
                       placeholder="(99) 99999-9999"
                       className={`w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
-                        phoneError
-                          ? 'border-[#C42A44]'
-                          : 'border-[#D5D8DF] focus:border-[var(--brand)]'
-                      }`}
+ phoneError
+ ? 'border-[#C42A44]'
+ : 'border-[#D5D8DF] focus:border-[var(--brand)]'
+ }`}
                     />
                   </div>
                   {phoneError && (
-                    <p className="mt-1 text-[12px] font-medium text-[#A8203A]">
+                    <p className="mt-1 text-[13px] font-medium text-[#A8203A]">
                       {phoneError}
                     </p>
                   )}
@@ -806,7 +806,7 @@ export function AuthScreen({
                 <div>
                   <label
                     htmlFor="signup-password"
-                    className="block text-[13px] font-semibold text-[#16181D]"
+                    className="block text-[13px] font-medium text-[#16181D]"
                   >
                     Senha
                   </label>
@@ -825,10 +825,10 @@ export function AuthScreen({
                       }}
                       placeholder="Mínimo de 8 caracteres"
                       className={`w-full h-[48px] pl-10 pr-12 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
-                        passwordError
-                          ? 'border-[#C42A44]'
-                          : 'border-[#D5D8DF] focus:border-[var(--brand)]'
-                      }`}
+ passwordError
+ ? 'border-[#C42A44]'
+ : 'border-[#D5D8DF] focus:border-[var(--brand)]'
+ }`}
                     />
                     <button
                       type="button"
@@ -841,7 +841,7 @@ export function AuthScreen({
                     </button>
                   </div>
                   {passwordError && (
-                    <p className="mt-1 text-[12px] font-medium text-[#A8203A]">
+                    <p className="mt-1 text-[13px] font-medium text-[#A8203A]">
                       {passwordError}
                     </p>
                   )}
@@ -849,7 +849,7 @@ export function AuthScreen({
 
                 <button
                   type="submit"
-                  className="w-full h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[16px] font-bold transition-colors mt-1"
+                  className="w-full h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[16px] font-medium transition-colors mt-1"
                 >
                   Criar conta gratuita
                 </button>
@@ -860,7 +860,7 @@ export function AuthScreen({
           {/* ===================== MODO: ENTRAR ===================== */}
           {view === 'login' && (
             <>
-              <h1 className="text-[24px] font-extrabold tracking-[-0.6px] text-[#16181D] mt-4 leading-tight">
+              <h1 className="text-[24px] font-bold tracking-[-0.02em] text-[#16181D] mt-4 leading-tight">
                 {isMestrePortal
                   ? 'Acesso Admin mestre'
                   : isAdminPortal
@@ -883,7 +883,7 @@ export function AuthScreen({
                 <div>
                   <label
                     htmlFor="login-email"
-                    className="block text-[13px] font-semibold text-[#16181D]"
+                    className="block text-[13px] font-medium text-[#16181D]"
                   >
                     E-mail
                   </label>
@@ -903,14 +903,14 @@ export function AuthScreen({
                       }}
                       placeholder="voce@email.com"
                       className={`w-full h-[48px] pl-10 pr-3.5 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
-                        emailError
-                          ? 'border-[#C42A44]'
-                          : 'border-[#D5D8DF] focus:border-[var(--brand)]'
-                      }`}
+ emailError
+ ? 'border-[#C42A44]'
+ : 'border-[#D5D8DF] focus:border-[var(--brand)]'
+ }`}
                     />
                   </div>
                   {emailError && (
-                    <p className="mt-1 text-[12px] font-medium text-[#A8203A]">
+                    <p className="mt-1 text-[13px] font-medium text-[#A8203A]">
                       {emailError}
                     </p>
                   )}
@@ -919,7 +919,7 @@ export function AuthScreen({
                 <div>
                   <label
                     htmlFor="login-password"
-                    className="block text-[13px] font-semibold text-[#16181D]"
+                    className="block text-[13px] font-medium text-[#16181D]"
                   >
                     Senha
                   </label>
@@ -939,10 +939,10 @@ export function AuthScreen({
                       }}
                       placeholder="Digite sua senha"
                       className={`w-full h-[48px] pl-10 pr-12 rounded-[12px] border bg-white text-[15px] text-[#16181D] outline-none ${
-                        passwordError
-                          ? 'border-[#C42A44]'
-                          : 'border-[#D5D8DF] focus:border-[var(--brand)]'
-                      }`}
+ passwordError
+ ? 'border-[#C42A44]'
+ : 'border-[#D5D8DF] focus:border-[var(--brand)]'
+ }`}
                     />
                     <button
                       type="button"
@@ -955,7 +955,7 @@ export function AuthScreen({
                     </button>
                   </div>
                   {passwordError && (
-                    <p className="mt-1 text-[12px] font-medium text-[#A8203A]">
+                    <p className="mt-1 text-[13px] font-medium text-[#A8203A]">
                       {passwordError}
                     </p>
                   )}
@@ -963,13 +963,13 @@ export function AuthScreen({
 
                 {isMasterFirstSetup && (
                   <div className="space-y-3">
-                    <div className="rounded-[12px] bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-[12.5px] font-medium text-[#991B1B] leading-relaxed">
+                    <div className="rounded-[12px] bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-[13px] font-medium text-[#991B1B] leading-relaxed">
                       Primeiro acesso MASTER ADMIN: defina sua senha de administrador (mín. 8 caracteres) para liberar acesso direto a todos os módulos, incluindo Banners e Rodízio de Lojas.
                     </div>
                     <div>
                       <label
                         htmlFor="login-confirm-master-password"
-                        className="block text-[13px] font-semibold text-[#16181D]"
+                        className="block text-[13px] font-medium text-[#16181D]"
                       >
                         Confirmar senha MASTER ADMIN
                       </label>
@@ -1013,7 +1013,7 @@ export function AuthScreen({
                       setResetSuccess(null);
                       setView('reset');
                     }}
-                    className="min-h-[44px] px-1 text-[13px] font-semibold text-[var(--brand)] hover:underline"
+                    className="min-h-[44px] px-1 text-[14px] font-medium text-[var(--brand)] hover:underline"
                   >
                     Esqueci minha senha
                   </button>
@@ -1028,7 +1028,7 @@ export function AuthScreen({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] disabled:opacity-60 text-white text-[16px] font-bold transition-colors inline-flex items-center justify-center gap-2"
+                  className="w-full h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] disabled:opacity-60 text-white text-[16px] font-medium transition-colors inline-flex items-center justify-center gap-2"
                 >
                   {submitting && <Loader2 size={18} className="animate-spin" />}
                   <span>
@@ -1050,7 +1050,7 @@ export function AuthScreen({
                   {/* Separador "ou" */}
                   <div className="flex items-center gap-3 my-4">
                     <div className="flex-1 h-px bg-[#E3E4E8]" />
-                    <span className="text-[12px] font-semibold text-[#5F6368]">
+                    <span className="text-[13px] font-semibold text-[#5F6368]">
                       ou
                     </span>
                     <div className="flex-1 h-px bg-[#E3E4E8]" />
@@ -1061,7 +1061,7 @@ export function AuthScreen({
                     type="button"
                     disabled={submitting}
                     onClick={handleGoogleLogin}
-                    className="w-full h-[50px] mb-2.5 rounded-[14px] border border-[#D5D8DF] bg-white hover:bg-[#F8F8F9] disabled:opacity-60 text-[#16181D] text-[15px] font-bold transition-colors flex items-center justify-center gap-2.5"
+                    className="w-full h-[50px] mb-2.5 rounded-[14px] border border-[#D5D8DF] bg-white hover:bg-[#F8F8F9] disabled:opacity-60 text-[#16181D] text-[15px] font-medium transition-colors flex items-center justify-center gap-2.5"
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
                       <path
@@ -1091,7 +1091,7 @@ export function AuthScreen({
                       clearErrors();
                       setView('signup');
                     }}
-                    className="w-full h-[50px] rounded-[14px] border border-[#D5D8DF] bg-white hover:bg-[#FAFAFB] text-[#16181D] text-[15px] font-bold transition-colors"
+                    className="w-full h-[50px] rounded-[14px] border border-[#D5D8DF] bg-white hover:bg-[#FAFAFB] text-[#16181D] text-[15px] font-medium transition-colors"
                   >
                     Criar conta
                   </button>
@@ -1100,7 +1100,7 @@ export function AuthScreen({
                   <button
                     type="button"
                     onClick={handleGuestClick}
-                    className="w-full min-h-[46px] mt-1.5 text-[14px] font-semibold text-[#5F6368] hover:text-[#16181D] transition-colors"
+                    className="w-full min-h-[46px] mt-1.5 text-[14px] font-medium text-[#5F6368] hover:text-[#16181D] transition-colors"
                   >
                     Continuar sem conta
                   </button>
@@ -1115,12 +1115,12 @@ export function AuthScreen({
           <button
             type="button"
             onClick={onStartStoreRegistration}
-            className="min-h-[44px] px-3 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#52525B] hover:text-[#09090B]"
+            className="min-h-[44px] px-3 flex items-center justify-center gap-1.5 text-[14px] font-medium text-[#52525B] hover:text-[#09090B]"
           >
             <StoreIcon size={16} className="text-[#A62632] shrink-0" />
             <span>
               Tem uma loja?{' '}
-              <strong className="text-[#A62632] font-bold">
+              <strong className="text-[#A62632] font-semibold">
                 Quero vender na ZUNET
               </strong>
             </span>

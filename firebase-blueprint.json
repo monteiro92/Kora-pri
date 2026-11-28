@@ -804,6 +804,110 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "StoreCategoryDoc": {
+      "title": "StoreCategoryDoc",
+      "description": "Custom product category scoped to a single store.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Category document ID."
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent store ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Store owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Category display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["id", "storeId", "ownerId", "name", "createdAt", "updatedAt"]
+    },
+    "NotificationDoc": {
+      "title": "NotificationDoc",
+      "description": "User-scoped notification item.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Notification document ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target user Firebase Auth UID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["pedido", "promocao", "reparo", "loja", "sistema"],
+          "description": "Notification type."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Notification title."
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Notification body text."
+        },
+        "read": {
+          "type": "boolean",
+          "description": "Whether the notification has been read."
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional related order ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["id", "userId", "type", "title", "body", "read", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -815,13 +919,17 @@
       "schema": { "$ref": "#/entities/UserPrivateInfo" },
       "description": "Isolated PII subcollection (email, phone, neighborhood) accessible only to owner or admin."
     },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationDoc" },
+      "description": "Private user notifications accessible only to the owning user or admin."
+    },
     "/admins/{userId}": {
       "schema": { "$ref": "#/entities/AdminRecord" },
       "description": "Trusted administrator lookup collection."
     },
     "/cities/{cityId}": {
       "schema": { "$ref": "#/entities/CityDoc" },
-      "description": "Active ZUNET operating cities (Balsas - MA)."
+      "description": "Active Kora operating cities (Balsas - MA)."
     },
     "/stores/{storeId}": {
       "schema": { "$ref": "#/entities/StoreDoc" },
@@ -838,6 +946,10 @@
     "/stores/{storeId}/products/{productId}": {
       "schema": { "$ref": "#/entities/ProductDoc" },
       "description": "Phones and accessories catalog items for a store."
+    },
+    "/stores/{storeId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/StoreCategoryDoc" },
+      "description": "Custom product categories isolated per store."
     },
     "/orders/{orderId}": {
       "schema": { "$ref": "#/entities/OrderDoc" },

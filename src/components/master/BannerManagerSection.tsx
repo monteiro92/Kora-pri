@@ -125,10 +125,10 @@ export function BannerManagerSection({
         <div className="w-12 h-12 rounded-2xl bg-[#FEF2F2] text-[#991B1B] mx-auto flex items-center justify-center">
           <Lock size={22} />
         </div>
-        <h2 className="text-[18px] font-extrabold text-[#111827] mt-3">
+        <h2 className="text-[18px] font-semibold text-[#111827] mt-3">
           Acesso restrito ao MASTER ADMIN
         </h2>
-        <p className="text-[13.5px] text-[#4B5563] mt-1">
+        <p className="text-[14px] text-[#4B5563] mt-1">
           Somente administradores autenticados com permissão MASTER ADMIN podem gerenciar os
           banners da página inicial.
         </p>
@@ -319,17 +319,17 @@ export function BannerManagerSection({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-[22px] font-extrabold tracking-[-0.5px] text-[#111827]">
+            <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#111827]">
               Gerenciar Banners
             </h1>
-            <span className="px-2.5 py-1 rounded-full bg-[#F3F4F6] border border-[#E5E7EB] text-[12px] font-bold text-[#374151] tabular-nums">
+            <span className="px-2.5 py-1 rounded-full bg-[#F3F4F6] border border-[#E5E7EB] text-[13px] font-semibold text-[#374151] tabular-nums">
               {banners.length} / {maxBanners} cadastrados
             </span>
-            <span className="px-2.5 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[12px] font-bold text-[#065F46] tabular-nums">
+            <span className="px-2.5 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[13px] font-semibold text-[#065F46] tabular-nums">
               {activeCount} {activeCount === 1 ? 'ativo na home' : 'ativos na home'}
             </span>
           </div>
-          <p className="text-[13.5px] text-[#4B5563] mt-1">
+          <p className="text-[14px] text-[#4B5563] mt-1">
             Cadastre, organize a ordem (1, 2 e 3), envie imagens reais e controle a publicação dos
             banners promocionais da tela inicial.
           </p>
@@ -341,7 +341,7 @@ export function BannerManagerSection({
             onClick={() => void loadBanners(masterToken)}
             disabled={loading}
             title="Atualizar lista do banco de dados"
-            className="h-[44px] px-3.5 rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] text-[#374151] text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors"
+            className="h-[44px] px-3.5 rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] text-[#374151] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors"
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             <span>Atualizar</span>
@@ -351,7 +351,7 @@ export function BannerManagerSection({
             type="button"
             disabled={!canCreateMore}
             onClick={() => openCreateModal()}
-            className="h-[44px] px-4 rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] disabled:bg-[#D1D5DB] disabled:text-[#6B7280] disabled:cursor-not-allowed text-white text-[13.5px] font-bold inline-flex items-center gap-1.5 transition-colors shadow-xs"
+            className="h-[44px] px-4 rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] disabled:bg-[#D1D5DB] disabled:text-[#6B7280] disabled:cursor-not-allowed text-white text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors shadow-xs"
           >
             <Plus size={16} />
             <span>{canCreateMore ? 'Novo banner' : 'Limite de 3 atingido'}</span>
@@ -361,14 +361,14 @@ export function BannerManagerSection({
 
       {/* Feedbacks */}
       {feedback && (
-        <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-4 py-3 text-[13.5px] font-semibold text-[#065F46] flex items-center gap-2">
+        <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-4 py-3 text-[14px] font-semibold text-[#065F46] flex items-center gap-2">
           <CheckCircle2 size={17} className="shrink-0" />
           <span>{feedback}</span>
         </div>
       )}
 
       {error && (
-        <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-[13.5px] font-semibold text-[#991B1B]">
+        <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-[14px] font-semibold text-[#991B1B]">
           {error}
         </div>
       )}
@@ -394,10 +394,10 @@ export function BannerManagerSection({
                     <ImageIcon size={22} />
                   </div>
                   <div>
-                    <div className="text-[15px] font-extrabold text-[#111827]">
+                    <div className="text-[15px] font-semibold text-[#111827]">
                       Banner {slotPos} — Espaço livre
                     </div>
-                    <p className="text-[12.5px] text-[#4B5563] mt-1 max-w-[230px]">
+                    <p className="text-[13px] text-[#4B5563] mt-1 max-w-[230px]">
                       Espaços vazios ficam ocultos automaticamente na tela inicial.
                     </p>
                   </div>
@@ -405,7 +405,7 @@ export function BannerManagerSection({
                     type="button"
                     disabled={!canCreateMore}
                     onClick={() => openCreateModal(slotPos)}
-                    className="h-[40px] px-4 rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-50 text-white text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors"
+                    className="h-[40px] px-4 rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-50 text-white text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors"
                   >
                     <Plus size={15} />
                     <span>Adicionar Banner {slotPos}</span>
@@ -442,15 +442,15 @@ export function BannerManagerSection({
                     ) : (
                       <div
                         className={`w-full h-full flex flex-col items-center justify-center text-white/85 px-4 text-center bg-gradient-to-br ${
-                          banner.position === 1
-                            ? 'from-[#991B1B] to-[#7F1D1D]'
-                            : banner.position === 2
-                            ? 'from-[#0F172A] to-[#1E293B]'
-                            : 'from-[#164E63] to-[#1E3A5F]'
-                        }`}
+ banner.position === 1
+ ? 'from-[#991B1B] to-[#7F1D1D]'
+ : banner.position === 2
+ ? 'from-[#0F172A] to-[#1E293B]'
+ : 'from-[#164E63] to-[#1E3A5F]'
+ }`}
                       >
                         <ImageIcon size={22} className="opacity-80 mb-1" />
-                        <span className="text-[11.5px] font-semibold">
+                        <span className="text-[13px] font-semibold">
                           Arte padrão ZUNET (sem foto enviada)
                         </span>
                       </div>
@@ -458,21 +458,21 @@ export function BannerManagerSection({
 
                     {/* Badges superiores: Identificação + Status */}
                     <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-                      <span className="px-2.5 py-1 rounded-full bg-[#09090B]/80 backdrop-blur-xs text-white text-[11.5px] font-bold">
+                      <span className="px-2.5 py-1 rounded-full bg-[#09090B]/80 backdrop-blur-xs text-white text-[13px] font-semibold">
                         Banner {banner.position}
                       </span>
 
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-bold ${
-                          banner.active
-                            ? 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]'
-                            : 'bg-[#F3F4F6] text-[#374151] border border-[#D1D5DB]'
-                        }`}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[13px] font-semibold ${
+ banner.active
+ ? 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]'
+ : 'bg-[#F3F4F6] text-[#374151] border border-[#D1D5DB]'
+ }`}
                       >
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
-                            banner.active ? 'bg-[#10B981]' : 'bg-[#6B7280]'
-                          }`}
+ banner.active ? 'bg-[#10B981]' : 'bg-[#6B7280]'
+ }`}
                         />
                         {banner.active ? 'Ativo' : 'Inativo'}
                       </span>
@@ -481,7 +481,7 @@ export function BannerManagerSection({
 
                   {/* Detalhes do banner */}
                   <div className="p-4 space-y-2">
-                    <h2 className="text-[15.5px] font-extrabold text-[#111827] leading-snug line-clamp-2">
+                    <h2 className="text-[18px] font-semibold text-[#111827] leading-snug line-clamp-2">
                       {banner.title}
                     </h2>
                     {banner.subtitle && (
@@ -490,7 +490,7 @@ export function BannerManagerSection({
                       </p>
                     )}
 
-                    <div className="pt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
+                    <div className="pt-1.5 flex flex-wrap items-center gap-2 text-[13px]">
                       {banner.ctaText && (
                         <span className="px-2.5 py-0.5 rounded-full bg-[#FEF2F2] text-[#991B1B] font-semibold">
                           CTA: {banner.ctaText}
@@ -510,7 +510,7 @@ export function BannerManagerSection({
                 <div className="px-4 py-3 border-t border-[#F3F4F6] bg-[#FAFAFB]">
                   {confirmingDelete ? (
                     <div className="space-y-2">
-                      <p className="text-[12.5px] font-semibold text-[#991B1B]">
+                      <p className="text-[13px] font-semibold text-[#991B1B]">
                         Confirmar exclusão do Banner {banner.position}?
                       </p>
                       <div className="flex items-center gap-2">
@@ -518,7 +518,7 @@ export function BannerManagerSection({
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleDeleteBanner(banner)}
-                          className="flex-1 h-[38px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-[12.5px] font-bold inline-flex items-center justify-center gap-1"
+                          className="flex-1 h-[38px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-[14px] font-medium inline-flex items-center justify-center gap-1"
                         >
                           {isBusy && <Loader2 size={14} className="animate-spin" />}
                           <span>Sim, excluir</span>
@@ -527,7 +527,7 @@ export function BannerManagerSection({
                           type="button"
                           disabled={isBusy}
                           onClick={() => setConfirmDeleteId(null)}
-                          className="h-[38px] px-3 rounded-xl border border-[#D1D5DB] bg-white text-[#374151] text-[12.5px] font-semibold"
+                          className="h-[38px] px-3 rounded-xl border border-[#D1D5DB] bg-white text-[#374151] text-[14px] font-medium"
                         >
                           Cancelar
                         </button>
@@ -539,7 +539,7 @@ export function BannerManagerSection({
                         type="button"
                         disabled={isBusy}
                         onClick={() => openEditModal(banner)}
-                        className="flex-1 min-w-[92px] h-[38px] px-3 rounded-xl border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] text-[#111827] text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                        className="flex-1 min-w-[92px] h-[38px] px-3 rounded-xl border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] text-[#111827] text-[14px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <Edit3 size={14} />
                         <span>Editar</span>
@@ -549,11 +549,11 @@ export function BannerManagerSection({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleToggleStatus(banner)}
-                        className={`flex-1 min-w-[106px] h-[38px] px-3 rounded-xl text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors ${
-                          banner.active
-                            ? 'border border-[#FDE68A] bg-[#FFFBEB] hover:bg-[#FEF3C7] text-[#92400E]'
-                            : 'border border-[#A7F3D0] bg-[#ECFDF5] hover:bg-[#D1FAE5] text-[#065F46]'
-                        }`}
+                        className={`flex-1 min-w-[106px] h-[38px] px-3 rounded-xl text-[14px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
+ banner.active
+ ? 'border border-[#FDE68A] bg-[#FFFBEB] hover:bg-[#FEF3C7] text-[#92400E]'
+ : 'border border-[#A7F3D0] bg-[#ECFDF5] hover:bg-[#D1FAE5] text-[#065F46]'
+ }`}
                       >
                         {isBusy ? (
                           <Loader2 size={14} className="animate-spin" />
@@ -605,12 +605,12 @@ export function BannerManagerSection({
             {/* Header Modal */}
             <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-xs px-5 py-4 border-b border-[#F3F4F6] flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-[18px] font-extrabold text-[#111827]">
+                <h2 className="text-[18px] font-semibold text-[#111827]">
                   {editingBanner
                     ? `Editar Banner ${editingBanner.position}`
                     : `Novo Banner (Posição ${position})`}
                 </h2>
-                <p className="text-[12.5px] text-[#4B5563]">
+                <p className="text-[13px] text-[#4B5563]">
                   A pré-visualização abaixo mostra exatamente como o banner aparecerá na página
                   inicial.
                 </p>
@@ -630,15 +630,15 @@ export function BannerManagerSection({
               {/* PRÉ-VISUALIZAÇÃO EM TEMPO REAL */}
               <div className="rounded-2xl bg-[#F9FAFB] border border-[#E5E7EB] p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-bold uppercase tracking-[0.05em] text-[#4B5563]">
+                  <span className="text-[13px] font-semibold uppercase tracking-[0.05em] text-[#4B5563]">
                     Pré-visualização em tempo real (Home)
                   </span>
                   <span
-                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                      active
-                        ? 'bg-[#ECFDF5] text-[#065F46]'
-                        : 'bg-[#F3F4F6] text-[#4B5563]'
-                    }`}
+                    className={`text-[13px] font-semibold px-2 py-0.5 rounded-full ${
+ active
+ ? 'bg-[#ECFDF5] text-[#065F46]'
+ : 'bg-[#F3F4F6] text-[#4B5563]'
+ }`}
                   >
                     {active ? `Ativo · Posição ${position}` : `Inativo · Posição ${position}`}
                   </span>
@@ -663,11 +663,11 @@ export function BannerManagerSection({
 
               {/* UPLOAD REAL DE IMAGEM */}
               <div className="space-y-2">
-                <span className="block text-[13px] font-bold text-[#111827]">
+                <span className="block text-[13px] font-semibold text-[#111827]">
                   Imagem do banner (PNG, JPG ou WebP · máx. 5 MB)
                 </span>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <label className="h-[44px] px-4 rounded-xl border border-[#D1D5DB] bg-white hover:bg-[#F9FAFB] text-[#111827] text-[13px] font-bold inline-flex items-center gap-2 cursor-pointer transition-colors">
+                  <label className="h-[44px] px-4 rounded-xl border border-[#D1D5DB] bg-white hover:bg-[#F9FAFB] text-[#111827] text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer transition-colors">
                     <Upload size={15} className="text-[#991B1B]" />
                     <span>
                       {currentModalPreviewImage ? 'Substituir imagem' : 'Enviar imagem do banner'}
@@ -688,14 +688,14 @@ export function BannerManagerSection({
                         resetModalImage();
                         setRemoveImage(true);
                       }}
-                      className="h-[44px] px-3.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#991B1B] text-[12.5px] font-bold transition-colors"
+                      className="h-[44px] px-3.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#991B1B] text-[14px] font-medium transition-colors"
                     >
                       Remover imagem
                     </button>
                   )}
 
                   {selectedFile && (
-                    <span className="text-[12px] font-medium text-[#065F46]">
+                    <span className="text-[13px] font-medium text-[#065F46]">
                       Selecionado: {selectedFile.name}
                     </span>
                   )}
@@ -705,7 +705,7 @@ export function BannerManagerSection({
               {/* CAMPOS DO BANNER */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <label className="block sm:col-span-2">
-                  <span className="text-[13px] font-bold text-[#111827]">
+                  <span className="text-[13px] font-semibold text-[#111827]">
                     Título principal *
                   </span>
                   <input
@@ -720,7 +720,7 @@ export function BannerManagerSection({
                 </label>
 
                 <label className="block sm:col-span-2">
-                  <span className="text-[13px] font-bold text-[#111827]">
+                  <span className="text-[13px] font-semibold text-[#111827]">
                     Texto complementar
                   </span>
                   <textarea
@@ -734,7 +734,7 @@ export function BannerManagerSection({
                 </label>
 
                 <label className="block">
-                  <span className="text-[13px] font-bold text-[#111827]">
+                  <span className="text-[13px] font-semibold text-[#111827]">
                     Texto do botão (CTA)
                   </span>
                   <input
@@ -748,7 +748,7 @@ export function BannerManagerSection({
                 </label>
 
                 <label className="block">
-                  <span className="text-[13px] font-bold text-[#111827]">
+                  <span className="text-[13px] font-semibold text-[#111827]">
                     Posição de exibição
                   </span>
                   <select
@@ -764,7 +764,7 @@ export function BannerManagerSection({
 
                 <div className="sm:col-span-2 space-y-2">
                   <label className="block">
-                    <span className="text-[13px] font-bold text-[#111827]">
+                    <span className="text-[13px] font-semibold text-[#111827]">
                       Link de destino
                     </span>
                     <input
@@ -782,11 +782,11 @@ export function BannerManagerSection({
                         key={preset.value}
                         type="button"
                         onClick={() => setLinkUrl(preset.value)}
-                        className={`px-2.5 py-1 rounded-full text-[11.5px] font-semibold border transition-colors ${
-                          linkUrl === preset.value
-                            ? 'bg-[#111827] border-[#111827] text-white'
-                            : 'bg-[#F9FAFB] border-[#E5E7EB] text-[#374151] hover:border-[#9CA3AF]'
-                        }`}
+                        className={`px-2.5 py-1 rounded-full text-[14px] font-medium border transition-colors ${
+ linkUrl === preset.value
+ ? 'bg-[#111827] border-[#111827] text-white'
+ : 'bg-[#F9FAFB] border-[#E5E7EB] text-[#374151] hover:border-[#9CA3AF]'
+ }`}
                       >
                         {preset.label}
                       </button>
@@ -798,10 +798,10 @@ export function BannerManagerSection({
               {/* STATUS ATIVO / INATIVO */}
               <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFB] px-4 py-3 flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-[13.5px] font-bold text-[#111827]">
+                  <div className="text-[14px] font-semibold text-[#111827]">
                     Status de publicação
                   </div>
-                  <div className="text-[12px] text-[#4B5563]">
+                  <div className="text-[13px] text-[#4B5563]">
                     {active
                       ? 'Banner visível imediatamente no carrossel da página inicial.'
                       : 'Banner salvo como rascunho inativo (oculto na página inicial).'}
@@ -812,11 +812,11 @@ export function BannerManagerSection({
                   role="switch"
                   aria-checked={active}
                   onClick={() => setActive((prev) => !prev)}
-                  className={`h-[36px] px-4 rounded-full text-[12.5px] font-bold transition-colors shrink-0 ${
-                    active
-                      ? 'bg-[#065F46] text-white'
-                      : 'bg-[#E5E7EB] text-[#374151]'
-                  }`}
+                  className={`h-[36px] px-4 rounded-full text-[14px] font-medium transition-colors shrink-0 ${
+ active
+ ? 'bg-[#065F46] text-white'
+ : 'bg-[#E5E7EB] text-[#374151]'
+ }`}
                 >
                   {active ? 'Ativo' : 'Inativo'}
                 </button>
@@ -834,14 +834,14 @@ export function BannerManagerSection({
                   type="button"
                   disabled={saving}
                   onClick={() => setModalOpen(false)}
-                  className="h-[44px] px-4 rounded-xl border border-[#D1D5DB] bg-white text-[#374151] text-[13.5px] font-semibold"
+                  className="h-[44px] px-4 rounded-xl border border-[#D1D5DB] bg-white text-[#374151] text-[14px] font-medium"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="h-[44px] px-5 rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-60 text-white text-[13.5px] font-bold inline-flex items-center gap-2 transition-colors"
+                  className="h-[44px] px-5 rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-60 text-white text-[14px] font-medium inline-flex items-center gap-2 transition-colors"
                 >
                   {saving && <Loader2 size={15} className="animate-spin" />}
                   <span>{editingBanner ? 'Salvar alterações' : 'Publicar banner'}</span>

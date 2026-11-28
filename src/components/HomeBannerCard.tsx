@@ -113,24 +113,24 @@ export function HomeBannerCard({
 
       {/* Conteúdo textual + CTA */}
       <div className="relative z-10 min-w-0 flex-1">
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFFFF]/15 border border-[#FFFFFF]/25 text-[10px] font-bold uppercase tracking-[0.06em] text-[#FFFFFF] backdrop-blur-xs">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFFFF]/15 border border-[#FFFFFF]/25 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#FFFFFF] backdrop-blur-xs">
           <Sparkles size={10.5} strokeWidth={2.2} className="shrink-0" />
           <span>{theme.badge}</span>
         </span>
 
-        <div className="text-[17px] font-extrabold tracking-[-0.3px] leading-snug mt-1.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
+        <div className="text-[18px] font-semibold tracking-[-0.01em] leading-snug mt-1.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
           {banner.title || 'Título do banner'}
         </div>
 
         {banner.subtitle && (
-          <div className="text-[12px] mt-1 text-[#FFFFFF]/92 leading-snug line-clamp-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
+          <div className="text-[13px] mt-1 text-[#FFFFFF]/92 leading-snug line-clamp-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
             {banner.subtitle}
           </div>
         )}
 
         {banner.ctaText && (
           <span
-            className={`mt-2.5 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-[12px] font-bold shadow-sm transition-all ${theme.ctaClass}`}
+            className={`mt-2.5 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-[13px] font-semibold shadow-sm transition-all ${theme.ctaClass}`}
           >
             <span>{banner.ctaText}</span>
             <ChevronRight size={13} strokeWidth={2.5} />

@@ -216,7 +216,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
       <div className="min-h-dvh w-full bg-[#F8F8F9] flex items-center justify-center p-6">
         <div className="w-full max-w-[380px] bg-white border border-[#E4E4E7] rounded-2xl p-6 text-center space-y-3">
           <Lock size={28} className="mx-auto text-[#BE263E]" />
-          <h1 className="text-[18px] font-extrabold text-[#16181D]">
+          <h1 className="text-[22px] font-bold text-[#16181D]">
             Sessão administrativa expirada
           </h1>
           <p className="text-[13px] text-[#52525B]">
@@ -225,7 +225,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full h-[46px] rounded-xl bg-[var(--brand)] text-white text-[14px] font-bold"
+            className="w-full h-[46px] rounded-xl bg-[var(--brand)] text-white text-[14px] font-medium"
           >
             Voltar ao login
           </button>
@@ -363,13 +363,13 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
           <div className={`pb-5 border-b ${isLightTheme ? 'border-[#E4E4E7]' : 'border-white/15'}`}>
             <KoraLogo size="md" dark={!isLightTheme} suffix="admin" />
             <p
-              className={`text-[12px] mt-2 ${
-                isLightTheme
-                  ? 'text-[#52525B]'
-                  : isRedTheme
-                  ? 'text-[#FFFFFF]/85'
-                  : 'text-white/60'
-              }`}
+              className={`text-[13px] mt-2 ${
+ isLightTheme
+ ? 'text-[#52525B]'
+ : isRedTheme
+ ? 'text-[#FFFFFF]/85'
+ : 'text-white/60'
+ }`}
             >
               Painel Operacional · Permissões delegadas pelo MASTER
             </p>
@@ -384,17 +384,17 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                   key={item.id}
                   type="button"
                   onClick={() => setSection(item.id)}
-                  className={`w-full h-[44px] px-3.5 rounded-[12px] text-[13.5px] font-semibold flex items-center gap-3 transition-colors ${
-                    active
-                      ? isRedTheme
-                        ? 'bg-[#FFFFFF] text-[#B01E23] shadow-xs'
-                        : 'bg-[var(--brand)] text-white'
-                      : isLightTheme
-                      ? 'text-[#3F3F46] hover:bg-[#F4F4F5] hover:text-[#09090B]'
-                      : isRedTheme
-                      ? 'text-[#FFFFFF]/90 hover:bg-white/14 hover:text-white'
-                      : 'text-white/75 hover:bg-white/10 hover:text-white'
-                  }`}
+                  className={`w-full h-[44px] px-3.5 rounded-[12px] text-[14px] font-medium flex items-center gap-3 transition-colors ${
+ active
+ ? isRedTheme
+ ? 'bg-[#FFFFFF] text-[#B01E23] shadow-xs'
+ : 'bg-[var(--brand)] text-white'
+ : isLightTheme
+ ? 'text-[#3F3F46] hover:bg-[#F4F4F5] hover:text-[#09090B]'
+ : isRedTheme
+ ? 'text-[#FFFFFF]/90 hover:bg-white/14 hover:text-white'
+ : 'text-white/75 hover:bg-white/10 hover:text-white'
+ }`}
                 >
                   <Icon size={18} strokeWidth={2} />
                   <span>{item.label}</span>
@@ -404,16 +404,16 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
           </nav>
 
           <div
-            className={`mt-6 rounded-[12px] border p-3 text-[11.5px] space-y-1 ${
-              isLightTheme
-                ? 'bg-[#F8FAFC] border-[#E4E4E7] text-[#52525B]'
-                : 'bg-white/8 border-white/15 text-white/80'
-            }`}
+            className={`mt-6 rounded-[12px] border p-3 text-[13px] space-y-1 ${
+ isLightTheme
+ ? 'bg-[#F8FAFC] border-[#E4E4E7] text-[#52525B]'
+ : 'bg-white/8 border-white/15 text-white/80'
+ }`}
           >
             <div
               className={`flex items-center gap-1.5 font-semibold ${
-                isLightTheme ? 'text-[#09090B]' : 'text-white'
-              }`}
+ isLightTheme ? 'text-[#09090B]' : 'text-white'
+ }`}
             >
               <Shield size={14} className={isLightTheme ? 'text-[#B01E23]' : 'text-[#FCA5A5]'} />
               <span>Escopo restrito</span>
@@ -434,16 +434,16 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
 
           <div>
             <p
-              className={`text-[13px] font-bold truncate ${
-                isLightTheme ? 'text-[#09090B]' : 'text-white'
-              }`}
+              className={`text-[13px] font-semibold truncate ${
+ isLightTheme ? 'text-[#09090B]' : 'text-white'
+ }`}
             >
               {operationalAdmin.name}
             </p>
             <p
-              className={`text-[11.5px] truncate ${
-                isLightTheme ? 'text-[#52525B]' : 'text-white/70'
-              }`}
+              className={`text-[13px] truncate ${
+ isLightTheme ? 'text-[#52525B]' : 'text-white/70'
+ }`}
             >
               {operationalAdmin.email}
             </p>
@@ -451,11 +451,11 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
           <button
             type="button"
             onClick={handleLogout}
-            className={`w-full h-[42px] rounded-[11px] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors ${
-              isLightTheme
-                ? 'bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#09090B]'
-                : 'bg-white/12 hover:bg-white/20 text-white'
-            }`}
+            className={`w-full h-[42px] rounded-[11px] text-[14px] font-medium inline-flex items-center justify-center gap-2 transition-colors ${
+ isLightTheme
+ ? 'bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#09090B]'
+ : 'bg-white/12 hover:bg-white/20 text-white'
+ }`}
           >
             <LogOut size={16} />
             <span>Sair do Painel ADMIN</span>
@@ -473,11 +473,11 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
           <button
             type="button"
             onClick={handleLogout}
-            className={`h-[38px] px-3 rounded-[10px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 ${
-              isLightTheme
-                ? 'bg-[#F4F4F5] text-[#09090B]'
-                : 'bg-white/15 text-white'
-            }`}
+            className={`h-[38px] px-3 rounded-[10px] text-[14px] font-medium inline-flex items-center gap-1.5 ${
+ isLightTheme
+ ? 'bg-[#F4F4F5] text-[#09090B]'
+ : 'bg-white/15 text-white'
+ }`}
           >
             <LogOut size={15} />
             <span>Sair</span>
@@ -501,9 +501,9 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
               key={item.id}
               type="button"
               onClick={() => setSection(item.id)}
-              className={`shrink-0 h-[38px] px-3 rounded-[10px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 ${
-                active ? 'bg-[var(--brand)] text-white' : 'bg-[var(--z-surface-subtle)] text-[var(--z-ink)]'
-              }`}
+              className={`shrink-0 h-[38px] px-3 rounded-[10px] text-[14px] font-medium inline-flex items-center gap-1.5 ${
+ active ? 'bg-[var(--brand)] text-white' : 'bg-[var(--z-surface-subtle)] text-[var(--z-ink)]'
+ }`}
             >
               <Icon size={15} />
               <span>{item.label}</span>
@@ -516,7 +516,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
       <main className="flex-1 min-w-0 p-4 lg:p-8 max-w-[1280px] w-full mx-auto space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-[22px] font-extrabold tracking-[-0.4px] text-[#16181D]">
+            <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#16181D]">
               {navItems.find((n) => n.id === section)?.label ?? 'Painel ADMIN'}
             </h1>
             <p className="text-[13px] text-[#5F6368]">
@@ -527,7 +527,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
             type="button"
             onClick={() => void loadOperationalData()}
             disabled={loading}
-            className="h-[40px] px-3.5 rounded-[10px] border border-[#D5D8DF] bg-white hover:bg-[#F9FAFB] text-[13px] font-semibold text-[#16181D] inline-flex items-center gap-2"
+            className="h-[40px] px-3.5 rounded-[10px] border border-[#D5D8DF] bg-white hover:bg-[#F9FAFB] text-[14px] font-medium text-[#16181D] inline-flex items-center gap-2"
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             <span>Atualizar</span>
@@ -553,33 +553,33 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
           <div className="space-y-5">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
               <div className="bg-white border border-[#E6E8EC] rounded-[16px] p-4">
-                <p className="text-[12px] font-semibold text-[#5F6368]">Lojas ativas</p>
-                <p className="text-[26px] font-extrabold text-[#16181D] mt-1">
+                <p className="text-[13px] font-semibold text-[#5F6368]">Lojas ativas</p>
+                <p className="text-[28px] font-semibold text-[#16181D] mt-1">
                   {activeStoresCount}
                 </p>
               </div>
               <div className="bg-white border border-[#E6E8EC] rounded-[16px] p-4">
-                <p className="text-[12px] font-semibold text-[#5F6368]">Aguardando aprovação</p>
-                <p className="text-[26px] font-extrabold text-[#B45309] mt-1">
+                <p className="text-[13px] font-semibold text-[#5F6368]">Aguardando aprovação</p>
+                <p className="text-[28px] font-semibold text-[#B45309] mt-1">
                   {pendingStoresCount}
                 </p>
               </div>
               <div className="bg-white border border-[#E6E8EC] rounded-[16px] p-4">
-                <p className="text-[12px] font-semibold text-[#5F6368]">Docs verificados</p>
-                <p className="text-[26px] font-extrabold text-[#047857] mt-1">
+                <p className="text-[13px] font-semibold text-[#5F6368]">Docs verificados</p>
+                <p className="text-[28px] font-semibold text-[#047857] mt-1">
                   {verifiedDocsCount}
                 </p>
               </div>
               <div className="bg-white border border-[#E6E8EC] rounded-[16px] p-4">
-                <p className="text-[12px] font-semibold text-[#5F6368]">Produtos no marketplace</p>
-                <p className="text-[26px] font-extrabold text-[#16181D] mt-1">
+                <p className="text-[13px] font-semibold text-[#5F6368]">Produtos no marketplace</p>
+                <p className="text-[28px] font-semibold text-[#16181D] mt-1">
                   {storeProducts.length}
                 </p>
               </div>
             </div>
 
             <div className="bg-white border border-[#E6E8EC] rounded-[16px] p-5 space-y-3">
-              <h2 className="text-[15px] font-bold text-[#16181D]">
+              <h2 className="text-[18px] font-semibold text-[#16181D]">
                 Permissões concedidas pelo MASTER
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -588,11 +588,11 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                   return (
                     <div
                       key={p.key}
-                      className={`rounded-[12px] border px-3 py-2.5 text-[12.5px] font-semibold flex items-center justify-between ${
-                        granted
-                          ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
-                          : 'bg-[#F3F4F6] border-[#E5E7EB] text-[#6B7280]'
-                      }`}
+                      className={`rounded-[12px] border px-3 py-2.5 text-[13px] font-semibold flex items-center justify-between ${
+ granted
+ ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+ : 'bg-[#F3F4F6] border-[#E5E7EB] text-[#6B7280]'
+ }`}
                     >
                       <span>{p.label}</span>
                       {granted ? <Check size={15} /> : <Lock size={14} />}
@@ -604,10 +604,10 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
 
             <div className="bg-white border border-[#E6E8EC] rounded-[16px] p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[15px] font-bold text-[#16181D]">
+                <h2 className="text-[18px] font-semibold text-[#16181D]">
                   Pedidos e orçamentos recentes ({state.orders.length})
                 </h2>
-                <span className="text-[12px] font-semibold text-[#5F6368]">
+                <span className="text-[13px] font-semibold text-[#5F6368]">
                   Sincronização automática ativa
                 </span>
               </div>
@@ -623,18 +623,18 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                       className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px]"
                     >
                       <div className="min-w-0">
-                        <p className="font-bold text-[#16181D] truncate">
+                        <p className="font-semibold text-[#16181D] truncate">
                           #{ord.code} · {ord.serviceName}
                         </p>
-                        <p className="text-[12px] text-[#5F6368] truncate">
+                        <p className="text-[13px] text-[#5F6368] truncate">
                           {ord.storeName} · {ord.clientName} · {ord.deviceModel}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[12px] font-bold text-[#16181D]">
+                        <span className="text-[13px] font-semibold text-[#16181D]">
                           {ord.total > 0 ? formatBRL(ord.total) : 'Orçamento'}
                         </span>
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F3F4F6] text-[#374151]">
+                        <span className="px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-[#F3F4F6] text-[#374151]">
                           {ORDER_STATUS_LABEL[ord.status] ?? ord.status}
                         </span>
                       </div>
@@ -660,7 +660,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar loja, responsável ou e-mail..."
-                  className="w-full h-[42px] pl-10 pr-3 rounded-[12px] border border-[#D5D8DF] bg-white text-[13.5px] outline-none focus:border-[var(--brand)]"
+                  className="w-full h-[42px] pl-10 pr-3 rounded-[12px] border border-[#D5D8DF] bg-white text-[14px] outline-none focus:border-[var(--brand)]"
                 />
               </div>
 
@@ -668,7 +668,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                 <button
                   type="button"
                   onClick={() => setCreateOpen(true)}
-                  className="h-[42px] px-4 rounded-[12px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[13.5px] font-bold inline-flex items-center gap-2"
+                  className="h-[42px] px-4 rounded-[12px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[14px] font-medium inline-flex items-center gap-2"
                 >
                   <Plus size={16} />
                   <span>Cadastrar loja</span>
@@ -680,7 +680,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#F9FAFB] border-b border-[#E6E8EC] text-[12px] font-bold text-[#5F6368]">
+                    <tr className="bg-[#F9FAFB] border-b border-[#E6E8EC] text-[13px] font-semibold text-[#5F6368]">
                       <th className="py-3 px-4">Loja</th>
                       <th className="py-3 px-4">Responsável / E-mail</th>
                       <th className="py-3 px-4">Plano</th>
@@ -693,36 +693,36 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                     {filteredStores.map((st) => (
                       <tr key={st.id} className="hover:bg-[#FAFAFB]">
                         <td className="py-3.5 px-4">
-                          <p className="font-bold text-[#16181D]">{st.name}</p>
-                          <p className="text-[11.5px] text-[#5F6368]">
+                          <p className="font-semibold text-[#16181D]">{st.name}</p>
+                          <p className="text-[13px] text-[#5F6368]">
                             {st.neighborhood} · {st.city}
                           </p>
                         </td>
                         <td className="py-3.5 px-4">
                           <p className="font-medium text-[#16181D]">{st.ownerName}</p>
-                          <p className="text-[11.5px] text-[#5F6368]">{st.ownerEmail}</p>
+                          <p className="text-[13px] text-[#5F6368]">{st.ownerEmail}</p>
                         </td>
                         <td className="py-3.5 px-4 font-semibold">{getPlanLabel(st.plan)}</td>
                         <td className="py-3.5 px-4">
                           <span
-                            className={`inline-flex px-2.5 py-1 rounded-full text-[11.5px] font-bold ${
-                              st.status === 'ativa'
-                                ? 'bg-[#DCFCE7] text-[#166534]'
-                                : st.status === 'em_analise'
-                                ? 'bg-[#FEF3C7] text-[#92400E]'
-                                : 'bg-[#FEE2E2] text-[#991B1B]'
-                            }`}
+                            className={`inline-flex px-2.5 py-1 rounded-full text-[13px] font-semibold ${
+ st.status === 'ativa'
+ ? 'bg-[#DCFCE7] text-[#166534]'
+ : st.status === 'em_analise'
+ ? 'bg-[#FEF3C7] text-[#92400E]'
+ : 'bg-[#FEE2E2] text-[#991B1B]'
+ }`}
                           >
                             {getStoreStatusLabel(st.status).label}
                           </span>
                         </td>
                         <td className="py-3.5 px-4">
                           <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-bold ${
-                              st.docsVerified
-                                ? 'bg-[#DBEAFE] text-[#1E40AF]'
-                                : 'bg-[#F3F4F6] text-[#4B5563]'
-                            }`}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[13px] font-semibold ${
+ st.docsVerified
+ ? 'bg-[#DBEAFE] text-[#1E40AF]'
+ : 'bg-[#F3F4F6] text-[#4B5563]'
+ }`}
                           >
                             <FileCheck2 size={13} />
                             {st.docsVerified ? 'Verificados' : 'Pendente'}
@@ -734,7 +734,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                               <button
                                 type="button"
                                 onClick={() => void handleVerifyDocs(st)}
-                                className="h-[34px] px-2.5 rounded-[9px] border border-[#D5D8DF] bg-white hover:bg-[#F3F4F6] text-[12px] font-semibold text-[#16181D]"
+                                className="h-[34px] px-2.5 rounded-[9px] border border-[#D5D8DF] bg-white hover:bg-[#F3F4F6] text-[14px] font-medium text-[#16181D]"
                               >
                                 {st.docsVerified ? 'Desmarcar docs' : 'Verificar docs'}
                               </button>
@@ -744,14 +744,14 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                                 <button
                                   type="button"
                                   onClick={() => void handleApproveDecision(st, 'ativa')}
-                                  className="h-[34px] px-2.5 rounded-[9px] bg-[#0E7A3E] text-white text-[12px] font-bold"
+                                  className="h-[34px] px-2.5 rounded-[9px] bg-[#0E7A3E] text-white text-[14px] font-medium"
                                 >
                                   Aprovar
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => void handleApproveDecision(st, 'recusada')}
-                                  className="h-[34px] px-2.5 rounded-[9px] bg-[#B91C1C] text-white text-[12px] font-bold"
+                                  className="h-[34px] px-2.5 rounded-[9px] bg-[#B91C1C] text-white text-[14px] font-medium"
                                 >
                                   Recusar
                                 </button>
@@ -781,7 +781,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
             {perms.canManageProducts && (
               <div className="bg-white border border-[#E6E8EC] rounded-[16px] p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-[15px] font-bold flex items-center gap-2">
+                  <h2 className="text-[18px] font-semibold flex items-center gap-2">
                     <Package size={17} className="text-[var(--brand)]" />
                     <span>Produtos cadastrados ({storeProducts.length})</span>
                   </h2>
@@ -790,12 +790,12 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                   {storeProducts.map((p) => (
                     <div key={p.id} className="py-2.5 flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-[13.5px] font-bold truncate">{p.name}</p>
-                        <p className="text-[12px] text-[#5F6368]">
+                        <p className="text-[14px] font-semibold truncate">{p.name}</p>
+                        <p className="text-[13px] text-[#5F6368]">
                           {p.category} · Loja {p.storeId} · Estoque: {p.stockQuantity ?? 0}
                         </p>
                       </div>
-                      <span className="text-[13.5px] font-extrabold text-[#16181D] shrink-0">
+                      <span className="text-[14px] font-semibold text-[#16181D] shrink-0">
                         {formatBRL(p.price)}
                       </span>
                     </div>
@@ -806,7 +806,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
 
             {perms.canManageServices && (
               <div className="bg-white border border-[#E6E8EC] rounded-[16px] p-5 space-y-3">
-                <h2 className="text-[15px] font-bold flex items-center gap-2">
+                <h2 className="text-[18px] font-semibold flex items-center gap-2">
                   <Wrench size={17} className="text-[var(--brand)]" />
                   <span>Serviços de assistência ({state.services.length})</span>
                 </h2>
@@ -814,12 +814,12 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                   {state.services.map((srv) => (
                     <div key={srv.id} className="py-2.5 flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-[13.5px] font-bold truncate">{srv.name}</p>
-                        <p className="text-[12px] text-[#5F6368]">
+                        <p className="text-[14px] font-semibold truncate">{srv.name}</p>
+                        <p className="text-[13px] text-[#5F6368]">
                           {srv.category} · {srv.deviceModel} · {srv.estimatedTime}
                         </p>
                       </div>
-                      <span className="text-[13.5px] font-extrabold shrink-0">
+                      <span className="text-[14px] font-semibold shrink-0">
                         {formatBRL(srv.price)}
                       </span>
                     </div>
@@ -830,14 +830,14 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
 
             {perms.canManageCategories && (
               <div className="bg-white border border-[#E6E8EC] rounded-[16px] p-5 space-y-3 lg:col-span-2">
-                <h2 className="text-[15px] font-bold">
+                <h2 className="text-[18px] font-semibold">
                   Categorias de catálogo ({storeCategories.length})
                 </h2>
                 <div className="flex flex-wrap gap-2">
                   {storeCategories.map((cat) => (
                     <span
                       key={cat.id}
-                      className="px-3 py-1.5 rounded-[10px] bg-[#F3F4F6] text-[12.5px] font-semibold text-[#16181D]"
+                      className="px-3 py-1.5 rounded-[10px] bg-[#F3F4F6] text-[13px] font-semibold text-[#16181D]"
                     >
                       {cat.name}
                     </span>
@@ -852,7 +852,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
         {section === 'suporte' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <div className="bg-white border border-[#E6E8EC] rounded-[16px] p-5 space-y-3">
-              <h2 className="text-[15px] font-bold flex items-center gap-2">
+              <h2 className="text-[18px] font-semibold flex items-center gap-2">
                 <ClipboardCheck size={17} className="text-[var(--brand)]" />
                 <span>Denúncias e moderação ({reports.length})</span>
               </h2>
@@ -863,24 +863,24 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                     className="rounded-[12px] border border-[#E6E8EC] p-3.5 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-bold">{rep.target_name}</span>
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F3F4F6]">
+                      <span className="text-[13px] font-semibold">{rep.target_name}</span>
+                      <span className="text-[13px] font-semibold px-2 py-0.5 rounded-full bg-[#F3F4F6]">
                         {rep.status}
                       </span>
                     </div>
-                    <p className="text-[12.5px] text-[#4B5563]">{rep.reason}</p>
+                    <p className="text-[13px] text-[#4B5563]">{rep.reason}</p>
                     <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={() => void handleResolveReport(rep, 'resolvida')}
-                        className="h-[32px] px-3 rounded-[8px] bg-[#0E7A3E] text-white text-[12px] font-bold"
+                        className="h-[32px] px-3 rounded-[8px] bg-[#0E7A3E] text-white text-[14px] font-medium"
                       >
                         Resolver
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleResolveReport(rep, 'arquivada')}
-                        className="h-[32px] px-3 rounded-[8px] border border-[#D5D8DF] text-[12px] font-semibold"
+                        className="h-[32px] px-3 rounded-[8px] border border-[#D5D8DF] text-[14px] font-medium"
                       >
                         Arquivar
                       </button>
@@ -894,7 +894,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
             </div>
 
             <div className="bg-white border border-[#E6E8EC] rounded-[16px] p-5 space-y-3">
-              <h2 className="text-[15px] font-bold flex items-center gap-2">
+              <h2 className="text-[18px] font-semibold flex items-center gap-2">
                 <Headset size={17} className="text-[var(--brand)]" />
                 <span>Chamados de suporte ({state.tickets.length})</span>
               </h2>
@@ -905,17 +905,17 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                     className="rounded-[12px] border border-[#E6E8EC] p-3.5 space-y-1.5"
                   >
                     <div className="flex items-center justify-between">
-                      <p className="text-[13px] font-bold">{t.subject}</p>
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F3F4F6]">
+                      <p className="text-[13px] font-semibold">{t.subject}</p>
+                      <span className="text-[13px] font-semibold px-2 py-0.5 rounded-full bg-[#F3F4F6]">
                         {t.status}
                       </span>
                     </div>
-                    <p className="text-[12.5px] text-[#4B5563]">{t.message}</p>
+                    <p className="text-[13px] text-[#4B5563]">{t.message}</p>
                     {t.status !== 'resolvido' && (
                       <button
                         type="button"
                         onClick={() => masterResolveTicket(t.id)}
-                        className="h-[32px] px-3 rounded-[8px] bg-[var(--brand)] text-white text-[12px] font-bold mt-1"
+                        className="h-[32px] px-3 rounded-[8px] bg-[var(--brand)] text-white text-[14px] font-medium mt-1"
                       >
                         Marcar como resolvido
                       </button>
@@ -930,7 +930,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
         {/* RELATÓRIOS E HISTÓRICO */}
         {section === 'relatorios' && (
           <div className="bg-white border border-[#E6E8EC] rounded-[16px] p-5 space-y-3">
-            <h2 className="text-[15px] font-bold flex items-center gap-2">
+            <h2 className="text-[18px] font-semibold flex items-center gap-2">
               <History size={17} className="text-[var(--brand)]" />
               <span>Histórico das suas ações administrativas ({logs.length})</span>
             </h2>
@@ -938,12 +938,12 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
               {logs.map((log) => (
                 <div key={log.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-[13px] font-bold text-[#16181D]">{log.action}</p>
-                    <p className="text-[12px] text-[#5F6368]">
+                    <p className="text-[13px] font-semibold text-[#16181D]">{log.action}</p>
+                    <p className="text-[13px] text-[#5F6368]">
                       {log.target_type} ({log.target_id}) · {log.details}
                     </p>
                   </div>
-                  <span className="text-[11.5px] font-semibold text-[#6B7280]">
+                  <span className="text-[13px] font-semibold text-[#6B7280]">
                     {new Date(log.created_at).toLocaleString('pt-BR')}
                   </span>
                 </div>
@@ -963,7 +963,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="w-full max-w-[520px] bg-white rounded-[20px] p-5 max-h-[90dvh] overflow-y-auto space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-[18px] font-extrabold text-[#16181D]">
+              <h2 className="text-[18px] font-semibold text-[#16181D]">
                 Cadastrar nova loja (ADMIN)
               </h2>
               <button
@@ -1057,7 +1057,7 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                 className="w-full h-[44px] px-3 rounded-[10px] border border-[#D5D8DF] text-[14px]"
               />
 
-              <p className="text-[12px] text-[#5F6368]">
+              <p className="text-[13px] text-[#5F6368]">
                 Lojas cadastradas pelo ADMIN entram automaticamente em <strong>Em análise</strong>{' '}
                 para aprovação do MASTER.
               </p>
@@ -1066,14 +1066,14 @@ export function OperationalAdminApp({ onLogout }: { onLogout?: () => void }) {
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  className="h-[44px] px-4 rounded-[11px] border border-[#D5D8DF] text-[13.5px] font-semibold"
+                  className="h-[44px] px-4 rounded-[11px] border border-[#D5D8DF] text-[14px] font-medium"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="h-[44px] px-5 rounded-[11px] bg-[var(--brand)] text-white text-[13.5px] font-bold disabled:opacity-60"
+                  className="h-[44px] px-5 rounded-[11px] bg-[var(--brand)] text-white text-[14px] font-medium disabled:opacity-60"
                 >
                   {submitting ? 'Salvando...' : 'Salvar loja'}
                 </button>

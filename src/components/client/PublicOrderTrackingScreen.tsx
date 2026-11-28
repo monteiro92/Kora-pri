@@ -333,7 +333,6 @@ export function PublicOrderTrackingScreen({
       <MobileShell bgClassName="bg-[#F6F6F6]">
         <div
           className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F6F6F6]"
-          style={{ fontFamily: "'Inter', sans-serif" }}
         >
           {/* Cabeçalho */}
           <header className="bg-white border-b border-[#E6E6E6] px-4 zunet-header-safe-top pb-3.5 shrink-0">
@@ -342,14 +341,14 @@ export function PublicOrderTrackingScreen({
                 <Smartphone size={20} strokeWidth={2} />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[12px] font-semibold text-[#444444] truncate">
+                <p className="text-[13px] font-semibold text-[#444444] truncate">
                   {storeDisplayName}
                 </p>
-                <h1 className="text-[19px] font-bold text-[#111111] tracking-[-0.3px] tabular-nums">
+                <h1 className="text-[22px] font-bold text-[#111111] tracking-[-0.01em] tabular-nums">
                   Pedido #{verifiedOrder.orderCode}
                 </h1>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#DFF3E7] text-[#0B5A31] px-2.5 py-1 text-[11px] font-semibold shrink-0">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#DFF3E7] text-[#0B5A31] px-2.5 py-1 text-[13px] font-semibold shrink-0">
                 <ShieldCheck size={13} strokeWidth={2.2} />
                 Verificado
               </span>
@@ -361,9 +360,9 @@ export function PublicOrderTrackingScreen({
             {/* Aviso de cliente vinculado */}
             <div className="rounded-[16px] bg-[#DFF3E7] px-3.5 py-3 flex items-center gap-2.5 text-[#0B5A31]">
               <Check size={16} strokeWidth={2.5} className="shrink-0" />
-              <p className="text-[12.5px] font-medium leading-snug">
+              <p className="text-[13px] font-medium leading-snug">
                 Avisos automáticos ativados no WhatsApp{' '}
-                <strong className="font-bold tabular-nums">
+                <strong className="font-semibold tabular-nums">
                   {formatPhoneBR(verifiedOrder.clientPhone)}
                 </strong>
                 .
@@ -373,10 +372,10 @@ export function PublicOrderTrackingScreen({
             {/* Cartão das etapas */}
             <section className="bg-white border border-[#E6E6E6] rounded-[20px] p-4">
               <div className="flex items-center justify-between gap-2 mb-4">
-                <h2 className="text-[16px] font-bold text-[#111111]">
+                <h2 className="text-[18px] font-semibold text-[#111111]">
                   Andamento do pedido
                 </h2>
-                <span className="text-[12px] font-semibold text-[#444444]">
+                <span className="text-[13px] font-semibold text-[#444444]">
                   {verifiedOrder.status === 'entregue'
                     ? 'Entregue'
                     : verifiedOrder.status === 'cancelado'
@@ -386,7 +385,7 @@ export function PublicOrderTrackingScreen({
               </div>
 
               {verifiedOrder.status === 'cancelado' ? (
-                <div className="rounded-[14px] bg-[#FBEAEC] text-[#8E1F32] px-3.5 py-3 text-[13.5px] font-semibold">
+                <div className="rounded-[14px] bg-[#FBEAEC] text-[#8E1F32] px-3.5 py-3 text-[14px] font-semibold">
                   Este pedido foi cancelado. Caso precise de atendimento, fale com a loja.
                 </div>
               ) : (
@@ -403,26 +402,26 @@ export function PublicOrderTrackingScreen({
                         <div className="flex flex-col items-center">
                           <div
                             className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                              isCompleted
-                                ? 'bg-[#0E7A3E] text-white'
-                                : isCurrent
-                                ? 'bg-[#2A45C4] text-white ring-4 ring-[#2A45C4]/15'
-                                : 'bg-[#F0F0F0] text-[#444444] border border-[#E6E6E6]'
-                            }`}
+ isCompleted
+ ? 'bg-[#0E7A3E] text-white'
+ : isCurrent
+ ? 'bg-[#2A45C4] text-white ring-4 ring-[#2A45C4]/15'
+ : 'bg-[#F0F0F0] text-[#444444] border border-[#E6E6E6]'
+ }`}
                           >
                             {isCompleted ? (
                               <Check size={16} strokeWidth={2.7} />
                             ) : isCurrent ? (
                               <Clock size={15} strokeWidth={2.3} />
                             ) : (
-                              <span className="text-[12px] font-bold tabular-nums">{idx + 1}</span>
+                              <span className="text-[13px] font-semibold tabular-nums">{idx + 1}</span>
                             )}
                           </div>
                           {!isLast && (
                             <div
                               className={`w-[2px] flex-1 min-h-[26px] my-1 rounded-full ${
-                                isCompleted ? 'bg-[#0E7A3E]' : 'bg-[#E6E6E6]'
-                              }`}
+ isCompleted ? 'bg-[#0E7A3E]' : 'bg-[#E6E6E6]'
+ }`}
                             />
                           )}
                         </div>
@@ -430,39 +429,39 @@ export function PublicOrderTrackingScreen({
                         {/* Conteúdo da etapa */}
                         <div
                           className={`flex-1 pb-4 ${
-                            isCurrent
-                              ? 'rounded-[14px] bg-[#2A45C4]/[0.06] border border-[#2A45C4]/25 px-3 py-2.5 mb-2'
-                              : 'pt-0.5'
-                          }`}
+ isCurrent
+ ? 'rounded-[14px] bg-[#2A45C4]/[0.06] border border-[#2A45C4]/25 px-3 py-2.5 mb-2'
+ : 'pt-0.5'
+ }`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <p
-                              className={`text-[14.5px] font-bold leading-snug ${
-                                isCurrent
-                                  ? 'text-[#2A45C4]'
-                                  : isCompleted
-                                  ? 'text-[#0B5A31]'
-                                  : 'text-[#444444]'
-                              }`}
+                              className={`text-[15px] font-semibold leading-snug ${
+ isCurrent
+ ? 'text-[#2A45C4]'
+ : isCompleted
+ ? 'text-[#0B5A31]'
+ : 'text-[#444444]'
+ }`}
                             >
                               {stage.label}
                             </p>
                             {isCurrent && (
-                              <span className="text-[11px] font-bold text-[#2A45C4] bg-white border border-[#2A45C4]/25 px-2 py-0.5 rounded-full shrink-0">
+                              <span className="text-[13px] font-semibold text-[#2A45C4] bg-white border border-[#2A45C4]/25 px-2 py-0.5 rounded-full shrink-0">
                                 Etapa atual
                               </span>
                             )}
                             {isCompleted && (
-                              <span className="text-[11px] font-semibold text-[#0B5A31] bg-[#DFF3E7] px-2 py-0.5 rounded-full shrink-0">
+                              <span className="text-[13px] font-semibold text-[#0B5A31] bg-[#DFF3E7] px-2 py-0.5 rounded-full shrink-0">
                                 Concluída
                               </span>
                             )}
                           </div>
-                          <p className="text-[12.5px] text-[#444444] mt-1 leading-relaxed">
+                          <p className="text-[13px] text-[#444444] mt-1 leading-relaxed">
                             {stage.description}
                           </p>
                           {ts && (
-                            <p className="text-[11.5px] font-medium text-[#444444] mt-1 tabular-nums">
+                            <p className="text-[13px] font-medium text-[#444444] mt-1 tabular-nums">
                               Atualizado às {ts}
                             </p>
                           )}
@@ -476,7 +475,7 @@ export function PublicOrderTrackingScreen({
 
             {/* Resumo do serviço */}
             <section className="bg-white border border-[#E6E6E6] rounded-[20px] p-4 space-y-2.5 text-[14px]">
-              <h2 className="text-[15px] font-bold text-[#111111] mb-1">
+              <h2 className="text-[18px] font-semibold text-[#111111] mb-1">
                 Detalhes do pedido
               </h2>
               <div className="flex justify-between gap-3">
@@ -501,7 +500,7 @@ export function PublicOrderTrackingScreen({
               </div>
               {verifiedOrder.total > 0 && (
                 <div className="flex justify-between gap-3 pt-2.5 border-t border-[#E6E6E6] text-[15px]">
-                  <span className="font-bold text-[#111111]">Total</span>
+                  <span className="font-semibold text-[#111111]">Total</span>
                   <strong className="text-[#111111] tabular-nums">
                     {formatBRL(verifiedOrder.total)}
                   </strong>
@@ -516,7 +515,7 @@ export function PublicOrderTrackingScreen({
               href={talkToStoreUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full h-[52px] rounded-[14px] bg-[#0E7A3E] hover:bg-[#0B6332] text-white text-[15px] font-bold flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-[52px] rounded-[14px] bg-[#0E7A3E] hover:bg-[#0B6332] text-white text-[15px] font-medium flex items-center justify-center gap-2 transition-colors"
             >
               <WhatsAppSvgIcon className="w-5 h-5 shrink-0" />
               <span>Falar com a loja</span>
@@ -532,7 +531,6 @@ export function PublicOrderTrackingScreen({
     <MobileShell bgClassName="bg-[#F6F6F6]">
       <div
         className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#F6F6F6]"
-        style={{ fontFamily: "'Inter', sans-serif" }}
       >
         <header className="bg-white border-b border-[#E6E6E6] px-4 zunet-header-safe-top pb-3.5 shrink-0">
           <div className="flex items-center gap-3">
@@ -540,10 +538,10 @@ export function PublicOrderTrackingScreen({
               <Smartphone size={20} strokeWidth={2} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[12px] font-semibold text-[#444444] truncate">
+              <p className="text-[13px] font-semibold text-[#444444] truncate">
                 {storeDisplayName}
               </p>
-              <h1 className="text-[19px] font-bold text-[#111111] tracking-[-0.3px] tabular-nums">
+              <h1 className="text-[22px] font-bold text-[#111111] tracking-[-0.01em] tabular-nums">
                 Pedido #{normalizedCode}
               </h1>
             </div>
@@ -556,10 +554,10 @@ export function PublicOrderTrackingScreen({
               <div className="w-12 h-12 rounded-[16px] bg-[#2A45C4]/10 text-[#2A45C4] flex items-center justify-center mx-auto">
                 <Lock size={22} strokeWidth={2.2} />
               </div>
-              <h2 className="text-[20px] font-bold text-[#111111] tracking-[-0.3px]">
+              <h2 className="text-[18px] font-semibold text-[#111111] tracking-[-0.01em]">
                 Acompanhe seu pedido
               </h2>
-              <p className="text-[13.5px] text-[#444444] leading-relaxed">
+              <p className="text-[14px] text-[#444444] leading-relaxed">
                 Informe o PIN de 4 dígitos enviado pela loja e seu WhatsApp para acompanhar cada etapa.
               </p>
             </div>
@@ -570,10 +568,10 @@ export function PublicOrderTrackingScreen({
               </div>
             ) : expired ? (
               <div className="space-y-4">
-                <div className="rounded-[14px] bg-[#FBEAEC] text-[#8E1F32] p-4 flex items-start gap-2.5 text-[13.5px]">
+                <div className="rounded-[14px] bg-[#FBEAEC] text-[#8E1F32] p-4 flex items-start gap-2.5 text-[14px]">
                   <AlertCircle size={18} className="shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-bold">PIN expirado</p>
+                    <p className="font-semibold">PIN expirado</p>
                     <p className="mt-0.5">
                       Este pedido já foi entregue e o PIN de acompanhamento foi encerrado por segurança.
                     </p>
@@ -583,7 +581,7 @@ export function PublicOrderTrackingScreen({
                   href={talkToStoreUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full h-[52px] rounded-[14px] bg-[#0E7A3E] hover:bg-[#0B6332] text-white text-[15px] font-bold flex items-center justify-center gap-2 transition-colors"
+                  className="w-full h-[52px] rounded-[14px] bg-[#0E7A3E] hover:bg-[#0B6332] text-white text-[15px] font-medium flex items-center justify-center gap-2 transition-colors"
                 >
                   <WhatsAppSvgIcon className="w-5 h-5 shrink-0" />
                   <span>Falar com a loja</span>
@@ -591,10 +589,10 @@ export function PublicOrderTrackingScreen({
               </div>
             ) : locked ? (
               <div className="space-y-4">
-                <div className="rounded-[14px] bg-[#FBEAEC] text-[#8E1F32] p-4 flex items-start gap-2.5 text-[13.5px]">
+                <div className="rounded-[14px] bg-[#FBEAEC] text-[#8E1F32] p-4 flex items-start gap-2.5 text-[14px]">
                   <AlertCircle size={18} className="shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-bold">Acesso bloqueado</p>
+                    <p className="font-semibold">Acesso bloqueado</p>
                     <p className="mt-0.5">
                       O PIN foi bloqueado após 5 tentativas incorretas. Fale com a loja para confirmar seu pedido.
                     </p>
@@ -604,7 +602,7 @@ export function PublicOrderTrackingScreen({
                   href={talkToStoreUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full h-[52px] rounded-[14px] bg-[#0E7A3E] hover:bg-[#0B6332] text-white text-[15px] font-bold flex items-center justify-center gap-2 transition-colors"
+                  className="w-full h-[52px] rounded-[14px] bg-[#0E7A3E] hover:bg-[#0B6332] text-white text-[15px] font-medium flex items-center justify-center gap-2 transition-colors"
                 >
                   <WhatsAppSvgIcon className="w-5 h-5 shrink-0" />
                   <span>Falar com a loja</span>
@@ -634,7 +632,7 @@ export function PublicOrderTrackingScreen({
                         onChange={(e) => handleDigitChange(index, e.target.value)}
                         onKeyDown={(e) => handleDigitKeyDown(index, e)}
                         onPaste={handleDigitPaste}
-                        className="w-[58px] h-[60px] rounded-[14px] border border-[#D5D8DF] bg-[#FAFAFB] text-center text-[24px] font-bold text-[#111111] tabular-nums outline-none focus:border-[#2A45C4] focus:bg-white focus:ring-2 focus:ring-[#2A45C4]/15 transition-all"
+                        className="w-[58px] h-[60px] rounded-[14px] border border-[#D5D8DF] bg-[#FAFAFB] text-center text-[24px] font-semibold text-[#111111] tabular-nums outline-none focus:border-[#2A45C4] focus:bg-white focus:ring-2 focus:ring-[#2A45C4]/15 transition-all"
                       />
                     ))}
                   </div>
@@ -669,7 +667,7 @@ export function PublicOrderTrackingScreen({
                 )}
 
                 {remainingAttempts < PIN_MAX_ATTEMPTS && remainingAttempts > 0 && !errorMsg && (
-                  <p className="text-[12px] text-center text-[#444444]">
+                  <p className="text-[13px] text-center text-[#444444]">
                     Tentativas restantes: <strong>{remainingAttempts}</strong> de {PIN_MAX_ATTEMPTS}
                   </p>
                 )}
@@ -677,7 +675,7 @@ export function PublicOrderTrackingScreen({
                 <button
                   type="submit"
                   disabled={submitting || !meta}
-                  className="w-full h-[52px] rounded-[14px] bg-[#2A45C4] hover:bg-[#2238A4] disabled:opacity-50 text-white text-[15px] font-bold transition-colors"
+                  className="w-full h-[52px] rounded-[14px] bg-[#2A45C4] hover:bg-[#2238A4] disabled:opacity-50 text-white text-[15px] font-medium transition-colors"
                 >
                   {submitting ? 'Verificando...' : 'Ver meu pedido'}
                 </button>
@@ -688,7 +686,7 @@ export function PublicOrderTrackingScreen({
               <button
                 type="button"
                 onClick={onGoHome}
-                className="text-[13px] font-semibold text-[#444444] hover:text-[#111111] py-1"
+                className="text-[14px] font-medium text-[#444444] hover:text-[#111111] py-1"
               >
                 Voltar para o início
               </button>

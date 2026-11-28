@@ -30,10 +30,10 @@ export function ZunetLogo({
       : 'h-[30px]';
   const wordClass =
     size === 'lg'
-      ? 'text-[26px] tracking-[-0.9px]'
+      ? 'text-[28px] tracking-[-0.02em]'
       : size === 'sm'
-      ? 'text-[19px] tracking-[-0.6px]'
-      : 'text-[21px] tracking-[-0.7px]';
+      ? 'text-[18px] tracking-[-0.015em]'
+      : 'text-[22px] tracking-[-0.02em]';
 
   const wordColor = dark ? 'text-[#FFFFFF]' : 'text-[var(--z-ink)]';
   const markFill = dark ? '#FFFFFF' : '#A61C28';
@@ -67,8 +67,8 @@ export function ZunetLogo({
           xmlns="http://www.w3.org/2000/svg"
           viewBox="40 240 1330 960"
           className={`${iconHeightClass} w-auto shrink-0 block ${
-            shimmer ? 'zunet-logo-shimmer-svg' : ''
-          }`}
+ shimmer ? 'zunet-logo-shimmer-svg' : ''
+ }`}
           role="img"
           aria-label="ZUNET"
         >
@@ -121,14 +121,14 @@ export function ZunetLogo({
       )}
 
       {showWordmark && (
-        <span className={`inline-flex items-baseline font-extrabold ${wordClass} ${wordColor}`}>
+        <span className={`inline-flex items-baseline font-semibold ${wordClass} ${wordColor}`}>
           <span>ZUNET</span>
           <span className={dark ? 'text-[#FDF2F3]' : 'text-[#A61C28]'}>.</span>
           {suffix && (
             <span
-              className={`ml-1.5 text-[11px] font-bold uppercase tracking-[0.06em] ${
-                dark ? 'text-[#FFFFFF]/75' : 'text-[var(--z-ink-secondary)]'
-              }`}
+              className={`ml-1.5 text-[13px] font-semibold uppercase tracking-[0.06em] ${
+ dark ? 'text-[#FFFFFF]/75' : 'text-[var(--z-ink-secondary)]'
+ }`}
             >
               {suffix}
             </span>
@@ -188,8 +188,8 @@ export function StoreAvatar({
       : size === 'md'
       ? 'w-12 h-12 rounded-xl text-[15px]'
       : size === 'card'
-      ? 'w-[56px] h-[56px] rounded-[14px] text-[17px]'
-      : 'w-[52px] h-[52px] rounded-2xl text-[17px]';
+      ? 'w-[56px] h-[56px] rounded-[14px] text-[18px]'
+      : 'w-[52px] h-[52px] rounded-2xl text-[18px]';
   const iconSize = size === 'sm' ? 20 : size === 'md' ? 22 : 24;
 
   if (store.logoUrl) {
@@ -198,10 +198,10 @@ export function StoreAvatar({
       <div
         aria-label={`Logo ${store.name}`}
         className={`${dim} ${
-          isSvgBrand
-            ? 'bg-[#FDF2F3] border border-[#991B1B]/15 p-2 shadow-xs'
-            : 'bg-[#FFFFFF] border border-[#E4E4E7]'
-        } overflow-hidden flex items-center justify-center shrink-0 select-none`}
+ isSvgBrand
+ ? 'bg-[#FDF2F3] border border-[#991B1B]/15 p-2 shadow-xs'
+ : 'bg-[#FFFFFF] border border-[#E4E4E7]'
+ } overflow-hidden flex items-center justify-center shrink-0 select-none`}
       >
         <img
           src={store.logoUrl}
@@ -289,7 +289,7 @@ export function EmptyState({
           {icon}
         </div>
       )}
-      <p className="text-[15px] font-bold text-[#09090B]">{title}</p>
+      <p className="text-[15px] font-semibold text-[#09090B]">{title}</p>
       {description && (
         <p className="text-[13px] text-[#52525B] mt-1 max-w-[260px] leading-relaxed">
           {description}

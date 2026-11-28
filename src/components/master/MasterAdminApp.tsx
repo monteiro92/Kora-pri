@@ -517,13 +517,13 @@ export function MasterAdminApp({
             type="button"
             onClick={openDemoModal}
             aria-label="Acesso demo com senha"
-            className={`min-h-[36px] px-2.5 rounded-[10px] border text-[12px] font-bold inline-flex items-center gap-1 shrink-0 transition-colors ${
-              isLightTheme
-                ? 'border-[#E4E4E7] bg-[#FAFAFB] hover:bg-[#F3F4F6] text-[#52525B] hover:text-[#09090B]'
-                : isRedTheme
-                ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/14 hover:bg-[#FFFFFF]/22 text-[#FFFFFF]'
-                : 'border-[#2E2E3A] bg-[#18181F] hover:bg-[#272731] text-[#E4E4E7]'
-            }`}
+            className={`min-h-[36px] px-2.5 rounded-[10px] border text-[14px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors ${
+ isLightTheme
+ ? 'border-[#E4E4E7] bg-[#FAFAFB] hover:bg-[#F3F4F6] text-[#52525B] hover:text-[#09090B]'
+ : isRedTheme
+ ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/14 hover:bg-[#FFFFFF]/22 text-[#FFFFFF]'
+ : 'border-[#2E2E3A] bg-[#18181F] hover:bg-[#272731] text-[#E4E4E7]'
+ }`}
           >
             <KeyRound size={14} strokeWidth={2.2} />
             <span>Demo</span>
@@ -548,9 +548,9 @@ export function MasterAdminApp({
                 key={item.id}
                 type="button"
                 onClick={() => setSection(item.id)}
-                className={`h-[44px] px-3 rounded-[10px] text-left text-[14px] font-semibold flex items-center justify-between gap-2 whitespace-nowrap shrink-0 transition-colors ${
-                  active ? sidebarActiveItemClass : sidebarInactiveItemClass
-                }`}
+                className={`h-[44px] px-3 rounded-[10px] text-left text-[14px] font-medium flex items-center justify-between gap-2 whitespace-nowrap shrink-0 transition-colors ${
+ active ? sidebarActiveItemClass : sidebarInactiveItemClass
+ }`}
               >
                 <span className="inline-flex items-center gap-2.5">
                   <NavIcon
@@ -572,13 +572,13 @@ export function MasterAdminApp({
                 </span>
                 {badge > 0 && (
                   <span
-                    className={`min-w-[20px] h-[20px] px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center tabular-nums ${
-                      active && isRedTheme
-                        ? 'bg-[#B01E23]/12 text-[#B01E23]'
-                        : isLightTheme && !active
-                        ? 'bg-[#F4F4F5] text-[#09090B]'
-                        : 'bg-white/20 text-white'
-                    }`}
+                    className={`min-w-[20px] h-[20px] px-1.5 rounded-full text-[13px] font-semibold flex items-center justify-center tabular-nums ${
+ active && isRedTheme
+ ? 'bg-[#B01E23]/12 text-[#B01E23]'
+ : isLightTheme && !active
+ ? 'bg-[#F4F4F5] text-[#09090B]'
+ : 'bg-white/20 text-white'
+ }`}
                   >
                     {badge}
                   </span>
@@ -597,17 +597,17 @@ export function MasterAdminApp({
 
           <div className="flex items-center justify-between gap-2 px-1">
             <div className="min-w-0">
-              <div className="text-[13px] font-bold truncate">
+              <div className="text-[13px] font-semibold truncate">
                 {currentUser?.name}
               </div>
               <div
-                className={`text-[11px] truncate ${
-                  isLightTheme
-                    ? 'text-[#52525B]'
-                    : isRedTheme
-                    ? 'text-[#FFFFFF]/80'
-                    : 'text-[#B8BCC6]'
-                }`}
+                className={`text-[13px] truncate ${
+ isLightTheme
+ ? 'text-[#52525B]'
+ : isRedTheme
+ ? 'text-[#FFFFFF]/80'
+ : 'text-[#B8BCC6]'
+ }`}
               >
                 {(() => {
                   const count = state.cities.filter((c) => c.available).length;
@@ -619,11 +619,11 @@ export function MasterAdminApp({
               type="button"
               onClick={handleLogout}
               aria-label="Sair"
-              className={`h-[40px] px-3 rounded-[10px] text-[13px] font-semibold flex items-center gap-1.5 shrink-0 transition-colors ${
-                isLightTheme
-                  ? 'bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#09090B]'
-                  : 'bg-white/12 hover:bg-white/20 text-white'
-              }`}
+              className={`h-[40px] px-3 rounded-[10px] text-[14px] font-medium flex items-center gap-1.5 shrink-0 transition-colors ${
+ isLightTheme
+ ? 'bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#09090B]'
+ : 'bg-white/12 hover:bg-white/20 text-white'
+ }`}
             >
               <LogOut size={16} />
               <span>Sair</span>
@@ -639,7 +639,7 @@ export function MasterAdminApp({
           {(section === 'visao_geral' || section === 'lojas') && (
             <>
               <div className="flex flex-wrap justify-between items-center gap-3">
-                <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+                <h1 className="text-[22px] font-bold tracking-[-0.02em]">
                   {section === 'visao_geral'
                     ? 'Visão geral da operação'
                     : 'Gestão de lojas'}
@@ -647,7 +647,7 @@ export function MasterAdminApp({
                 <button
                   type="button"
                   onClick={() => setCreateStoreOpen(true)}
-                  className="h-[44px] px-4 rounded-[12px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[14px] font-bold whitespace-nowrap"
+                  className="h-[44px] px-4 rounded-[12px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[14px] font-medium whitespace-nowrap"
                 >
                   + Cadastrar loja
                 </button>
@@ -655,26 +655,26 @@ export function MasterAdminApp({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                 <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
-                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                  <div className="text-[13px] text-[#5F6368] font-semibold">
                     Lojas ativas
                   </div>
-                  <div className="text-[28px] font-extrabold mt-1 tabular-nums">
+                  <div className="text-[28px] font-semibold mt-1 tabular-nums">
                     {activeStoresCount}
                   </div>
                 </div>
                 <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
-                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                  <div className="text-[13px] text-[#5F6368] font-semibold">
                     Pedidos hoje
                   </div>
-                  <div className="text-[28px] font-extrabold mt-1 tabular-nums">
+                  <div className="text-[28px] font-semibold mt-1 tabular-nums">
                     {ordersTodayCount}
                   </div>
                 </div>
                 <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
-                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                  <div className="text-[13px] text-[#5F6368] font-semibold">
                     Comissão e assinaturas (mês)
                   </div>
-                  <div className="text-[28px] font-extrabold mt-1 tabular-nums">
+                  <div className="text-[28px] font-semibold mt-1 tabular-nums">
                     {formatBRL(totalCommissionAndSubs)}
                   </div>
                 </div>
@@ -683,10 +683,10 @@ export function MasterAdminApp({
                   onClick={() => setSection('aprovacoes')}
                   className="text-left bg-[#FFF6E0] border border-[#F0D8A0] rounded-[14px] p-3.5 hover:brightness-[0.98] transition"
                 >
-                  <div className="text-[12px] text-[#8A5300] font-semibold">
+                  <div className="text-[13px] text-[#8A5300] font-semibold">
                     Aguardando aprovação
                   </div>
-                  <div className="text-[28px] font-extrabold mt-1 text-[#8A5300] tabular-nums">
+                  <div className="text-[28px] font-semibold mt-1 text-[#8A5300] tabular-nums">
                     {pendingApprovalStores.length}
                   </div>
                 </button>
@@ -699,13 +699,13 @@ export function MasterAdminApp({
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
                 <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-[16px] font-bold">
+                  <h2 className="text-[18px] font-semibold">
                     Fila de aprovações ({pendingApprovalStores.length})
                   </h2>
                   <button
                     type="button"
                     onClick={() => setSection('aprovacoes')}
-                    className="h-[44px] px-2 text-[13px] font-bold text-[var(--brand)]"
+                    className="h-[44px] px-2 text-[14px] font-medium text-[var(--brand)]"
                   >
                     Ver todas
                   </button>
@@ -722,10 +722,10 @@ export function MasterAdminApp({
                         className="border border-[#E3E4E8] rounded-[12px] p-3 flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
-                          <div className="text-[14px] font-bold truncate">
+                          <div className="text-[14px] font-semibold truncate">
                             {st.name}
                           </div>
-                          <div className="text-[12px] text-[#5F6368] truncate">
+                          <div className="text-[13px] text-[#5F6368] truncate">
                             {st.ownerName} · {st.neighborhood}
                           </div>
                         </div>
@@ -733,14 +733,14 @@ export function MasterAdminApp({
                           <button
                             type="button"
                             onClick={() => masterUpdateStoreStatus(st.id, 'ativa')}
-                            className="h-[44px] px-3 rounded-[10px] bg-[var(--brand)] text-white text-[13px] font-bold"
+                            className="h-[44px] px-3 rounded-[10px] bg-[var(--brand)] text-white text-[14px] font-medium"
                           >
                             Aprovar
                           </button>
                           <button
                             type="button"
                             onClick={() => masterUpdateStoreStatus(st.id, 'recusada')}
-                            className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] text-[13px] font-semibold"
+                            className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] text-[14px] font-medium"
                           >
                             Recusar
                           </button>
@@ -752,7 +752,7 @@ export function MasterAdminApp({
               </div>
 
               <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
-                <h2 className="text-[16px] font-bold mb-3">
+                <h2 className="text-[18px] font-semibold mb-3">
                   Últimos pedidos em Balsas
                 </h2>
                 {state.orders.length === 0 ? (
@@ -767,7 +767,7 @@ export function MasterAdminApp({
                         className="py-2.5 flex items-center justify-between gap-2 text-[13px]"
                       >
                         <div className="min-w-0">
-                          <div className="font-bold truncate">
+                          <div className="font-semibold truncate">
                             #{ord.code} · {ord.serviceName}
                           </div>
                           <div className="text-[#5F6368] truncate">
@@ -775,8 +775,8 @@ export function MasterAdminApp({
                           </div>
                         </div>
                         <div className="text-right shrink-0 tabular-nums">
-                          <div className="font-bold">{formatBRL(ord.total)}</div>
-                          <div className="text-[11px] text-[#5F6368]">
+                          <div className="font-semibold">{formatBRL(ord.total)}</div>
+                          <div className="text-[13px] text-[#5F6368]">
                             {formatShortDate(ord.createdAt)}
                           </div>
                         </div>
@@ -834,7 +834,7 @@ export function MasterAdminApp({
 
               <div className="bg-white border border-[#E3E4E8] rounded-[14px] overflow-x-auto">
                 <div className="min-w-[780px]">
-                  <div className="grid grid-cols-[2.2fr_1fr_1fr_1fr_1fr_1.4fr] px-4 py-3 text-[12px] font-bold text-[#5F6368] bg-[#FAFAFB] border-b border-[#E3E4E8]">
+                  <div className="grid grid-cols-[2.2fr_1fr_1fr_1fr_1fr_1.4fr] px-4 py-3 text-[13px] font-semibold text-[#5F6368] bg-[#FAFAFB] border-b border-[#E3E4E8]">
                     <div>Loja</div>
                     <div>Plano</div>
                     <div>Status</div>
@@ -855,10 +855,10 @@ export function MasterAdminApp({
                         <div
                           key={st.id}
                           className={`grid grid-cols-[2.2fr_1fr_1fr_1fr_1fr_1.4fr] px-4 py-2.5 items-center text-[14px] min-h-[60px] ${
-                            idx < filteredStores.length - 1
-                              ? 'border-b border-[#F0F1F4]'
-                              : ''
-                          }`}
+ idx < filteredStores.length - 1
+ ? 'border-b border-[#F0F1F4]'
+ : ''
+ }`}
                         >
                           <div className="min-w-0 pr-2 flex items-center gap-2.5">
                             <StoreAvatar store={st} size="sm" />
@@ -866,11 +866,11 @@ export function MasterAdminApp({
                               <button
                                 type="button"
                                 onClick={() => setInspectStoreId(st.id)}
-                                className="font-bold text-left hover:underline truncate block max-w-full"
+                                className="font-medium text-left hover:underline truncate block max-w-full"
                               >
                                 {st.name}
                               </button>
-                              <div className="text-[12px] text-[#5F6368] font-medium truncate">
+                              <div className="text-[13px] text-[#5F6368] font-medium truncate">
                                 {st.verified ? 'Verificada' : st.neighborhood}
                               </div>
                             </div>
@@ -878,13 +878,13 @@ export function MasterAdminApp({
 
                           <div>
                             <span
-                              className={`px-2 py-0.5 rounded-[8px] text-[12px] font-bold ${
-                                st.plan === 'profissional' || st.plan === 'business'
-                                  ? 'bg-[#16181D] text-white'
-                                  : st.plan === 'destaque'
-                                  ? 'bg-[#FDF2F3] text-[#991B1B]'
-                                  : 'bg-[#EEF0F3] text-[#3C4043]'
-                              }`}
+                              className={`px-2 py-0.5 rounded-[8px] text-[13px] font-semibold ${
+ st.plan === 'profissional' || st.plan === 'business'
+ ? 'bg-[#16181D] text-white'
+ : st.plan === 'destaque'
+ ? 'bg-[#FDF2F3] text-[#991B1B]'
+ : 'bg-[#EEF0F3] text-[#3C4043]'
+ }`}
                             >
                               {getPlanLabel(st.plan)}
                             </span>
@@ -900,7 +900,7 @@ export function MasterAdminApp({
 
                           <div className="tabular-nums">
                             {st.rating ? (
-                              <span className="text-[#B26A00] font-bold">
+                              <span className="text-[#B26A00] font-semibold">
                                 ★ {st.rating.toFixed(1)}
                               </span>
                             ) : (
@@ -916,7 +916,7 @@ export function MasterAdminApp({
                                   onClick={() =>
                                     masterUpdateStoreStatus(st.id, 'ativa')
                                   }
-                                  className="h-[44px] px-3 rounded-[10px] bg-[var(--brand)] text-white text-[13px] font-bold"
+                                  className="h-[44px] px-3 rounded-[10px] bg-[var(--brand)] text-white text-[14px] font-medium"
                                 >
                                   Aprovar
                                 </button>
@@ -925,7 +925,7 @@ export function MasterAdminApp({
                                   onClick={() =>
                                     masterUpdateStoreStatus(st.id, 'recusada')
                                   }
-                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-semibold"
+                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[14px] font-medium"
                                 >
                                   Recusar
                                 </button>
@@ -935,7 +935,7 @@ export function MasterAdminApp({
                                 <button
                                   type="button"
                                   onClick={() => setInspectStoreId(st.id)}
-                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-semibold"
+                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[14px] font-medium"
                                 >
                                   Abrir
                                 </button>
@@ -944,7 +944,7 @@ export function MasterAdminApp({
                                   onClick={() =>
                                     masterUpdateStoreStatus(st.id, 'ativa')
                                   }
-                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-semibold"
+                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[14px] font-medium"
                                 >
                                   Reativar
                                 </button>
@@ -954,7 +954,7 @@ export function MasterAdminApp({
                                 <button
                                   type="button"
                                   onClick={() => setInspectStoreId(st.id)}
-                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-semibold"
+                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[14px] font-medium"
                                 >
                                   Abrir
                                 </button>
@@ -963,7 +963,7 @@ export function MasterAdminApp({
                                   onClick={() =>
                                     masterUpdateStoreStatus(st.id, 'pausada')
                                   }
-                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-semibold"
+                                  className="h-[44px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[14px] font-medium"
                                 >
                                   Pausar
                                 </button>
@@ -984,7 +984,7 @@ export function MasterAdminApp({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+                  <h1 className="text-[22px] font-bold tracking-[-0.02em]">
                     Cidades atendidas
                   </h1>
                   <p className="text-[13px] text-[#5F6368] mt-0.5">
@@ -995,26 +995,26 @@ export function MasterAdminApp({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
-                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                  <div className="text-[13px] text-[#5F6368] font-semibold">
                     Total de cidades
                   </div>
-                  <div className="text-[26px] font-extrabold mt-1 tabular-nums">
+                  <div className="text-[28px] font-semibold mt-1 tabular-nums">
                     {state.cities.length}
                   </div>
                 </div>
                 <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
-                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                  <div className="text-[13px] text-[#5F6368] font-semibold">
                     Ativas no app
                   </div>
-                  <div className="text-[26px] font-extrabold mt-1 text-[#17692F] tabular-nums">
+                  <div className="text-[28px] font-semibold mt-1 text-[#17692F] tabular-nums">
                     {state.cities.filter((c) => c.available).length}
                   </div>
                 </div>
                 <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
-                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                  <div className="text-[13px] text-[#5F6368] font-semibold">
                     Em breve
                   </div>
-                  <div className="text-[26px] font-extrabold mt-1 text-[#8A5300] tabular-nums">
+                  <div className="text-[28px] font-semibold mt-1 text-[#8A5300] tabular-nums">
                     {state.cities.filter((c) => !c.available).length}
                   </div>
                 </div>
@@ -1025,12 +1025,12 @@ export function MasterAdminApp({
                 onSubmit={handleAddCity}
                 className="bg-white border border-[#E3E4E8] rounded-[14px] p-4 space-y-3"
               >
-                <div className="text-[15px] font-bold text-[#16181D]">
+                <div className="text-[15px] font-semibold text-[#16181D]">
                   Adicionar nova cidade
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px_180px_auto] gap-2.5 items-end">
                   <label className="block">
-                    <span className="text-[12px] font-semibold text-[#5F6368]">
+                    <span className="text-[13px] font-semibold text-[#5F6368]">
                       Nome da cidade
                     </span>
                     <input
@@ -1047,7 +1047,7 @@ export function MasterAdminApp({
                   </label>
 
                   <label className="block">
-                    <span className="text-[12px] font-semibold text-[#5F6368]">
+                    <span className="text-[13px] font-semibold text-[#5F6368]">
                       Estado (UF)
                     </span>
                     <select
@@ -1064,7 +1064,7 @@ export function MasterAdminApp({
                   </label>
 
                   <label className="block">
-                    <span className="text-[12px] font-semibold text-[#5F6368]">
+                    <span className="text-[13px] font-semibold text-[#5F6368]">
                       Disponibilidade
                     </span>
                     <select
@@ -1081,7 +1081,7 @@ export function MasterAdminApp({
 
                   <button
                     type="submit"
-                    className="h-[44px] px-4 rounded-[10px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[14px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                    className="h-[44px] px-4 rounded-[10px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[14px] font-medium flex items-center justify-center gap-1.5 whitespace-nowrap"
                   >
                     <Plus size={16} />
                     <span>Adicionar cidade</span>
@@ -1104,7 +1104,7 @@ export function MasterAdminApp({
               {/* Lista de cidades */}
               <div className="bg-white border border-[#E3E4E8] rounded-[14px] overflow-x-auto">
                 <div className="min-w-[600px]">
-                  <div className="grid grid-cols-[2fr_1fr_1fr_1.5fr] px-4 py-3 text-[12px] font-bold text-[#5F6368] bg-[#FAFAFB] border-b border-[#E3E4E8]">
+                  <div className="grid grid-cols-[2fr_1fr_1fr_1.5fr] px-4 py-3 text-[13px] font-semibold text-[#5F6368] bg-[#FAFAFB] border-b border-[#E3E4E8]">
                     <div>Cidade</div>
                     <div>Lojas vinculadas</div>
                     <div>Status</div>
@@ -1119,24 +1119,24 @@ export function MasterAdminApp({
                       <div
                         key={city.id}
                         className={`grid grid-cols-[2fr_1fr_1fr_1.5fr] px-4 py-3 items-center text-[14px] ${
-                          idx < state.cities.length - 1
-                            ? 'border-b border-[#F0F1F4]'
-                            : ''
-                        }`}
+ idx < state.cities.length - 1
+ ? 'border-b border-[#F0F1F4]'
+ : ''
+ }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span
                             className={`w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 ${
-                              city.available
-                                ? 'bg-[#FDF2F3] text-[#A62632]'
-                                : 'bg-[#F4F5F7] text-[#5F6368]'
-                            }`}
+ city.available
+ ? 'bg-[#FDF2F3] text-[#A62632]'
+ : 'bg-[#F4F5F7] text-[#5F6368]'
+ }`}
                           >
                             <MapPin size={17} />
                           </span>
                           <div className="min-w-0">
-                            <div className="font-bold truncate">{label}</div>
-                            <div className="text-[12px] text-[#5F6368]">
+                            <div className="font-semibold truncate">{label}</div>
+                            <div className="text-[13px] text-[#5F6368]">
                               {city.available
                                 ? 'Cidade ativa · Cadastro automático de clientes'
                                 : 'Exibida como Em breve'}
@@ -1152,11 +1152,11 @@ export function MasterAdminApp({
 
                         <div>
                           <span
-                            className={`px-2.5 py-1 rounded-[8px] text-[12px] font-bold ${
-                              city.available
-                                ? 'bg-[#EAF6EE] text-[#17692F]'
-                                : 'bg-[#FFF1D6] text-[#8A5300]'
-                            }`}
+                            className={`px-2.5 py-1 rounded-[8px] text-[13px] font-semibold ${
+ city.available
+ ? 'bg-[#EAF6EE] text-[#17692F]'
+ : 'bg-[#FFF1D6] text-[#8A5300]'
+ }`}
                           >
                             {city.available ? 'Ativa' : 'Em breve'}
                           </span>
@@ -1170,7 +1170,7 @@ export function MasterAdminApp({
                               const res = masterToggleCityAvailable(city.id);
                               if (!res.ok && res.error) setCityError(res.error);
                             }}
-                            className="h-[40px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-semibold hover:bg-[#FAFAFB]"
+                            className="h-[40px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[14px] font-medium hover:bg-[#FAFAFB]"
                           >
                             {city.available ? 'Em breve' : 'Ativar'}
                           </button>
@@ -1182,7 +1182,7 @@ export function MasterAdminApp({
                               if (!res.ok && res.error) setCityError(res.error);
                             }}
                             aria-label={`Remover ${label}`}
-                            className="h-[40px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[#5F6368] hover:text-[#A8203A] text-[13px] font-semibold inline-flex items-center gap-1"
+                            className="h-[40px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[#5F6368] hover:text-[#A8203A] text-[14px] font-medium inline-flex items-center gap-1"
                           >
                             <Trash2 size={14} />
                             <span>Remover</span>
@@ -1199,7 +1199,7 @@ export function MasterAdminApp({
           {/* ===================== SEÇÃO APROVAÇÕES ===================== */}
           {section === 'aprovacoes' && (
             <div className="space-y-4">
-              <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+              <h1 className="text-[22px] font-bold tracking-[-0.02em]">
                 Aprovações pendentes ({pendingApprovalStores.length})
               </h1>
 
@@ -1220,15 +1220,15 @@ export function MasterAdminApp({
                         <div className="flex items-center gap-3">
                           <StoreAvatar store={st} size="md" />
                           <div>
-                            <div className="text-[16px] font-extrabold">
+                            <div className="text-[16px] font-semibold">
                               {st.name}
                             </div>
-                            <div className="text-[12px] text-[#5F6368]">
+                            <div className="text-[13px] text-[#5F6368]">
                               Responsável: {st.ownerName}
                             </div>
                           </div>
                         </div>
-                        <span className="px-2.5 py-1 rounded-[8px] bg-[#FFF1D6] text-[#8A5300] text-[12px] font-bold">
+                        <span className="px-2.5 py-1 rounded-[8px] bg-[#FFF1D6] text-[#8A5300] text-[13px] font-semibold">
                           Em análise
                         </span>
                       </div>
@@ -1253,7 +1253,7 @@ export function MasterAdminApp({
                           {st.hours.saturdayEnd}
                         </div>
                         {st.documents && (
-                          <div className="pt-1 text-[12px] text-[#5F6368]">
+                          <div className="pt-1 text-[13px] text-[#5F6368]">
                             Documentos anexados: {st.documents.ownerDocName},{' '}
                             {st.documents.addressProofName},{' '}
                             {st.documents.facadePhotoName}
@@ -1265,14 +1265,14 @@ export function MasterAdminApp({
                         <button
                           type="button"
                           onClick={() => masterUpdateStoreStatus(st.id, 'ativa')}
-                          className="flex-1 h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                          className="flex-1 h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium"
                         >
                           Aprovar e publicar
                         </button>
                         <button
                           type="button"
                           onClick={() => masterUpdateStoreStatus(st.id, 'recusada')}
-                          className="h-[46px] px-4 rounded-[12px] border border-[#E3E4E8] bg-white text-[14px] font-semibold"
+                          className="h-[46px] px-4 rounded-[12px] border border-[#E3E4E8] bg-white text-[14px] font-medium"
                         >
                           Recusar
                         </button>
@@ -1289,7 +1289,7 @@ export function MasterAdminApp({
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+                  <h1 className="text-[22px] font-bold tracking-[-0.02em]">
                     Planos e cobrança
                   </h1>
                   <p className="text-[13px] text-[#5F6368] mt-0.5">
@@ -1300,7 +1300,7 @@ export function MasterAdminApp({
                   <button
                     type="button"
                     onClick={onOpenPlans}
-                    className="h-[44px] px-4 rounded-[12px] bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-[13px] font-bold transition-colors"
+                    className="h-[44px] px-4 rounded-[12px] bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-[14px] font-medium transition-colors"
                   >
                     Visualizar página de planos
                   </button>
@@ -1315,37 +1315,37 @@ export function MasterAdminApp({
                     <div
                       key={pl.id}
                       className={`rounded-[14px] p-4 ${
-                        isRecommended
-                          ? 'bg-[#16181D] text-white'
-                          : 'bg-white border border-[#E3E4E8] text-[#16181D]'
-                      }`}
+ isRecommended
+ ? 'bg-[#16181D] text-white'
+ : 'bg-white border border-[#E3E4E8] text-[#16181D]'
+ }`}
                     >
                       <div className="flex justify-between items-center gap-2">
-                        <div className="text-[17px] font-extrabold tabular-nums">
+                        <div className="text-[18px] font-semibold tabular-nums">
                           {pl.name} · {formatBRLCents(pl.monthlyPrice)}/mês
                         </div>
                         <button
                           type="button"
                           onClick={() => openPlanEditor(pl)}
-                          className={`h-[40px] px-3.5 rounded-[10px] text-[13px] font-bold shrink-0 ${
-                            isRecommended
-                              ? 'bg-white text-[#16181D]'
-                              : 'border border-[#E3E4E8] bg-white text-[#16181D]'
-                          }`}
+                          className={`h-[40px] px-3.5 rounded-[10px] text-[14px] font-medium shrink-0 ${
+ isRecommended
+ ? 'bg-white text-[#16181D]'
+ : 'border border-[#E3E4E8] bg-white text-[#16181D]'
+ }`}
                         >
                           Editar
                         </button>
                       </div>
                       <div
-                        className={`text-[12.5px] mt-1 tabular-nums ${
-                          isRecommended ? 'text-[#C9CCD4]' : 'text-[#5F6368]'
-                        }`}
+                        className={`text-[13px] mt-1 tabular-nums ${
+ isRecommended ? 'text-[#C9CCD4]' : 'text-[#5F6368]'
+ }`}
                       >
                         {count} {count === 1 ? 'loja' : 'lojas'} · comissão{' '}
                         {pl.commissionPercent}% por pedido
                         {isRecommended ? ' · Recomendado' : ''}
                       </div>
-                      <div className="text-[13.5px] leading-relaxed mt-2.5 space-y-0.5">
+                      <div className="text-[14px] leading-relaxed mt-2.5 space-y-0.5">
                         {pl.benefits.map((b) => (
                           <div key={b}>• {b}</div>
                         ))}
@@ -1357,7 +1357,7 @@ export function MasterAdminApp({
 
               {/* Adicionais configuráveis pelo administrador */}
               <div className="pt-2 space-y-2.5">
-                <h2 className="text-[16px] font-bold">Adicionais opcionais (valores configuráveis)</h2>
+                <h2 className="text-[18px] font-semibold">Adicionais opcionais (valores configuráveis)</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                   {state.addons.map((addon) => (
                     <div
@@ -1365,17 +1365,17 @@ export function MasterAdminApp({
                       className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5 flex items-start justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <div className="text-[14px] font-bold text-[#16181D]">
+                        <div className="text-[14px] font-semibold text-[#16181D]">
                           {addon.name}
                         </div>
-                        <div className="text-[12.5px] font-bold text-[#991B1B] mt-0.5 tabular-nums">
+                        <div className="text-[13px] font-semibold text-[#991B1B] mt-0.5 tabular-nums">
                           {formatBRLCents(addon.price)} / {addon.billingCycle}
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => openAddonEditor(addon)}
-                        className="h-[36px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[12.5px] font-bold text-[#16181D] shrink-0"
+                        className="h-[36px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[14px] font-medium text-[#16181D] shrink-0"
                       >
                         Editar
                       </button>
@@ -1385,7 +1385,7 @@ export function MasterAdminApp({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <h2 className="text-[16px] font-bold">Cobranças recentes</h2>
+                <h2 className="text-[18px] font-semibold">Cobranças recentes</h2>
                 <div className="flex gap-2 items-center flex-wrap">
                   <select
                     value={newInvoiceStoreId}
@@ -1411,7 +1411,7 @@ export function MasterAdminApp({
                       if (!newInvoiceStoreId) return;
                       masterCreateInvoice(newInvoiceStoreId, newInvoiceDue || '10/12');
                     }}
-                    className="h-[44px] px-3.5 rounded-[10px] bg-[#16181D] text-white text-[13px] font-bold flex items-center gap-1"
+                    className="h-[44px] px-3.5 rounded-[10px] bg-[#16181D] text-white text-[14px] font-medium flex items-center gap-1"
                   >
                     <Plus size={16} /> Gerar cobrança
                   </button>
@@ -1420,7 +1420,7 @@ export function MasterAdminApp({
 
               <div className="bg-white border border-[#E3E4E8] rounded-[14px] overflow-x-auto">
                 <div className="min-w-[600px]">
-                  <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1.1fr] px-4 py-3 text-[12px] font-bold text-[#5F6368] bg-[#FAFAFB]">
+                  <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1.1fr] px-4 py-3 text-[13px] font-semibold text-[#5F6368] bg-[#FAFAFB]">
                     <div>Loja</div>
                     <div>Plano</div>
                     <div>Valor</div>
@@ -1438,7 +1438,7 @@ export function MasterAdminApp({
                         key={inv.id}
                         className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1.1fr] px-4 py-2.5 items-center text-[14px] min-h-[54px] border-t border-[#F0F1F4]"
                       >
-                        <div className="font-bold">{inv.storeName}</div>
+                        <div className="font-semibold">{inv.storeName}</div>
                         <div className="capitalize">{inv.plan}</div>
                         <div className="tabular-nums font-semibold">
                           {formatBRL(inv.amount)}
@@ -1446,12 +1446,12 @@ export function MasterAdminApp({
                         <div className="tabular-nums">{inv.dueDate}</div>
                         <div
                           className={`font-semibold ${
-                            inv.status === 'pago'
-                              ? 'text-[#17692F]'
-                              : inv.status === 'atrasado'
-                              ? 'text-[#A8203A]'
-                              : 'text-[#8A5300]'
-                          }`}
+ inv.status === 'pago'
+ ? 'text-[#17692F]'
+ : inv.status === 'atrasado'
+ ? 'text-[#A8203A]'
+ : 'text-[#8A5300]'
+ }`}
                         >
                           {inv.status === 'pago'
                             ? 'Pago'
@@ -1466,12 +1466,12 @@ export function MasterAdminApp({
                               onClick={() =>
                                 masterUpdateInvoiceStatus(inv.id, 'pago')
                               }
-                              className="h-[44px] px-3 rounded-[10px] border border-[#BFE3CB] bg-[#EAF6EE] text-[#17692F] text-[12px] font-bold"
+                              className="h-[44px] px-3 rounded-[10px] border border-[#BFE3CB] bg-[#EAF6EE] text-[#17692F] text-[14px] font-medium"
                             >
                               Marcar pago
                             </button>
                           ) : (
-                            <span className="text-[12px] text-[#5F6368]">
+                            <span className="text-[13px] text-[#5F6368]">
                               Liquidado
                             </span>
                           )}
@@ -1487,16 +1487,16 @@ export function MasterAdminApp({
           {/* ===================== SEÇÃO FINANCEIRO ===================== */}
           {section === 'financeiro' && (
             <div className="space-y-4">
-              <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+              <h1 className="text-[22px] font-bold tracking-[-0.02em]">
                 Financeiro da plataforma
               </h1>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
-                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                  <div className="text-[13px] text-[#5F6368] font-semibold">
                     Volume movimentado (GMV)
                   </div>
-                  <div className="text-[26px] font-extrabold mt-1 tabular-nums">
+                  <div className="text-[28px] font-semibold mt-1 tabular-nums">
                     {formatBRL(
                       state.orders
                         .filter((o) => o.status !== 'cancelado')
@@ -1505,18 +1505,18 @@ export function MasterAdminApp({
                   </div>
                 </div>
                 <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
-                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                  <div className="text-[13px] text-[#5F6368] font-semibold">
                     Receita ZUNET (comissões + assinaturas)
                   </div>
-                  <div className="text-[26px] font-extrabold mt-1 text-[#17692F] tabular-nums">
+                  <div className="text-[28px] font-semibold mt-1 text-[#17692F] tabular-nums">
                     {formatBRL(totalCommissionAndSubs)}
                   </div>
                 </div>
                 <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
-                  <div className="text-[12px] text-[#5F6368] font-semibold">
+                  <div className="text-[13px] text-[#5F6368] font-semibold">
                     Cobranças em aberto
                   </div>
-                  <div className="text-[26px] font-extrabold mt-1 text-[#8A5300] tabular-nums">
+                  <div className="text-[28px] font-semibold mt-1 text-[#8A5300] tabular-nums">
                     {formatBRL(
                       state.invoices
                         .filter((i) => i.status !== 'pago')
@@ -1528,7 +1528,7 @@ export function MasterAdminApp({
 
               <div className="bg-white border border-[#E3E4E8] rounded-[14px] overflow-x-auto">
                 <div className="min-w-[600px]">
-                  <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] px-4 py-3 text-[12px] font-bold text-[#5F6368] bg-[#FAFAFB] border-b border-[#E3E4E8]">
+                  <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] px-4 py-3 text-[13px] font-semibold text-[#5F6368] bg-[#FAFAFB] border-b border-[#E3E4E8]">
                     <div>Loja</div>
                     <div>Plano</div>
                     <div>Pedidos</div>
@@ -1547,11 +1547,11 @@ export function MasterAdminApp({
                         key={st.id}
                         className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] px-4 py-3 items-center text-[14px] border-t border-[#F0F1F4]"
                       >
-                        <div className="font-bold">{st.name}</div>
+                        <div className="font-semibold">{st.name}</div>
                         <div className="capitalize">{st.plan}</div>
                         <div className="tabular-nums">{orders.length}</div>
                         <div className="tabular-nums">{formatBRL(total)}</div>
-                        <div className="tabular-nums font-bold text-[#17692F]">
+                        <div className="tabular-nums font-semibold text-[#17692F]">
                           {formatBRL(comm)}
                         </div>
                       </div>
@@ -1575,7 +1575,7 @@ export function MasterAdminApp({
           {/* ===================== SEÇÃO LOOP DE FRASES (TOPO) ===================== */}
           {section === 'frases' && (
             <div className="space-y-4">
-              <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+              <h1 className="text-[22px] font-bold tracking-[-0.02em]">
                 Loop de Frases (Topo)
               </h1>
               <ZunetAdminTickerManager
@@ -1603,7 +1603,7 @@ export function MasterAdminApp({
           {/* ===================== SEÇÃO SUPORTE ===================== */}
           {section === 'suporte' && (
             <div className="space-y-4">
-              <h1 className="text-[22px] font-extrabold tracking-[-0.5px]">
+              <h1 className="text-[22px] font-bold tracking-[-0.02em]">
                 Suporte e chamados
               </h1>
 
@@ -1623,16 +1623,16 @@ export function MasterAdminApp({
                         <div className="flex items-center gap-2 flex-wrap">
                           <strong className="text-[15px]">{tkt.subject}</strong>
                           <span
-                            className={`px-2 py-0.5 rounded-[8px] text-[11px] font-bold ${
-                              tkt.status === 'aberto'
-                                ? 'bg-[#FFF1D6] text-[#8A5300]'
-                                : 'bg-[#EAF6EE] text-[#17692F]'
-                            }`}
+                            className={`px-2 py-0.5 rounded-[8px] text-[13px] font-semibold ${
+ tkt.status === 'aberto'
+ ? 'bg-[#FFF1D6] text-[#8A5300]'
+ : 'bg-[#EAF6EE] text-[#17692F]'
+ }`}
                           >
                             {tkt.status === 'aberto' ? 'Aberto' : 'Resolvido'}
                           </span>
                         </div>
-                        <div className="text-[12px] text-[#5F6368] mt-0.5">
+                        <div className="text-[13px] text-[#5F6368] mt-0.5">
                           {tkt.userName} · {tkt.userRole} ·{' '}
                           {formatShortDate(tkt.createdAt)}
                         </div>
@@ -1644,7 +1644,7 @@ export function MasterAdminApp({
                         <button
                           type="button"
                           onClick={() => masterResolveTicket(tkt.id)}
-                          className="h-[44px] px-4 rounded-[10px] bg-[#16181D] text-white text-[13px] font-bold flex items-center gap-1.5 shrink-0"
+                          className="h-[44px] px-4 rounded-[10px] bg-[#16181D] text-white text-[14px] font-medium flex items-center gap-1.5 shrink-0"
                         >
                           <Check size={16} /> Marcar resolvido
                         </button>
@@ -1685,12 +1685,12 @@ export function MasterAdminApp({
                 <StoreAvatar store={inspectStore} size="md" />
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <h2 className="text-[18px] font-extrabold">
+                    <h2 className="text-[18px] font-semibold">
                       {inspectStore.name}
                     </h2>
                     {inspectStore.verified && <VerifiedBadge />}
                   </div>
-                  <div className="text-[12px] text-[#5F6368]">
+                  <div className="text-[13px] text-[#5F6368]">
                     Responsável: {inspectStore.ownerName}
                   </div>
                 </div>
@@ -1714,16 +1714,16 @@ export function MasterAdminApp({
                 <div className="flex items-center gap-3 min-w-0">
                   <StoreAvatar store={inspectStore} size="lg" />
                   <div className="min-w-0">
-                    <div className="text-[13px] font-bold text-[#16181D]">
+                    <div className="text-[13px] font-semibold text-[#16181D]">
                       Foto / Logo da loja
                     </div>
-                    <div className="text-[12px] text-[#5F6368]">
+                    <div className="text-[13px] text-[#5F6368]">
                       PNG, JPG ou SVG exibida no app do cliente
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <label className="h-[40px] px-3.5 rounded-[10px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                  <label className="h-[40px] px-3.5 rounded-[10px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors">
                     <Upload size={15} />
                     <span>{inspectStore.logoUrl ? 'Trocar foto' : 'Adicionar foto'}</span>
                     <input
@@ -1741,7 +1741,7 @@ export function MasterAdminApp({
                         setLogoFeedback('Logo removida. Iniciais restauradas.');
                         setTimeout(() => setLogoFeedback(null), 2600);
                       }}
-                      className="h-[40px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[#5F6368] hover:text-[#A8203A] text-[13px] font-semibold inline-flex items-center gap-1"
+                      className="h-[40px] px-3 rounded-[10px] border border-[#E3E4E8] bg-white text-[#5F6368] hover:text-[#A8203A] text-[14px] font-medium inline-flex items-center gap-1"
                     >
                       <Trash2 size={14} />
                       <span>Remover</span>
@@ -1750,7 +1750,7 @@ export function MasterAdminApp({
                 </div>
               </div>
               {logoFeedback && (
-                <div className="rounded-[8px] bg-[#EAF6EE] border border-[#BFE3CB] px-3 py-1.5 text-[12px] font-semibold text-[#17692F]">
+                <div className="rounded-[8px] bg-[#EAF6EE] border border-[#BFE3CB] px-3 py-1.5 text-[13px] font-semibold text-[#17692F]">
                   {logoFeedback}
                 </div>
               )}
@@ -1816,7 +1816,7 @@ export function MasterAdminApp({
               <button
                 type="button"
                 onClick={() => masterToggleStoreVerified(inspectStore.id)}
-                className="h-[44px] px-4 rounded-[10px] border border-[#E3E4E8] bg-white text-[13px] font-bold"
+                className="h-[44px] px-4 rounded-[10px] border border-[#E3E4E8] bg-white text-[14px] font-medium"
               >
                 {inspectStore.verified
                   ? 'Remover selo Verificada'
@@ -1829,7 +1829,7 @@ export function MasterAdminApp({
                   onClick={() => {
                     masterUpdateStoreStatus(inspectStore.id, 'pausada');
                   }}
-                  className="h-[44px] px-4 rounded-[10px] border border-[#F5C2CB] bg-[#FDECEF] text-[#A8203A] text-[13px] font-bold"
+                  className="h-[44px] px-4 rounded-[10px] border border-[#F5C2CB] bg-[#FDECEF] text-[#A8203A] text-[14px] font-medium"
                 >
                   Pausar loja
                 </button>
@@ -1839,7 +1839,7 @@ export function MasterAdminApp({
                   onClick={() => {
                     masterUpdateStoreStatus(inspectStore.id, 'ativa');
                   }}
-                  className="h-[44px] px-4 rounded-[10px] bg-[var(--brand)] text-white text-[13px] font-bold"
+                  className="h-[44px] px-4 rounded-[10px] bg-[var(--brand)] text-white text-[14px] font-medium"
                 >
                   Ativar loja
                 </button>
@@ -1857,7 +1857,7 @@ export function MasterAdminApp({
             className="w-full max-w-[520px] bg-white rounded-[16px] border border-[#E3E4E8] p-5 space-y-3 max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-[18px] font-extrabold">Cadastrar nova loja</h2>
+              <h2 className="text-[18px] font-semibold">Cadastrar nova loja</h2>
               <button
                 type="button"
                 aria-label="Fechar"
@@ -1882,16 +1882,16 @@ export function MasterAdminApp({
                   size="md"
                 />
                 <div className="min-w-0">
-                  <div className="text-[13px] font-bold text-[#16181D]">
+                  <div className="text-[13px] font-semibold text-[#16181D]">
                     Foto da logo (opcional)
                   </div>
-                  <div className="text-[12px] text-[#5F6368]">
+                  <div className="text-[13px] text-[#5F6368]">
                     PNG, JPG ou SVG
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <label className="h-[38px] px-3 rounded-[10px] bg-[#16181D] text-white text-[12.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                <label className="h-[38px] px-3 rounded-[10px] bg-[#16181D] text-white text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer">
                   <Upload size={14} />
                   <span>{newStoreLogoUrl ? 'Trocar foto' : 'Enviar foto'}</span>
                   <input
@@ -1905,7 +1905,7 @@ export function MasterAdminApp({
                   <button
                     type="button"
                     onClick={() => setNewStoreLogoUrl('')}
-                    className="h-[38px] px-2.5 rounded-[10px] border border-[#D5D8DF] bg-white text-[12px] font-semibold text-[#5F6368]"
+                    className="h-[38px] px-2.5 rounded-[10px] border border-[#D5D8DF] bg-white text-[14px] font-medium text-[#5F6368]"
                   >
                     Remover
                   </button>
@@ -2055,13 +2055,13 @@ export function MasterAdminApp({
               <button
                 type="button"
                 onClick={() => setCreateStoreOpen(false)}
-                className="h-[46px] px-4 rounded-[12px] border border-[#D5D8DF] text-[14px] font-semibold"
+                className="h-[46px] px-4 rounded-[12px] border border-[#D5D8DF] text-[14px] font-medium"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="h-[46px] px-5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                className="h-[46px] px-5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium"
               >
                 Cadastrar e ativar
               </button>
@@ -2078,7 +2078,7 @@ export function MasterAdminApp({
             className="w-full max-w-[460px] bg-white rounded-[16px] border border-[#E3E4E8] p-5 space-y-3"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-[18px] font-extrabold">
+              <h2 className="text-[18px] font-semibold">
                 Editar plano {editingPlan.name}
               </h2>
               <button
@@ -2133,13 +2133,13 @@ export function MasterAdminApp({
               <button
                 type="button"
                 onClick={() => setEditingPlan(null)}
-                className="h-[46px] px-4 rounded-[12px] border border-[#D5D8DF] text-[14px] font-semibold"
+                className="h-[46px] px-4 rounded-[12px] border border-[#D5D8DF] text-[14px] font-medium"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="h-[46px] px-5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                className="h-[46px] px-5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium"
               >
                 Salvar plano
               </button>
@@ -2156,7 +2156,7 @@ export function MasterAdminApp({
             className="w-full max-w-[420px] bg-white rounded-[16px] border border-[#E3E4E8] p-5 space-y-3"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-[18px] font-extrabold">
+              <h2 className="text-[18px] font-semibold">
                 Editar adicional
               </h2>
               <button
@@ -2169,7 +2169,7 @@ export function MasterAdminApp({
               </button>
             </div>
 
-            <div className="text-[14px] font-bold text-[#16181D]">
+            <div className="text-[14px] font-semibold text-[#16181D]">
               {editingAddon.name}
             </div>
 
@@ -2202,13 +2202,13 @@ export function MasterAdminApp({
               <button
                 type="button"
                 onClick={() => setEditingAddon(null)}
-                className="h-[46px] px-4 rounded-[12px] border border-[#D5D8DF] text-[14px] font-semibold"
+                className="h-[46px] px-4 rounded-[12px] border border-[#D5D8DF] text-[14px] font-medium"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="h-[46px] px-5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                className="h-[46px] px-5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium"
               >
                 Salvar adicional
               </button>
@@ -2237,11 +2237,11 @@ export function MasterAdminApp({
                 <div>
                   <h2
                     id="master-demo-login-title"
-                    className="text-[17px] font-extrabold text-[#16181D] leading-tight"
+                    className="text-[18px] font-semibold text-[#16181D] leading-tight"
                   >
                     Acesso Demo
                   </h2>
-                  <p className="text-[12.5px] text-[#5F6368] mt-0.5">
+                  <p className="text-[13px] text-[#5F6368] mt-0.5">
                     Escolha o perfil e digite a senha demo.
                   </p>
                 </div>
@@ -2292,32 +2292,32 @@ export function MasterAdminApp({
                         setDemoError(null);
                       }}
                       className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-[12px] border text-left flex items-center gap-3 transition-colors ${
-                        selected
-                          ? 'border-[#A62632] bg-[#FDF2F3]'
-                          : 'border-[#E4E4E7] bg-white hover:bg-[#FAFAFB]'
-                      }`}
+ selected
+ ? 'border-[#A62632] bg-[#FDF2F3]'
+ : 'border-[#E4E4E7] bg-white hover:bg-[#FAFAFB]'
+ }`}
                     >
                       <span
                         className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 ${
-                          selected
-                            ? 'bg-[#A62632] text-white'
-                            : 'bg-[#F3F4F6] text-[#5F6368]'
-                        }`}
+ selected
+ ? 'bg-[#A62632] text-white'
+ : 'bg-[#F3F4F6] text-[#5F6368]'
+ }`}
                       >
                         {item.icon}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[14px] font-bold text-[#16181D] leading-tight">
+                        <span className="block text-[14px] font-semibold text-[#16181D] leading-tight">
                           {item.title}
                         </span>
-                        <span className="block text-[12px] text-[#5F6368] truncate mt-0.5">
+                        <span className="block text-[13px] text-[#5F6368] truncate mt-0.5">
                           {item.subtitle}
                         </span>
                       </span>
                       <span
                         className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                          selected ? 'border-[#A62632]' : 'border-[#D4D4D8]'
-                        }`}
+ selected ? 'border-[#A62632]' : 'border-[#D4D4D8]'
+ }`}
                       >
                         {selected && (
                           <span className="w-2 h-2 rounded-full bg-[#A62632]" />
@@ -2329,7 +2329,7 @@ export function MasterAdminApp({
               </div>
 
               {demoAuthStatus?.setupRequired && (
-                <div className="rounded-[12px] bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-[12px] font-medium text-[#991B1B] leading-relaxed">
+                <div className="rounded-[12px] bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-[13px] font-medium text-[#991B1B] leading-relaxed">
                   Primeiro acesso Demo: defina a senha (mín. 6 caracteres) para proteger o login de demonstração.
                 </div>
               )}
@@ -2337,7 +2337,7 @@ export function MasterAdminApp({
               <div>
                 <label
                   htmlFor="master-demo-access-password"
-                  className="block text-[13px] font-semibold text-[#16181D]"
+                  className="block text-[13px] font-medium text-[#16181D]"
                 >
                   {demoAuthStatus?.setupRequired
                     ? 'Criar senha do modo Demo'
@@ -2380,7 +2380,7 @@ export function MasterAdminApp({
                 <div>
                   <label
                     htmlFor="master-demo-access-confirm-password"
-                    className="block text-[13px] font-semibold text-[#16181D]"
+                    className="block text-[13px] font-medium text-[#16181D]"
                   >
                     Confirmar senha do modo Demo
                   </label>
@@ -2406,7 +2406,7 @@ export function MasterAdminApp({
               )}
 
               {demoError && (
-                <div className="rounded-[12px] bg-[#FDECEF] border border-[#F5C2CB] px-3.5 py-2.5 text-[12.5px] font-medium text-[#A8203A]">
+                <div className="rounded-[12px] bg-[#FDECEF] border border-[#F5C2CB] px-3.5 py-2.5 text-[13px] font-medium text-[#A8203A]">
                   {demoError}
                 </div>
               )}
@@ -2414,7 +2414,7 @@ export function MasterAdminApp({
               <button
                 type="submit"
                 disabled={demoSubmitting || demoLoadingStatus}
-                className="w-full h-[50px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] disabled:opacity-60 text-white text-[15px] font-bold transition-colors inline-flex items-center justify-center gap-2"
+                className="w-full h-[50px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] disabled:opacity-60 text-white text-[15px] font-medium transition-colors inline-flex items-center justify-center gap-2"
               >
                 {(demoSubmitting || demoLoadingStatus) && (
                   <Loader2 size={17} className="animate-spin" />

@@ -13,7 +13,6 @@ import {
   INITIAL_STORES,
   INITIAL_TICKETS,
   INITIAL_USERS,
-  getProductsForStore,
 } from '../utils/seedData';
 import {
   CartItem,
@@ -58,18 +57,26 @@ import {
   fetchStoreProductsApi,
   patchStoreProductApi,
   PatchStoreProductPayload,
+  updateStoreCategoryApi,
   updateStoreProductApi,
   UpsertStoreProductPayload,
 } from '../services/storeProductsApi';
 import { onAuthStateChanged, signInWithPopup, signOut, User as FirebaseUser } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
 import {
+  deleteCategoryFromFirestore,
+  deleteProductFromFirestore,
+  mergeOrderPreservingDetails,
+  mergeStorePreservingDetails,
+  saveCategoryToFirestore,
   saveOrderToFirestore,
+  saveProductToFirestore,
   saveReviewToFirestore,
   saveServiceToFirestore,
   saveStoreToFirestore,
   subscribeActiveStoresFromFirestore,
   subscribeClientOrdersFromFirestore,
+  subscribeUserNotificationsFromFirestore,
   syncUserProfileToFirestore,
   updateOrderStatusInFirestore,
   updateOrderTrackingInFirestore,
@@ -653,6 +660,11 @@ interface KoraContextValue {
     storeId: string,
     name: string
   ) => Promise<{ ok: boolean; category?: StoreProductCategoryItem; error?: string }>;
+  updateStoreCategory: (
+    categoryId: string,
+    storeId: string,
+    name: string
+  ) => Promise<{ ok: boolean; category?: StoreProductCategoryItem; error?: string }>;
   deleteStoreCategory: (
     categoryId: string,
     storeId: string
@@ -708,6 +720,20 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
 
   const activeAuthToken = masterAdminToken || operationalAdminToken || storeOwnerToken;
 
+  // Obtém o token de autenticação efetivo (sessão HMAC ativa ou Firebase ID Token)
+  const getEffectiveAuthToken = useCallback(async (): Promise<string | null> => {
+    if (activeAuthToken) return activeAuthToken;
+    if (firebaseUser) {
+      try {
+        return await firebaseUser.getIdToken();
+      } catch (err) {
+        console.error('[KoraContext] Falha ao obter Firebase ID Token:', err);
+        return null;
+      }
+    }
+    return null;
+  }, [activeAuthToken, firebaseUser]);
+
   const upsertFirebaseUserIntoState = useCallback(
     (
       fbUser: FirebaseUser,
@@ -715,7 +741,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     ) => {
       const uid = fbUser.uid;
       const email = (fbUser.email ?? `${uid}@google.local`).trim().toLowerCase();
-      const name = (synced?.displayName || fbUser.displayName || email.split('@')[0] || 'Cliente ZUNET').trim();
+      const name = (synced?.displayName || fbUser.displayName || email.split('@')[0] || 'Cliente Kora').trim();
       const phone = (synced?.phone ?? fbUser.phoneNumber ?? '').trim();
       const chosenCityId = synced?.cityId || 'city-balsas-ma';
 
@@ -780,7 +806,8 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
           .then((synced) => {
             upsertFirebaseUserIntoState(fbUser, synced);
           })
-          .catch(() => {
+          .catch((err) => {
+            console.warn('[KoraContext] Perfil sincronizado com fallback local:', err);
             upsertFirebaseUserIntoState(fbUser);
           });
       }
@@ -788,28 +815,29 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     return () => unsub();
   }, [upsertFirebaseUserIntoState]);
 
-  // Firestore real-time listeners (ativos após inicialização de auth)
+  // Firestore real-time listeners (ativos após inicialização de auth, com mesclagem não-destrutiva)
   useEffect(() => {
     if (!firebaseAuthReady) return;
     const unsubStores = subscribeActiveStoresFromFirestore(
       (remoteStores) => {
         if (remoteStores.length === 0) return;
         setState((prev) => {
-          const existingIds = new Set(prev.stores.map((s) => s.id));
-          const merged = prev.stores.map((localStore) => {
-            const remote = remoteStores.find((r) => r.id === localStore.id);
-            return remote ? { ...localStore, ...remote } : localStore;
-          });
-          for (const remote of remoteStores) {
-            if (!existingIds.has(remote.id)) {
-              merged.push(remote);
-            }
+          const byId = new Map<string, Store>();
+          for (const localStore of prev.stores) {
+            byId.set(localStore.id, localStore);
           }
-          return { ...prev, stores: merged };
+          for (const remote of remoteStores) {
+            const existing = byId.get(remote.id);
+            byId.set(
+              remote.id,
+              existing ? mergeStorePreservingDetails(existing, remote) : remote
+            );
+          }
+          return { ...prev, stores: Array.from(byId.values()) };
         });
       },
-      () => {
-        // Keep local state resilient if Firestore read is unavailable
+      (err) => {
+        console.warn('[KoraContext] Falha na escuta em tempo real de lojas (Firestore):', err);
       }
     );
     return () => unsubStores();
@@ -825,16 +853,39 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
           const byId = new Map(prev.orders.map((o) => [o.id, o]));
           for (const remote of remoteOrders) {
             const existing = byId.get(remote.id);
-            byId.set(remote.id, existing ? { ...existing, ...remote } : remote);
+            byId.set(
+              remote.id,
+              existing ? mergeOrderPreservingDetails(existing, remote) : remote
+            );
           }
           return { ...prev, orders: Array.from(byId.values()) };
         });
       },
-      () => {
-        // Keep local state resilient if Firestore read fails
+      (err) => {
+        console.warn('[KoraContext] Falha na escuta em tempo real de pedidos (Firestore):', err);
       }
     );
-    return () => unsubOrders();
+    const unsubNotifs = subscribeUserNotificationsFromFirestore(
+      firebaseUser.uid,
+      (remoteNotifs) => {
+        if (remoteNotifs.length === 0) return;
+        setState((prev) => {
+          const byId = new Map(prev.notifications.map((n) => [n.id, n]));
+          for (const rn of remoteNotifs) {
+            const existing = byId.get(rn.id);
+            byId.set(rn.id, existing ? { ...existing, ...rn } : rn);
+          }
+          return { ...prev, notifications: Array.from(byId.values()) };
+        });
+      },
+      (err) => {
+        console.warn('[KoraContext] Falha na escuta em tempo real de notificações (Firestore):', err);
+      }
+    );
+    return () => {
+      unsubOrders();
+      unsubNotifs();
+    };
   }, [firebaseAuthReady, firebaseUser]);
 
   const hydrateStoreProducts = useCallback((list: StoreProduct[]): StoreProduct[] => {
@@ -861,32 +912,37 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
 
   const refreshStoreProducts = useCallback(async () => {
     try {
-      const data = await fetchStoreProductsApi(undefined, true, activeAuthToken);
+      const token = await getEffectiveAuthToken();
+      const data = await fetchStoreProductsApi(undefined, true, token);
       if (Array.isArray(data.products)) {
         setStoreProducts(hydrateStoreProducts(data.products));
       }
       if (Array.isArray(data.categories)) {
-        setStoreCategories(data.categories);
+        const seenCat = new Set<string>();
+        setStoreCategories(
+          data.categories.filter((c) => {
+            if (!c?.id || seenCat.has(c.id)) return false;
+            seenCat.add(c.id);
+            return true;
+          })
+        );
       }
-    } catch {
-      // Keep last known products on transient network error
+    } catch (err) {
+      console.error('[KoraContext] Erro ao carregar produtos reais do servidor:', err);
     } finally {
       setStoreProductsLoaded(true);
     }
-  }, [hydrateStoreProducts, activeAuthToken]);
+  }, [hydrateStoreProducts, getEffectiveAuthToken]);
 
+  // Retorna exclusivamente produtos reais cadastrados (nunca injeta produtos fictícios como reais)
   const getProductsForStoreLive = useCallback(
     (storeId: string, options?: { includeOutOfStock?: boolean }): StoreProduct[] => {
       const includeOutOfStock = Boolean(options?.includeOutOfStock);
-      const liveForStore = storeProducts.filter((p) => {
+      return storeProducts.filter((p) => {
         if (p.storeId !== storeId) return false;
         if (includeOutOfStock) return true;
         return p.inStock && (p.stockQuantity ?? 1) > 0;
       });
-      if (liveForStore.length > 0) return liveForStore;
-      return getProductsForStore(storeId).filter((p) =>
-        includeOutOfStock ? true : p.inStock && (p.stockQuantity ?? 1) > 0
-      );
     },
     [storeProducts]
   );
@@ -894,102 +950,168 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
   const createStoreProduct = useCallback(
     async (payload: UpsertStoreProductPayload) => {
       try {
-        const res = await createStoreProductApi(payload, activeAuthToken);
+        const token = await getEffectiveAuthToken();
+        const res = await createStoreProductApi(payload, token);
         setStoreProducts(hydrateStoreProducts(res.products));
         setStoreCategories(res.categories);
+        if (firebaseUser && res.product) {
+          void saveProductToFirestore(res.product, firebaseUser.uid).catch((syncErr) => {
+            console.warn('[KoraContext] Produto salvo no backend; falha no espelhamento Firestore:', syncErr);
+          });
+        }
         return { ok: true, product: res.product };
       } catch (err) {
+        console.error('[KoraContext] Falha ao cadastrar produto:', err);
         return {
           ok: false,
           error: err instanceof Error ? err.message : 'Não foi possível cadastrar o produto.',
         };
       }
     },
-    [hydrateStoreProducts, activeAuthToken]
+    [hydrateStoreProducts, getEffectiveAuthToken, firebaseUser]
   );
 
   const updateStoreProduct = useCallback(
     async (productId: string, payload: UpsertStoreProductPayload) => {
       try {
-        const res = await updateStoreProductApi(productId, payload, activeAuthToken);
+        const token = await getEffectiveAuthToken();
+        const res = await updateStoreProductApi(productId, payload, token);
         setStoreProducts(hydrateStoreProducts(res.products));
         setStoreCategories(res.categories);
+        if (firebaseUser && res.product) {
+          void saveProductToFirestore(res.product, firebaseUser.uid).catch((syncErr) => {
+            console.warn('[KoraContext] Produto atualizado no backend; falha no espelhamento Firestore:', syncErr);
+          });
+        }
         return { ok: true, product: res.product };
       } catch (err) {
+        console.error('[KoraContext] Falha ao atualizar produto:', err);
         return {
           ok: false,
           error: err instanceof Error ? err.message : 'Não foi possível atualizar o produto.',
         };
       }
     },
-    [hydrateStoreProducts, activeAuthToken]
+    [hydrateStoreProducts, getEffectiveAuthToken, firebaseUser]
   );
 
   const patchStoreProduct = useCallback(
     async (productId: string, payload: PatchStoreProductPayload) => {
       try {
-        const res = await patchStoreProductApi(productId, payload, activeAuthToken);
+        const token = await getEffectiveAuthToken();
+        const res = await patchStoreProductApi(productId, payload, token);
         setStoreProducts(hydrateStoreProducts(res.products));
         setStoreCategories(res.categories);
+        if (firebaseUser && res.product) {
+          void saveProductToFirestore(res.product, firebaseUser.uid).catch((syncErr) => {
+            console.warn('[KoraContext] Produto ajustado no backend; falha no espelhamento Firestore:', syncErr);
+          });
+        }
         return { ok: true, product: res.product };
       } catch (err) {
+        console.error('[KoraContext] Falha ao ajustar produto:', err);
         return {
           ok: false,
           error: err instanceof Error ? err.message : 'Não foi possível atualizar o produto.',
         };
       }
     },
-    [hydrateStoreProducts, activeAuthToken]
+    [hydrateStoreProducts, getEffectiveAuthToken, firebaseUser]
   );
 
   const deleteStoreProduct = useCallback(
     async (productId: string, storeId: string) => {
       try {
-        const res = await deleteStoreProductApi(productId, storeId, activeAuthToken);
+        const token = await getEffectiveAuthToken();
+        const res = await deleteStoreProductApi(productId, storeId, token);
         setStoreProducts(hydrateStoreProducts(res.products));
         setStoreCategories(res.categories);
+        if (firebaseUser) {
+          void deleteProductFromFirestore(storeId, productId).catch((syncErr) => {
+            console.warn('[KoraContext] Produto excluído no backend; falha ao remover no Firestore:', syncErr);
+          });
+        }
         return { ok: true };
       } catch (err) {
+        console.error('[KoraContext] Falha ao excluir produto:', err);
         return {
           ok: false,
           error: err instanceof Error ? err.message : 'Não foi possível excluir o produto.',
         };
       }
     },
-    [hydrateStoreProducts, activeAuthToken]
+    [hydrateStoreProducts, getEffectiveAuthToken, firebaseUser]
   );
 
   const addStoreCategory = useCallback(
     async (storeId: string, name: string) => {
       try {
-        const res = await createStoreCategoryApi(storeId, name, activeAuthToken);
+        const token = await getEffectiveAuthToken();
+        const res = await createStoreCategoryApi(storeId, name, token);
         setStoreCategories(res.categories);
+        if (firebaseUser && res.category) {
+          void saveCategoryToFirestore(res.category, firebaseUser.uid).catch((syncErr) => {
+            console.warn('[KoraContext] Categoria salva no backend; falha no espelhamento Firestore:', syncErr);
+          });
+        }
         return { ok: true, category: res.category };
       } catch (err) {
+        console.error('[KoraContext] Falha ao criar categoria:', err);
         return {
           ok: false,
           error: err instanceof Error ? err.message : 'Não foi possível criar a categoria.',
         };
       }
     },
-    [activeAuthToken]
+    [getEffectiveAuthToken, firebaseUser]
+  );
+
+  const updateStoreCategory = useCallback(
+    async (categoryId: string, storeId: string, name: string) => {
+      try {
+        const token = await getEffectiveAuthToken();
+        const res = await updateStoreCategoryApi(categoryId, storeId, name, token);
+        setStoreProducts(hydrateStoreProducts(res.products));
+        setStoreCategories(res.categories);
+        if (firebaseUser && res.category) {
+          void saveCategoryToFirestore(res.category, firebaseUser.uid).catch((syncErr) => {
+            console.warn('[KoraContext] Categoria atualizada no backend; falha no espelhamento Firestore:', syncErr);
+          });
+        }
+        return { ok: true, category: res.category };
+      } catch (err) {
+        console.error('[KoraContext] Falha ao atualizar categoria:', err);
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Não foi possível atualizar a categoria.',
+        };
+      }
+    },
+    [hydrateStoreProducts, getEffectiveAuthToken, firebaseUser]
   );
 
   const deleteStoreCategory = useCallback(
     async (categoryId: string, storeId: string) => {
       try {
-        const res = await deleteStoreCategoryApi(categoryId, storeId, activeAuthToken);
+        const token = await getEffectiveAuthToken();
+        const res = await deleteStoreCategoryApi(categoryId, storeId, token);
         setStoreProducts(hydrateStoreProducts(res.products));
         setStoreCategories(res.categories);
+        if (firebaseUser) {
+          void deleteCategoryFromFirestore(storeId, categoryId).catch((syncErr) => {
+            console.warn('[KoraContext] Categoria excluída no backend; falha ao remover no Firestore:', syncErr);
+          });
+        }
         return { ok: true };
       } catch (err) {
+        console.error('[KoraContext] Falha ao excluir categoria:', err);
         return {
           ok: false,
           error: err instanceof Error ? err.message : 'Não foi possível excluir a categoria.',
         };
       }
     },
-    [hydrateStoreProducts, activeAuthToken]
+    [hydrateStoreProducts, getEffectiveAuthToken, firebaseUser]
   );
 
   useEffect(() => {
@@ -1864,13 +1986,13 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
           syncManagedStoresIntoState([res.store]);
         }
       })
-      .catch(() => {
-        // Mantém estado local caso haja falha transitória de rede
+      .catch((err) => {
+        console.error('[KoraContext] Erro ao registrar loja no backend:', err);
       });
 
     if (firebaseUser) {
-      void saveStoreToFirestore(newStore, firebaseUser.uid).catch(() => {
-        // Structured error already logged by handleFirestoreError
+      void saveStoreToFirestore(newStore, firebaseUser.uid).catch((err) => {
+        console.error('[KoraContext] Erro ao persistir loja no Firestore:', err);
       });
     }
 
@@ -2138,8 +2260,8 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
 
     // Persiste todos os pedidos no backend SQLite para entrega imediata aos painéis LOJA, ADMIN e MASTER
     for (const ord of createdOrders) {
-      void createOrderApi(ord).catch(() => {
-        // Mantém pedido local caso haja falha transitória de rede
+      void createOrderApi(ord).catch((err) => {
+        console.error('[KoraContext] Erro ao persistir pedido no backend:', err);
       });
     }
 
@@ -2147,8 +2269,8 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       for (const ord of createdOrders) {
         const targetStore = state.stores.find((s) => s.id === ord.storeId);
         void saveOrderToFirestore(ord, firebaseUser.uid, targetStore?.ownerId ?? firebaseUser.uid).catch(
-          () => {
-            // Structured error already logged by handleFirestoreError
+          (err) => {
+            console.error('[KoraContext] Erro ao persistir pedido no Firestore:', err);
           }
         );
       }
@@ -2249,14 +2371,14 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     }));
 
     // Persiste o orçamento no backend SQLite para entrega imediata aos painéis LOJA, ADMIN e MASTER
-    void createOrderApi(newOrder).catch(() => {
-      // Mantém orçamento local caso haja falha transitória de rede
+    void createOrderApi(newOrder).catch((err) => {
+      console.error('[KoraContext] Erro ao persistir orçamento no backend:', err);
     });
 
     if (firebaseUser) {
       void saveOrderToFirestore(newOrder, firebaseUser.uid, store.ownerId || firebaseUser.uid).catch(
-        () => {
-          // Structured error already logged by handleFirestoreError
+        (err) => {
+          console.error('[KoraContext] Erro ao persistir orçamento no Firestore:', err);
         }
       );
     }
@@ -2649,26 +2771,30 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     });
     const whatsappUrl = buildWhatsAppLinkWithOptionalPhone(order.clientPhone, whatsappMessage);
 
-    if (activeAuthToken) {
-      void updateStoreOrderApi(activeAuthToken, order.storeId, order.id, {
-        status: nextStatus,
-        statusHistory: updatedOrder.statusHistory,
-      }).catch(() => {});
-    }
+    void getEffectiveAuthToken().then((token) => {
+      if (token) {
+        void updateStoreOrderApi(token, order.storeId, order.id, {
+          status: nextStatus,
+          statusHistory: updatedOrder.statusHistory,
+        }).catch((err) => {
+          console.error('[KoraContext] Erro ao atualizar status do pedido no backend:', err);
+        });
+      }
 
-    void syncOrderTrackingToServer({
-      order: updatedOrder,
-      storeWhatsapp: store?.whatsapp ?? '',
-      authToken: activeAuthToken,
-    }).then(() =>
-      logStageWhatsAppDispatch({
-        orderCode: order.code,
-        stage: nextStatus,
-        phone: order.clientPhone,
-        message: whatsappMessage,
-        authToken: activeAuthToken,
-      })
-    );
+      void syncOrderTrackingToServer({
+        order: updatedOrder,
+        storeWhatsapp: store?.whatsapp ?? '',
+        authToken: token,
+      }).then(() =>
+        logStageWhatsAppDispatch({
+          orderCode: order.code,
+          stage: nextStatus,
+          phone: order.clientPhone,
+          message: whatsappMessage,
+          authToken: token,
+        })
+      );
+    });
 
     if (firebaseUser) {
       void updateOrderStatusInFirestore(
@@ -2676,8 +2802,8 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         nextStatus,
         order.internalNotes,
         resolvedPinExpiraEm
-      ).catch(() => {
-        // Structured error already logged by handleFirestoreError
+      ).catch((err) => {
+        console.error('[KoraContext] Erro ao atualizar status do pedido no Firestore:', err);
       });
     }
 
@@ -2755,13 +2881,17 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
       ),
       notifications: [newNotif, ...prev.notifications],
     }));
-    if (activeAuthToken) {
-      void updateStoreOrderApi(activeAuthToken, order.storeId, order.id, {
-        total: newTotal,
-        estimatedDeliveryLabel: estimatedDeliveryLabel || order.estimatedDeliveryLabel,
-        quoteNote,
-      }).catch(() => {});
-    }
+    void getEffectiveAuthToken().then((token) => {
+      if (token) {
+        void updateStoreOrderApi(token, order.storeId, order.id, {
+          total: newTotal,
+          estimatedDeliveryLabel: estimatedDeliveryLabel || order.estimatedDeliveryLabel,
+          quoteNote,
+        }).catch((err) => {
+          console.error('[KoraContext] Erro ao enviar orçamento no backend:', err);
+        });
+      }
+    });
   };
 
   const updateOrderInternalNotes = (orderId: string, notes: string) => {
@@ -2772,10 +2902,16 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         o.id === orderId ? { ...o, internalNotes: notes } : o
       ),
     }));
-    if (activeAuthToken && targetOrder) {
-      void updateStoreOrderApi(activeAuthToken, targetOrder.storeId, targetOrder.id, {
-        internalNotes: notes,
-      }).catch(() => {});
+    if (targetOrder) {
+      void getEffectiveAuthToken().then((token) => {
+        if (token) {
+          void updateStoreOrderApi(token, targetOrder.storeId, targetOrder.id, {
+            internalNotes: notes,
+          }).catch((err) => {
+            console.error('[KoraContext] Erro ao salvar notas internas do pedido:', err);
+          });
+        }
+      });
     }
   };
 
@@ -2811,8 +2947,8 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     };
 
     if (firebaseUser) {
-      void saveReviewToFirestore(newReview, firebaseUser.uid).catch(() => {
-        // Structured error already logged by handleFirestoreError
+      void saveReviewToFirestore(newReview, firebaseUser.uid).catch((err) => {
+        console.error('[KoraContext] Erro ao persistir avaliação no Firestore:', err);
       });
     }
 
@@ -2924,8 +3060,8 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
     };
     setState((prev) => ({ ...prev, services: [newSrv, ...prev.services] }));
     if (firebaseUser) {
-      void saveServiceToFirestore(newSrv, firebaseUser.uid).catch(() => {
-        // Structured error already logged by handleFirestoreError
+      void saveServiceToFirestore(newSrv, firebaseUser.uid).catch((err) => {
+        console.error('[KoraContext] Erro ao persistir serviço no Firestore:', err);
       });
     }
   };
@@ -3400,6 +3536,7 @@ export function KoraProvider({ children }: { children: React.ReactNode }) {
         patchStoreProduct,
         deleteStoreProduct,
         addStoreCategory,
+        updateStoreCategory,
         deleteStoreCategory,
         masterAdminToken,
         masterSessionChecked,

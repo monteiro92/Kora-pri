@@ -3,6 +3,26 @@
 @custom-variant theme-red (&:where([data-theme="vermelho"], [data-theme="vermelho"] *));
 @custom-variant theme-light (&:where([data-theme="claro"], [data-theme="claro"] *));
 
+@theme {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* =====================================================================
+   KORA — Sistema Global de Tipografia (Inter · Padrão Material Design)
+   ===================================================================== */
+:root {
+  --font-kora-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --type-aux: 0.8125rem;        /* 13px */
+  --type-aux-lg: 0.875rem;      /* 14px */
+  --type-ui: 0.9375rem;         /* 15px */
+  --type-body: 1rem;            /* 16px */
+  --type-subtitle: 1.125rem;    /* 18px */
+  --type-title: 1.375rem;       /* 22px */
+  --type-title-lg: 1.5rem;      /* 24px */
+  --type-display: 1.75rem;      /* 28px */
+}
+
 /* =====================================================================
    ZUNET — Sistema Global de Temas (Claro · Vermelho · Escuro)
    ===================================================================== */
@@ -162,14 +182,53 @@ html.dark {
     color: var(--z-ink);
   }
 
+  html {
+    font-family: var(--font-kora-sans);
+    font-size: 16px;
+  }
+
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-kora-sans);
+    font-size: var(--type-body);
+    font-weight: 400;
+    line-height: 1.5;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     color: var(--z-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: inherit;
+    letter-spacing: -0.015em;
+  }
+
+  h1 {
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  h2,
+  h3 {
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  p,
+  li {
+    line-height: 1.5;
   }
 
   button,
+  a,
+  nav,
   input,
   textarea,
   select {
@@ -180,6 +239,8 @@ html.dark {
   textarea,
   select {
     font-size: 16px !important;
+    font-weight: 400;
+    line-height: 1.5;
   }
 
   button:not(:disabled),

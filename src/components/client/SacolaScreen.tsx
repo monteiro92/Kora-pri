@@ -532,7 +532,7 @@ export function SacolaScreen({
             >
               <ChevronLeft size={22} strokeWidth={2.2} />
             </button>
-            <h1 className="text-[19px] font-extrabold tracking-[-0.45px] text-[#111111] truncate">
+            <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#111111] truncate">
               Sacola
             </h1>
           </div>
@@ -547,10 +547,10 @@ export function SacolaScreen({
                 : 'Som ativo — toque para mutar'
             }
             className={`w-[40px] h-[40px] rounded-xl border flex items-center justify-center transition-all active:scale-95 shrink-0 ${
-              soundMuted
-                ? 'bg-[#F3F4F6] border-[#E5E7EB] text-[#6B7280]'
-                : 'bg-[#FFFFFF] border-[#E5E7EB] text-[#111111] hover:bg-[#F8F9FA]'
-            }`}
+ soundMuted
+ ? 'bg-[#F3F4F6] border-[#E5E7EB] text-[#6B7280]'
+ : 'bg-[#FFFFFF] border-[#E5E7EB] text-[#111111] hover:bg-[#F8F9FA]'
+ }`}
           >
             {soundMuted ? (
               <VolumeX size={17} strokeWidth={2} />
@@ -571,11 +571,11 @@ export function SacolaScreen({
             aria-selected={bagSubTab === 'itens'}
             type="button"
             onClick={() => handleSwitchSubTab('itens')}
-            className={`flex-1 h-[42px] rounded-full text-[13.5px] transition-all tabular-nums inline-flex items-center justify-center gap-1.5 ${
-              bagSubTab === 'itens'
-                ? 'bg-[#09090B] text-[#FFFFFF] font-bold shadow-[0_2px_6px_rgba(9,9,11,0.18)]'
-                : 'text-[#475569] font-semibold hover:text-[#09090B]'
-            }`}
+            className={`flex-1 h-[42px] rounded-full text-[14px] transition-all tabular-nums inline-flex items-center justify-center gap-1.5 ${
+ bagSubTab === 'itens'
+ ? 'bg-[#09090B] text-[#FFFFFF] font-medium shadow-[0_2px_6px_rgba(9,9,11,0.18)]'
+ : 'text-[#475569] font-medium hover:text-[#09090B]'
+ }`}
           >
             <ShoppingBag size={15} strokeWidth={2.2} className="shrink-0" />
             <span>Itens ({totalItemUnits})</span>
@@ -585,11 +585,11 @@ export function SacolaScreen({
             aria-selected={bagSubTab === 'pedidos'}
             type="button"
             onClick={() => handleSwitchSubTab('pedidos')}
-            className={`flex-1 h-[42px] rounded-full text-[13.5px] transition-all tabular-nums inline-flex items-center justify-center gap-1.5 ${
-              bagSubTab === 'pedidos'
-                ? 'bg-[#09090B] text-[#FFFFFF] font-bold shadow-[0_2px_6px_rgba(9,9,11,0.18)]'
-                : 'text-[#475569] font-semibold hover:text-[#09090B]'
-            }`}
+            className={`flex-1 h-[42px] rounded-full text-[14px] transition-all tabular-nums inline-flex items-center justify-center gap-1.5 ${
+ bagSubTab === 'pedidos'
+ ? 'bg-[#09090B] text-[#FFFFFF] font-medium shadow-[0_2px_6px_rgba(9,9,11,0.18)]'
+ : 'text-[#475569] font-medium hover:text-[#09090B]'
+ }`}
           >
             <Package size={15} strokeWidth={2.2} className="shrink-0" />
             <span>Meus pedidos ({clientOrders.length})</span>
@@ -605,7 +605,7 @@ export function SacolaScreen({
               <div className="w-12 h-12 rounded-2xl bg-[#F3F4F6] text-[#111111] mx-auto flex items-center justify-center">
                 <ShoppingBag size={21} strokeWidth={2} />
               </div>
-              <h2 className="text-[16px] font-extrabold text-[#111111] mt-3.5">
+              <h2 className="text-[18px] font-semibold text-[#111111] mt-3.5">
                 Sua sacola está vazia
               </h2>
               <p className="text-[13px] text-[#6B7280] mt-1 max-w-[280px] mx-auto leading-relaxed">
@@ -619,7 +619,7 @@ export function SacolaScreen({
                   <button
                     type="button"
                     onClick={handleRestoreItem}
-                    className="w-full h-[48px] rounded-xl bg-[#111111] hover:bg-[#262626] text-[#FFFFFF] text-[14px] font-bold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+                    className="w-full h-[48px] rounded-xl bg-[#111111] hover:bg-[#262626] text-[#FFFFFF] text-[14px] font-medium inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
                   >
                     <RotateCcw size={16} strokeWidth={2.2} />
                     <span>Restaurar {lastRemovedItem.serviceName}</span>
@@ -632,11 +632,11 @@ export function SacolaScreen({
                     playNotificationSound('tap', soundMuted);
                     onBackHome();
                   }}
-                  className={`w-full h-[46px] rounded-xl text-[14px] font-bold active:scale-[0.98] transition-all ${
-                    lastRemovedItem
-                      ? 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#111111] hover:bg-[#F8F9FA]'
-                      : 'bg-[#A8242C] hover:bg-[#8E1D24] text-[#FFFFFF]'
-                  }`}
+                  className={`w-full h-[46px] rounded-xl text-[14px] font-medium active:scale-[0.98] transition-all ${
+ lastRemovedItem
+ ? 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#111111] hover:bg-[#F8F9FA]'
+ : 'bg-[#A8242C] hover:bg-[#8E1D24] text-[#FFFFFF]'
+ }`}
                 >
                   Explorar lojas
                 </button>
@@ -679,7 +679,7 @@ export function SacolaScreen({
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
-                          <h2 className="text-[16.5px] font-extrabold text-[#09090B] leading-snug tracking-[-0.25px]">
+                          <h2 className="text-[18px] font-semibold text-[#09090B] leading-snug tracking-[-0.01em]">
                             {item.serviceName}
                           </h2>
                           <button
@@ -697,12 +697,12 @@ export function SacolaScreen({
                           <span className="font-semibold text-[#475569]">
                             {store?.name ?? 'Loja selecionada'}
                           </span>
-                          <span className="inline-flex items-center gap-0.5 font-bold text-[#09090B] tabular-nums">
+                          <span className="inline-flex items-center gap-0.5 font-semibold text-[#09090B] tabular-nums">
                             <span>{ratingLabel}</span>
                             <Star size={12.5} className="fill-[#09090B] text-[#09090B]" />
                           </span>
                           <span className="text-[#CBD5E1]">•</span>
-                          <span className="inline-flex items-center gap-1 text-[#059669] font-bold">
+                          <span className="inline-flex items-center gap-1 text-[#059669] font-semibold">
                             <CheckCircle2 size={14} strokeWidth={2.3} />
                             <span>Verificada</span>
                           </span>
@@ -714,7 +714,7 @@ export function SacolaScreen({
                             {tags.map((tag) => (
                               <span
                                 key={tag}
-                                className="px-2.5 py-1 rounded-lg bg-[#F1F5F9] text-[#334155] text-[11.5px] font-semibold"
+                                className="px-2.5 py-1 rounded-lg bg-[#F1F5F9] text-[#334155] text-[13px] font-semibold"
                               >
                                 {tag}
                               </span>
@@ -727,10 +727,10 @@ export function SacolaScreen({
                     {/* Preço + Garantia + Stepper de Quantidade */}
                     <div className="mt-4 pt-3.5 border-t border-[#F1F5F9] flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-[21px] font-extrabold text-[#09090B] tracking-[-0.4px] tabular-nums leading-none">
+                        <div className="text-[22px] font-semibold text-[#09090B] tracking-[-0.02em] tabular-nums leading-none">
                           {itemSubtotal > 0 ? formatBRL(itemSubtotal) : 'Sob orçamento'}
                         </div>
-                        <span className="inline-flex items-center gap-1.5 mt-2 px-2.5 py-1 rounded-lg bg-[#ECFDF5] text-[#047857] text-[12px] font-bold">
+                        <span className="inline-flex items-center gap-1.5 mt-2 px-2.5 py-1 rounded-lg bg-[#ECFDF5] text-[#047857] text-[13px] font-semibold">
                           <ShieldCheck size={14} strokeWidth={2.3} />
                           <span>{item.warrantyDays} dias de garantia</span>
                         </span>
@@ -745,7 +745,7 @@ export function SacolaScreen({
                         >
                           <Minus size={15} strokeWidth={2.5} />
                         </button>
-                        <span className="min-w-[28px] text-center text-[15px] font-extrabold text-[#09090B] tabular-nums">
+                        <span className="min-w-[28px] text-center text-[15px] font-semibold text-[#09090B] tabular-nums">
                           {qty}
                         </span>
                         <button
@@ -767,15 +767,15 @@ export function SacolaScreen({
                 {/* Recebimento */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-[15.5px] font-extrabold text-[#09090B]">
+                    <h3 className="text-[16px] font-semibold text-[#09090B]">
                       Recebimento
                     </h3>
                     <span
-                      className={`px-2.5 py-1 rounded-full text-[12px] font-bold tabular-nums ${
-                        deliveryFee === 0
-                          ? 'bg-[#ECFDF5] text-[#047857]'
-                          : 'bg-[#F1F5F9] text-[#334155]'
-                      }`}
+                      className={`px-2.5 py-1 rounded-full text-[13px] font-semibold tabular-nums ${
+ deliveryFee === 0
+ ? 'bg-[#ECFDF5] text-[#047857]'
+ : 'bg-[#F1F5F9] text-[#334155]'
+ }`}
                     >
                       {deliveryFee === 0 ? 'Grátis' : formatBRL(deliveryFee)}
                     </span>
@@ -785,11 +785,11 @@ export function SacolaScreen({
                     <button
                       type="button"
                       onClick={() => handleSelectDeliveryMode('retirada')}
-                      className={`min-h-[58px] px-3 py-2 rounded-2xl text-[13.5px] font-bold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
-                        deliveryMode === 'retirada'
-                          ? 'bg-[#09090B] text-[#FFFFFF] shadow-[0_4px_12px_rgba(9,9,11,0.18)]'
-                          : 'bg-[#FFFFFF] border border-[#E2E8F0] text-[#09090B] hover:bg-[#F8FAFC]'
-                      }`}
+                      className={`min-h-[58px] px-3 py-2 rounded-2xl text-[14px] font-medium inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
+ deliveryMode === 'retirada'
+ ? 'bg-[#09090B] text-[#FFFFFF] shadow-[0_4px_12px_rgba(9,9,11,0.18)]'
+ : 'bg-[#FFFFFF] border border-[#E2E8F0] text-[#09090B] hover:bg-[#F8FAFC]'
+ }`}
                     >
                       <StoreIcon size={17} strokeWidth={2.1} className="shrink-0" />
                       <span className="leading-tight">Retirar na loja</span>
@@ -797,11 +797,11 @@ export function SacolaScreen({
                     <button
                       type="button"
                       onClick={() => handleSelectDeliveryMode('entrega')}
-                      className={`min-h-[58px] px-3 py-2 rounded-2xl text-[13.5px] font-bold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
-                        deliveryMode === 'entrega'
-                          ? 'bg-[#09090B] text-[#FFFFFF] shadow-[0_4px_12px_rgba(9,9,11,0.18)]'
-                          : 'bg-[#FFFFFF] border border-[#E2E8F0] text-[#09090B] hover:bg-[#F8FAFC]'
-                      }`}
+                      className={`min-h-[58px] px-3 py-2 rounded-2xl text-[14px] font-medium inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
+ deliveryMode === 'entrega'
+ ? 'bg-[#09090B] text-[#FFFFFF] shadow-[0_4px_12px_rgba(9,9,11,0.18)]'
+ : 'bg-[#FFFFFF] border border-[#E2E8F0] text-[#09090B] hover:bg-[#F8FAFC]'
+ }`}
                     >
                       <Truck size={17} strokeWidth={2.1} className="shrink-0" />
                       <span className="leading-tight text-left">Entrega em {cityName}</span>
@@ -814,10 +814,10 @@ export function SacolaScreen({
                         <MapPin size={18} strokeWidth={2.1} />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-[14px] font-extrabold text-[#09090B] truncate">
+                        <div className="text-[14px] font-semibold text-[#09090B] truncate">
                           {primaryStore?.neighborhood ?? 'Centro'}, {cityName} – MA
                         </div>
-                        <div className="text-[12.5px] text-[#64748B] flex items-center gap-1.5 mt-0.5 truncate">
+                        <div className="text-[13px] text-[#64748B] flex items-center gap-1.5 mt-0.5 truncate">
                           <Clock size={13} className="shrink-0" />
                           <span className="truncate">
                             Pronto em até 30 min · {primaryStore?.name ?? 'Loja parceira'}
@@ -827,7 +827,7 @@ export function SacolaScreen({
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      <div className="text-[12px] font-semibold text-[#64748B]">
+                      <div className="text-[13px] font-semibold text-[#64748B]">
                         Selecione o bairro de entrega em {cityName}:
                       </div>
                       <div className="grid grid-cols-2 gap-2">
@@ -839,18 +839,18 @@ export function SacolaScreen({
                               type="button"
                               onClick={() => handleSelectNeighborhood(opt.id)}
                               className={`min-h-[48px] px-3 py-2 rounded-2xl border text-left transition-all active:scale-[0.98] ${
-                                active
-                                  ? 'bg-[#09090B]/[0.04] border-[#09090B] ring-1 ring-[#09090B]'
-                                  : 'bg-[#FFFFFF] border-[#E2E8F0] hover:border-[#CBD5E1]'
-                              }`}
+ active
+ ? 'bg-[#09090B]/[0.04] border-[#09090B] ring-1 ring-[#09090B]'
+ : 'bg-[#FFFFFF] border-[#E2E8F0] hover:border-[#CBD5E1]'
+ }`}
                             >
-                              <div className="text-[13px] font-bold text-[#09090B]">
+                              <div className="text-[13px] font-semibold text-[#09090B]">
                                 {opt.label}
                               </div>
                               <div
-                                className={`text-[11.5px] font-semibold tabular-nums ${
-                                  opt.fee === 0 ? 'text-[#059669]' : 'text-[#64748B]'
-                                }`}
+                                className={`text-[13px] font-semibold tabular-nums ${
+ opt.fee === 0 ? 'text-[#059669]' : 'text-[#64748B]'
+ }`}
                               >
                                 {opt.feeLabel}
                               </div>
@@ -864,7 +864,7 @@ export function SacolaScreen({
 
                 {/* Pagamento */}
                 <div className="pt-3.5 border-t border-[#F1F5F9] space-y-2.5">
-                  <h3 className="text-[15.5px] font-extrabold text-[#09090B]">
+                  <h3 className="text-[16px] font-semibold text-[#09090B]">
                     Pagamento
                   </h3>
                   <button
@@ -877,17 +877,17 @@ export function SacolaScreen({
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       {paymentMethod.startsWith('Pix') ? (
-                        <span className="px-2 py-0.5 rounded-md bg-[#ECFDF5] text-[#047857] text-[11px] font-extrabold tracking-wide shrink-0">
+                        <span className="px-2 py-0.5 rounded-md bg-[#ECFDF5] text-[#047857] text-[13px] font-semibold tracking-wide shrink-0">
                           PIX
                         </span>
                       ) : (
                         <CreditCard size={17} className="text-[#09090B] shrink-0" />
                       )}
-                      <span className="text-[14px] font-bold text-[#09090B] truncate">
+                      <span className="text-[14px] font-semibold text-[#09090B] truncate">
                         {paymentMethod}
                       </span>
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[13px] font-bold text-[#475569] shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#475569] shrink-0">
                       <span>Trocar</span>
                       <ChevronDown
                         size={16}
@@ -909,11 +909,11 @@ export function SacolaScreen({
                               setPaymentPickerOpen(false);
                               playNotificationSound('tap', soundMuted);
                             }}
-                            className={`w-full min-h-[44px] px-3.5 rounded-xl border text-left text-[13.5px] font-semibold flex items-center justify-between transition-colors ${
-                              active
-                                ? 'bg-[#FFF5F5] border-[#B91C1C] text-[#B91C1C]'
-                                : 'bg-[#FFFFFF] border-[#E2E8F0] text-[#09090B]'
-                            }`}
+                            className={`w-full min-h-[44px] px-3.5 rounded-xl border text-left text-[14px] font-medium flex items-center justify-between transition-colors ${
+ active
+ ? 'bg-[#FFF5F5] border-[#B91C1C] text-[#B91C1C]'
+ : 'bg-[#FFFFFF] border-[#E2E8F0] text-[#09090B]'
+ }`}
                           >
                             <span>{opt}</span>
                             {active && <Check size={16} strokeWidth={2.5} />}
@@ -931,10 +931,10 @@ export function SacolaScreen({
                       <div className="flex items-center gap-2 min-w-0">
                         <Tag size={15} className="text-[#059669] shrink-0" />
                         <div className="min-w-0">
-                          <div className="text-[12.5px] font-bold text-[#065F46] truncate">
+                          <div className="text-[13px] font-semibold text-[#065F46] truncate">
                             Cupom {appliedCoupon} aplicado
                           </div>
-                          <div className="text-[11.5px] font-semibold text-[#059669] tabular-nums">
+                          <div className="text-[13px] font-semibold text-[#059669] tabular-nums">
                             -{formatBRL(couponDiscount)} no total
                           </div>
                         </div>
@@ -942,7 +942,7 @@ export function SacolaScreen({
                       <button
                         type="button"
                         onClick={handleRemoveCoupon}
-                        className="h-[34px] px-2.5 rounded-lg text-[12px] font-bold text-[#065F46] hover:bg-[#D1FAE5] transition-colors shrink-0"
+                        className="h-[34px] px-2.5 rounded-lg text-[14px] font-medium text-[#065F46] hover:bg-[#D1FAE5] transition-colors shrink-0"
                       >
                         Remover
                       </button>
@@ -957,7 +957,7 @@ export function SacolaScreen({
                         }}
                         className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] transition-colors"
                       >
-                        <span className="flex items-center gap-2 text-[13px] font-bold text-[#09090B]">
+                        <span className="flex items-center gap-2 text-[13px] font-semibold text-[#09090B]">
                           <Tag size={15} className="text-[#059669]" />
                           <span>Adicionar cupom de desconto</span>
                         </span>
@@ -992,28 +992,28 @@ export function SacolaScreen({
                             <button
                               type="button"
                               onClick={() => handleApplyCoupon()}
-                              className="h-[44px] px-4 rounded-xl bg-[#09090B] hover:bg-[#27272A] text-[#FFFFFF] text-[13px] font-bold shrink-0 active:scale-95 transition-all"
+                              className="h-[44px] px-4 rounded-xl bg-[#09090B] hover:bg-[#27272A] text-[#FFFFFF] text-[14px] font-medium shrink-0 active:scale-95 transition-all"
                             >
                               Aplicar
                             </button>
                           </div>
 
                           <div className="flex items-center justify-between gap-2 bg-[#F8FAFC] border border-dashed border-[#CBD5E1] rounded-xl px-3 py-2">
-                            <span className="text-[12px] text-[#64748B]">
+                            <span className="text-[13px] text-[#64748B]">
                               Cupom disponível:{' '}
-                              <strong className="font-bold text-[#09090B]">ZUNET10</strong> (-R$ 120)
+                              <strong className="font-semibold text-[#09090B]">ZUNET10</strong> (-R$ 120)
                             </span>
                             <button
                               type="button"
                               onClick={() => handleApplyCoupon('ZUNET10')}
-                              className="h-[30px] px-2.5 rounded-lg bg-[#ECFDF5] hover:bg-[#D1FAE5] text-[#059669] text-[12px] font-bold transition-colors shrink-0"
+                              className="h-[30px] px-2.5 rounded-lg bg-[#ECFDF5] hover:bg-[#D1FAE5] text-[#059669] text-[14px] font-medium transition-colors shrink-0"
                             >
                               Aplicar ZUNET10
                             </button>
                           </div>
 
                           {couponError && (
-                            <p className="text-[12px] font-semibold text-[#B91C1C]">
+                            <p className="text-[13px] font-semibold text-[#B91C1C]">
                               {couponError}
                             </p>
                           )}
@@ -1025,42 +1025,42 @@ export function SacolaScreen({
 
                 {/* Resumo Financeiro */}
                 <div className="border-t border-[#E2E8F0] pt-3.5 space-y-2">
-                  <div className="flex items-center justify-between text-[13.5px]">
+                  <div className="flex items-center justify-between text-[14px]">
                     <span className="text-[#64748B]">Subtotal</span>
                     <span className="font-semibold text-[#09090B] tabular-nums">
                       {subtotal > 0 ? formatBRL(subtotal) : 'Sob orçamento'}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between text-[13.5px]">
+                  <div className="flex items-center justify-between text-[14px]">
                     <span className="text-[#64748B]">
                       {deliveryMode === 'retirada'
                         ? 'Retirada na loja'
                         : `Entrega (${selectedDeliveryOption.label})`}
                     </span>
                     <span
-                      className={`font-bold tabular-nums ${
-                        deliveryFee === 0 ? 'text-[#059669]' : 'text-[#09090B]'
-                      }`}
+                      className={`font-semibold tabular-nums ${
+ deliveryFee === 0 ? 'text-[#059669]' : 'text-[#09090B]'
+ }`}
                     >
                       {deliveryFee === 0 ? 'Grátis' : formatBRL(deliveryFee)}
                     </span>
                   </div>
 
                   {couponDiscount > 0 && (
-                    <div className="flex items-center justify-between text-[13.5px]">
+                    <div className="flex items-center justify-between text-[14px]">
                       <span className="text-[#059669] font-medium">
                         Desconto cupom ({appliedCoupon})
                       </span>
-                      <span className="font-bold text-[#059669] tabular-nums">
+                      <span className="font-semibold text-[#059669] tabular-nums">
                         -{formatBRL(couponDiscount)}
                       </span>
                     </div>
                   )}
 
                   <div className="pt-2.5 border-t border-[#F1F5F9] flex items-center justify-between">
-                    <span className="text-[15.5px] font-bold text-[#09090B]">Total</span>
-                    <strong className="text-[20px] font-extrabold text-[#09090B] tracking-[-0.4px] tabular-nums">
+                    <span className="text-[16px] font-semibold text-[#09090B]">Total</span>
+                    <strong className="text-[22px] font-semibold text-[#09090B] tracking-[-0.02em] tabular-nums">
                       {subtotal > 0 ? formatBRL(finalTotal) : 'Sob orçamento'}
                     </strong>
                   </div>
@@ -1073,7 +1073,7 @@ export function SacolaScreen({
             <div className="w-12 h-12 rounded-2xl bg-[#F3F4F6] text-[#111111] mx-auto flex items-center justify-center">
               <ShoppingBag size={21} />
             </div>
-            <h2 className="text-[15.5px] font-bold text-[#111111] mt-3.5">
+            <h2 className="text-[18px] font-semibold text-[#111111] mt-3.5">
               Entre para acompanhar seus pedidos
             </h2>
             <p className="text-[13px] text-[#6B7280] mt-1 leading-relaxed">
@@ -1082,7 +1082,7 @@ export function SacolaScreen({
             <button
               type="button"
               onClick={onGoToAuth}
-              className="w-full h-[46px] mt-4 rounded-xl bg-[#A8242C] hover:bg-[#8E1D24] text-[#FFFFFF] text-[14px] font-bold"
+              className="w-full h-[46px] mt-4 rounded-xl bg-[#A8242C] hover:bg-[#8E1D24] text-[#FFFFFF] text-[14px] font-medium"
             >
               Entrar ou criar conta
             </button>
@@ -1092,7 +1092,7 @@ export function SacolaScreen({
             <div className="w-12 h-12 rounded-2xl bg-[#F3F4F6] text-[#111111] mx-auto flex items-center justify-center">
               <ShoppingBag size={21} />
             </div>
-            <h2 className="text-[15.5px] font-bold text-[#111111] mt-3.5">
+            <h2 className="text-[18px] font-semibold text-[#111111] mt-3.5">
               Nenhum pedido ainda
             </h2>
             <p className="text-[13px] text-[#6B7280] mt-1 leading-relaxed">
@@ -1101,7 +1101,7 @@ export function SacolaScreen({
             <button
               type="button"
               onClick={onBackHome}
-              className="w-full h-[46px] mt-4 rounded-xl bg-[#111111] text-[#FFFFFF] text-[14px] font-bold"
+              className="w-full h-[46px] mt-4 rounded-xl bg-[#111111] text-[#FFFFFF] text-[14px] font-medium"
             >
               Explorar lojas
             </button>
@@ -1153,11 +1153,11 @@ export function SacolaScreen({
                       setOrderFilter(pill.id);
                       playNotificationSound('tap', soundMuted);
                     }}
-                    className={`h-[36px] px-3.5 rounded-full text-[12.5px] font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-all active:scale-95 tabular-nums ${
-                      active
-                        ? 'bg-[#111111] text-[#FFFFFF] shadow-[0_2px_6px_rgba(17,17,17,0.16)]'
-                        : 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#374151] hover:border-[#D1D5DB]'
-                    }`}
+                    className={`h-[36px] px-3.5 rounded-full text-[14px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-all active:scale-95 tabular-nums ${
+ active
+ ? 'bg-[#111111] text-[#FFFFFF] shadow-[0_2px_6px_rgba(17,17,17,0.16)]'
+ : 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#374151] hover:border-[#D1D5DB]'
+ }`}
                   >
                     <PillIcon
                       size={13.5}
@@ -1178,10 +1178,10 @@ export function SacolaScreen({
                 <div className="w-11 h-11 rounded-2xl bg-[#F3F4F6] text-[#111111] mx-auto flex items-center justify-center">
                   <ShoppingBag size={19} />
                 </div>
-                <p className="text-[14px] font-bold text-[#111111] mt-3">
+                <p className="text-[14px] font-semibold text-[#111111] mt-3">
                   Nenhum pedido neste filtro
                 </p>
-                <p className="text-[12.5px] text-[#6B7280] mt-1">
+                <p className="text-[13px] text-[#6B7280] mt-1">
                   Toque em &ldquo;Todos&rdquo; para visualizar o histórico completo.
                 </p>
               </div>
@@ -1227,26 +1227,26 @@ export function SacolaScreen({
 
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[12px] font-extrabold text-[#6B7280] tabular-nums">
+                            <span className="text-[13px] font-semibold text-[#6B7280] tabular-nums">
                               #{ord.code}
                             </span>
                             <span
-                              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${meta.badgeClass}`}
+                              className={`text-[13px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${meta.badgeClass}`}
                             >
                               {meta.label}
                             </span>
                           </div>
 
-                          <h3 className="text-[15px] font-extrabold text-[#111111] leading-snug truncate mt-0.5">
+                          <h3 className="text-[16px] font-semibold text-[#111111] leading-snug truncate mt-0.5">
                             {ord.serviceName}
                           </h3>
 
-                          <div className="text-[12.5px] text-[#6B7280] mt-1 flex items-center gap-1.5 flex-wrap tabular-nums">
+                          <div className="text-[13px] text-[#6B7280] mt-1 flex items-center gap-1.5 flex-wrap tabular-nums">
                             <span className="font-semibold text-[#111111]">
                               {ord.storeName}
                             </span>
                             <span>·</span>
-                            <span className="font-extrabold text-[#111111]">
+                            <span className="font-semibold text-[#111111]">
                               {ord.total > 0
                                 ? formatBRL(ord.total)
                                 : 'Sob orçamento'}
@@ -1259,16 +1259,16 @@ export function SacolaScreen({
 
                       {/* Mini-barra de progresso visual de 3 etapas */}
                       <div className="mt-3.5 pt-3 border-t border-[#F3F4F6]">
-                        <div className="flex items-center justify-between text-[11.5px] mb-1.5">
+                        <div className="flex items-center justify-between text-[13px] mb-1.5">
                           <span className="font-semibold text-[#6B7280]">
                             {meta.progressText}
                           </span>
                           <span
-                            className={`font-bold tabular-nums ${
-                              meta.isCompleted
-                                ? 'text-[#10B981]'
-                                : 'text-[#111111]'
-                            }`}
+                            className={`font-semibold tabular-nums ${
+ meta.isCompleted
+ ? 'text-[#10B981]'
+ : 'text-[#111111]'
+ }`}
                           >
                             {meta.isCompleted
                               ? '100%'
@@ -1280,10 +1280,10 @@ export function SacolaScreen({
                             <div
                               key={step}
                               className={`h-[5px] rounded-full transition-colors ${
-                                step <= meta.filledSteps
-                                  ? meta.progressColor
-                                  : 'bg-[#E5E7EB]'
-                              }`}
+ step <= meta.filledSteps
+ ? meta.progressColor
+ : 'bg-[#E5E7EB]'
+ }`}
                             />
                           ))}
                         </div>
@@ -1297,7 +1297,7 @@ export function SacolaScreen({
                             playNotificationSound('pop', soundMuted);
                             setTrackingOrderId(ord.id);
                           }}
-                          className="flex-1 h-[42px] px-4 rounded-xl bg-[#111111] hover:bg-[#262626] text-[#FFFFFF] text-[13px] font-bold active:scale-[0.98] transition-all"
+                          className="flex-1 h-[42px] px-4 rounded-xl bg-[#111111] hover:bg-[#262626] text-[#FFFFFF] text-[14px] font-medium active:scale-[0.98] transition-all"
                         >
                           Acompanhar
                         </button>
@@ -1312,7 +1312,7 @@ export function SacolaScreen({
                               `Abrindo WhatsApp com ${ord.storeName} (Pedido #${ord.code})...`
                             );
                           }}
-                          className="h-[42px] px-3.5 rounded-xl bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[#A7F3D0] text-[#059669] text-[13px] font-bold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all shrink-0"
+                          className="h-[42px] px-3.5 rounded-xl bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[#A7F3D0] text-[#059669] text-[14px] font-medium inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all shrink-0"
                         >
                           <WhatsAppIcon size={15} />
                           <span>WhatsApp</span>
@@ -1335,14 +1335,14 @@ export function SacolaScreen({
             onClick={handleOpenWhatsAppSheet}
             className="w-full h-[46px] rounded-[14px] bg-[#B01E23] hover:bg-[#8E1519] active:scale-[0.985] text-[#FFFFFF] px-4 flex items-center justify-between gap-2 shadow-[0_4px_12px_rgba(176,30,35,0.22)] transition-all"
           >
-            <span className="text-[13.5px] font-bold tracking-[-0.1px] truncate">
+            <span className="text-[14px] font-semibold tracking-[-0.01em] truncate">
               {paymentMethod.startsWith('Pix')
                 ? 'Finalizar pedido via Pix'
                 : paymentMethod.startsWith('Cartão')
                 ? 'Finalizar pedido no Cartão'
                 : 'Finalizar pedido'}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-black/22 text-[#FFFFFF] text-[12.5px] font-extrabold tabular-nums shrink-0">
+            <span className="px-2.5 py-0.5 rounded-full bg-black/22 text-[#FFFFFF] text-[13px] font-semibold tabular-nums shrink-0">
               {subtotal > 0 ? formatBRL(finalTotal) : 'Orçamento'}
             </span>
           </button>
@@ -1373,10 +1373,10 @@ export function SacolaScreen({
                   <WhatsAppIcon size={22} />
                 </div>
                 <div>
-                  <div className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#10B981]">
+                  <div className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#10B981]">
                     Confirmação rápida
                   </div>
-                  <h2 className="text-[17px] font-extrabold text-[#111111] tracking-[-0.3px]">
+                  <h2 className="text-[18px] font-semibold text-[#111111] tracking-[-0.01em]">
                     Enviar pedido para {primaryStore?.name ?? 'Loja selecionada'}
                   </h2>
                 </div>
@@ -1396,7 +1396,7 @@ export function SacolaScreen({
 
             {/* Prévia da Mensagem Formatada */}
             <div className="mt-4 bg-[#F8F9FA] border border-[#E5E7EB] rounded-2xl p-4">
-              <div className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#6B7280] mb-2">
+              <div className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#6B7280] mb-2">
                 Resumo da mensagem
               </div>
               <pre className="whitespace-pre-wrap font-sans text-[13px] text-[#111111] leading-relaxed">
@@ -1409,7 +1409,7 @@ export function SacolaScreen({
               <span className="text-[#6B7280] font-medium">
                 Valor total a confirmar
               </span>
-              <strong className="text-[18px] font-extrabold text-[#111111] tabular-nums">
+              <strong className="text-[18px] font-semibold text-[#111111] tabular-nums">
                 {subtotal > 0 ? formatBRL(finalTotal) : 'Sob orçamento'}
               </strong>
             </div>
@@ -1420,7 +1420,7 @@ export function SacolaScreen({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => handleConfirmWhatsAppOrder(true)}
-                className="w-full h-[52px] rounded-xl bg-[#10B981] hover:bg-[#059669] active:scale-[0.985] text-[#FFFFFF] text-[15px] font-bold flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(16,185,129,0.26)] transition-all"
+                className="w-full h-[52px] rounded-xl bg-[#10B981] hover:bg-[#059669] active:scale-[0.985] text-[#FFFFFF] text-[15px] font-medium flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(16,185,129,0.26)] transition-all"
               >
                 <WhatsAppIcon size={19} />
                 <span>Abrir WhatsApp agora</span>
@@ -1429,7 +1429,7 @@ export function SacolaScreen({
               <button
                 type="button"
                 onClick={() => handleConfirmWhatsAppOrder(false)}
-                className="w-full h-[44px] rounded-xl bg-[#FFFFFF] hover:bg-[#F8F9FA] border border-[#E5E7EB] text-[#111111] text-[13.5px] font-bold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+                className="w-full h-[44px] rounded-xl bg-[#FFFFFF] hover:bg-[#F8F9FA] border border-[#E5E7EB] text-[#111111] text-[14px] font-medium inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
               >
                 <Check size={15} strokeWidth={2.4} className="text-[#10B981]" />
                 <span>
@@ -1527,16 +1527,16 @@ export function SacolaScreen({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[13px] font-extrabold text-[#6B7280] tabular-nums">
+                    <span className="text-[13px] font-semibold text-[#6B7280] tabular-nums">
                       Pedido #{trackingOrder.code}
                     </span>
                     <span
-                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${meta.badgeClass}`}
+                      className={`text-[13px] font-semibold px-2.5 py-0.5 rounded-full ${meta.badgeClass}`}
                     >
                       {meta.label}
                     </span>
                   </div>
-                  <h2 className="text-[17.5px] font-extrabold text-[#111111] tracking-[-0.3px] mt-1 leading-snug">
+                  <h2 className="text-[18px] font-semibold text-[#111111] tracking-[-0.01em] mt-1 leading-snug">
                     {trackingOrder.serviceName}
                   </h2>
                 </div>
@@ -1567,20 +1567,20 @@ export function SacolaScreen({
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[13px] font-bold text-[#111111] truncate">
+                  <div className="text-[13px] font-semibold text-[#111111] truncate">
                     {trackingOrder.storeName}
                   </div>
-                  <div className="text-[12px] text-[#6B7280] truncate">
+                  <div className="text-[13px] text-[#6B7280] truncate">
                     {trackingOrder.deviceModel}
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-[15px] font-extrabold text-[#111111] tabular-nums">
+                  <div className="text-[15px] font-semibold text-[#111111] tabular-nums">
                     {trackingOrder.total > 0
                       ? formatBRL(trackingOrder.total)
                       : 'Orçamento'}
                   </div>
-                  <div className="text-[11px] text-[#6B7280] tabular-nums">
+                  <div className="text-[13px] text-[#6B7280] tabular-nums">
                     {formatShortDate(trackingOrder.createdAt)}
                   </div>
                 </div>
@@ -1589,13 +1589,13 @@ export function SacolaScreen({
               {/* Linha do Tempo Vertical (Stepper) */}
               <div className="mt-4 bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-4">
                 <div className="flex items-center justify-between mb-3.5">
-                  <span className="text-[12.5px] font-bold text-[#111111]">
+                  <span className="text-[13px] font-semibold text-[#111111]">
                     Andamento do pedido
                   </span>
                   <span
-                    className={`text-[12px] font-bold tabular-nums ${
-                      isDelivered ? 'text-[#10B981]' : 'text-[#3B82F6]'
-                    }`}
+                    className={`text-[13px] font-semibold tabular-nums ${
+ isDelivered ? 'text-[#10B981]' : 'text-[#3B82F6]'
+ }`}
                   >
                     {isDelivered
                       ? '100% concluído'
@@ -1619,7 +1619,7 @@ export function SacolaScreen({
                       <div key={step.title} className="flex gap-3">
                         <div className="flex flex-col items-center">
                           <div
-                            className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 transition-colors ${circleClass}`}
+                            className={`w-6 h-6 rounded-full flex items-center justify-center text-[13px] font-semibold shrink-0 transition-colors ${circleClass}`}
                           >
                             {step.completed ? (
                               <Check size={13} strokeWidth={2.8} />
@@ -1637,19 +1637,19 @@ export function SacolaScreen({
                         <div className={`flex-1 min-w-0 ${isLast ? 'pb-0' : 'pb-3.5'}`}>
                           <div className="flex items-baseline justify-between gap-2">
                             <span
-                              className={`text-[13.5px] leading-snug ${
-                                step.reached
-                                  ? 'font-bold text-[#111111]'
-                                  : 'font-semibold text-[#6B7280]'
-                              }`}
+                              className={`text-[14px] leading-snug ${
+ step.reached
+ ? 'font-semibold text-[#111111]'
+ : 'font-semibold text-[#6B7280]'
+ }`}
                             >
                               {step.title}
                             </span>
-                            <span className="text-[11.5px] text-[#6B7280] font-medium whitespace-nowrap tabular-nums">
+                            <span className="text-[13px] text-[#6B7280] font-medium whitespace-nowrap tabular-nums">
                               {step.time}
                             </span>
                           </div>
-                          <p className="text-[12px] text-[#6B7280] mt-0.5 leading-snug">
+                          <p className="text-[13px] text-[#6B7280] mt-0.5 leading-snug">
                             {step.subtitle}
                           </p>
                         </div>
@@ -1661,32 +1661,32 @@ export function SacolaScreen({
 
               {/* Resumo de Entrega e Pagamento */}
               <div className="mt-3.5 bg-[#F8F9FA] border border-[#E5E7EB] rounded-2xl divide-y divide-[#E5E7EB]">
-                <div className="flex items-center justify-between px-3.5 py-2.5 text-[12.5px] gap-3">
+                <div className="flex items-center justify-between px-3.5 py-2.5 text-[13px] gap-3">
                   <span className="text-[#6B7280] inline-flex items-center gap-1.5 shrink-0">
                     <Truck size={14} />
                     <span>Recebimento</span>
                   </span>
-                  <span className="font-bold text-[#111111] text-right truncate">
+                  <span className="font-semibold text-[#111111] text-right truncate">
                     {trackingOrder.deliveryMode === 'entrega'
                       ? trackingOrder.deliveryAddress ?? `Entrega em ${cityName}`
                       : 'Retirada na loja'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between px-3.5 py-2.5 text-[12.5px] gap-3">
+                <div className="flex items-center justify-between px-3.5 py-2.5 text-[13px] gap-3">
                   <span className="text-[#6B7280] inline-flex items-center gap-1.5 shrink-0">
                     <CreditCard size={14} />
                     <span>Pagamento</span>
                   </span>
-                  <span className="font-bold text-[#111111] text-right truncate">
+                  <span className="font-semibold text-[#111111] text-right truncate">
                     {trackingOrder.paymentMethod}
                   </span>
                 </div>
-                <div className="flex items-center justify-between px-3.5 py-2.5 text-[12.5px] gap-3">
+                <div className="flex items-center justify-between px-3.5 py-2.5 text-[13px] gap-3">
                   <span className="text-[#6B7280] inline-flex items-center gap-1.5 shrink-0">
                     <ShieldCheck size={14} className="text-[#10B981]" />
                     <span>Garantia</span>
                   </span>
-                  <span className="font-bold text-[#059669]">
+                  <span className="font-semibold text-[#059669]">
                     {trackingOrder.warrantyDays} dias
                   </span>
                 </div>
@@ -1704,7 +1704,7 @@ export function SacolaScreen({
                       `Redirecionando para o WhatsApp da ${trackingOrder.storeName}...`
                     );
                   }}
-                  className="w-full h-[48px] rounded-xl bg-[#10B981] hover:bg-[#059669] active:scale-[0.985] text-[#FFFFFF] text-[14.5px] font-bold flex items-center justify-center gap-2 shadow-[0_6px_16px_rgba(16,185,129,0.24)] transition-all"
+                  className="w-full h-[48px] rounded-xl bg-[#10B981] hover:bg-[#059669] active:scale-[0.985] text-[#FFFFFF] text-[15px] font-medium flex items-center justify-center gap-2 shadow-[0_6px_16px_rgba(16,185,129,0.24)] transition-all"
                 >
                   <WhatsAppIcon size={18} />
                   <span>Falar com a loja no WhatsApp</span>
@@ -1720,14 +1720,14 @@ export function SacolaScreen({
                         `Recebimento do pedido #${trackingOrder.code} confirmado!`
                       );
                     }}
-                    className="w-full h-[48px] rounded-xl bg-[#111111] hover:bg-[#262626] active:scale-[0.985] text-[#FFFFFF] text-[14.5px] font-bold flex items-center justify-center gap-2 transition-all"
+                    className="w-full h-[48px] rounded-xl bg-[#111111] hover:bg-[#262626] active:scale-[0.985] text-[#FFFFFF] text-[15px] font-medium flex items-center justify-center gap-2 transition-all"
                   >
                     <CheckCircle2 size={18} strokeWidth={2.2} />
                     <span>Confirmar recebimento</span>
                   </button>
                 ) : (
                   <div className="flex items-center justify-between gap-2 bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl px-3.5 py-2.5">
-                    <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#065F46]">
+                    <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#065F46]">
                       <CheckCircle2 size={16} className="text-[#10B981]" />
                       <span>Pedido entregue e concluído</span>
                     </span>
@@ -1740,7 +1740,7 @@ export function SacolaScreen({
                           setTrackingOrderId(null);
                           onReviewOrder(id);
                         }}
-                        className="text-[12px] font-extrabold text-[#065F46] underline underline-offset-2 shrink-0"
+                        className="text-[14px] font-medium text-[#065F46] underline underline-offset-2 shrink-0"
                       >
                         Avaliar
                       </button>

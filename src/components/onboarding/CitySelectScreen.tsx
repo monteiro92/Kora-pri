@@ -72,12 +72,12 @@ export function CitySelectScreen({
               )}
               <KoraLogo size="sm" />
             </div>
-            <span className="text-[11px] font-semibold text-[#52525B] bg-[#F4F4F5] px-2.5 py-1 rounded-full">
+            <span className="text-[13px] font-semibold text-[#52525B] bg-[#F4F4F5] px-2.5 py-1 rounded-full">
               zunet.com.br
             </span>
           </div>
 
-          <h1 className="text-[22px] font-extrabold tracking-[-0.5px] text-[#09090B] mt-3 leading-tight">
+          <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#09090B] mt-3 leading-tight">
             {state.cities.length === 1 ? 'Cidade ativa na ZUNET' : 'Qual é a sua cidade?'}
           </h1>
           <p className="text-[14px] text-[#52525B] mt-1 leading-relaxed">
@@ -97,7 +97,7 @@ export function CitySelectScreen({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar cidade"
                 aria-label="Buscar cidade"
-                className="flex-1 min-w-0 bg-transparent border-0 text-[14.5px] text-[#09090B] placeholder:text-[#52525B] outline-none"
+                className="flex-1 min-w-0 bg-transparent border-0 text-[15px] text-[#09090B] placeholder:text-[#52525B] outline-none"
               />
               {searchQuery && (
                 <button
@@ -124,7 +124,7 @@ export function CitySelectScreen({
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="w-full h-[44px] rounded-xl bg-[#09090B] text-[#FFFFFF] text-[13px] font-bold"
+                  className="w-full h-[44px] rounded-xl bg-[#09090B] text-[#FFFFFF] text-[14px] font-medium"
                 >
                   Mostrar todas
                 </button>
@@ -152,36 +152,36 @@ export function CitySelectScreen({
                     setPickedCityId(city.id);
                   }}
                   className={`w-full min-h-[68px] px-4 py-3 rounded-2xl border flex items-center justify-between gap-3 text-left transition-colors ${
-                    isComingSoon
-                      ? 'bg-[#FFFFFF]/80 border-[#E4E4E7] hover:border-[#A62632]/40'
-                      : selected
-                      ? 'bg-[#FDF2F3] border-[#A62632]'
-                      : 'bg-[#FFFFFF] border-[#E4E4E7] hover:border-[#09090B]/30'
-                  }`}
+ isComingSoon
+ ? 'bg-[#FFFFFF]/80 border-[#E4E4E7] hover:border-[#A62632]/40'
+ : selected
+ ? 'bg-[#FDF2F3] border-[#A62632]'
+ : 'bg-[#FFFFFF] border-[#E4E4E7] hover:border-[#09090B]/30'
+ }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                        selected
-                          ? 'bg-[#A62632] text-[#FFFFFF]'
-                          : !isComingSoon
-                          ? 'bg-[#F4F4F5] text-[#09090B]'
-                          : 'bg-[#F4F4F5] text-[#52525B]'
-                      }`}
+ selected
+ ? 'bg-[#A62632] text-[#FFFFFF]'
+ : !isComingSoon
+ ? 'bg-[#F4F4F5] text-[#09090B]'
+ : 'bg-[#F4F4F5] text-[#52525B]'
+ }`}
                     >
                       <MapPin size={18} strokeWidth={2} />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[15px] font-bold text-[#09090B] truncate">
+                      <div className="text-[15px] font-semibold text-[#09090B] truncate">
                         {cityFullLabel}
                       </div>
                       <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         {!isComingSoon ? (
                           <>
-                            <span className="inline-block text-[12px] font-semibold text-[#065F46]">
+                            <span className="inline-block text-[13px] font-semibold text-[#065F46]">
                               Cidade ativa
                             </span>
-                            <span className="text-[12px] text-[#52525B]">
+                            <span className="text-[13px] text-[#52525B]">
                               ·{' '}
                               {storesCount > 0
                                 ? `${storesCount} ${storesCount === 1 ? 'loja disponível' : 'lojas disponíveis'}`
@@ -189,7 +189,7 @@ export function CitySelectScreen({
                             </span>
                           </>
                         ) : (
-                          <span className="inline-block text-[12px] font-semibold text-[#52525B]">
+                          <span className="inline-block text-[13px] font-semibold text-[#52525B]">
                             Em breve
                           </span>
                         )}
@@ -202,7 +202,7 @@ export function CitySelectScreen({
                       <Check size={16} strokeWidth={2.5} />
                     </span>
                   ) : isComingSoon ? (
-                    <span className="px-2.5 py-1 rounded-full bg-[#F4F4F5] text-[#52525B] text-[11px] font-semibold shrink-0">
+                    <span className="px-2.5 py-1 rounded-full bg-[#F4F4F5] text-[#52525B] text-[13px] font-semibold shrink-0">
                       Em breve
                     </span>
                   ) : null}
@@ -211,7 +211,7 @@ export function CitySelectScreen({
             })
           )}
 
-          <div className="rounded-2xl bg-[#FFFFFF] border border-[#E4E4E7] p-3.5 text-[12.5px] text-[#52525B] leading-relaxed">
+          <div className="rounded-2xl bg-[#FFFFFF] border border-[#E4E4E7] p-3.5 text-[13px] text-[#52525B] leading-relaxed">
             <strong className="text-[#09090B]">Balsas - MA:</strong> cadastro automático de clientes, sem aprovação manual, mesmo com 0 lojas. Lojas disponíveis: <strong className="text-[#09090B]">Em breve</strong>.
           </div>
         </div>
@@ -222,7 +222,7 @@ export function CitySelectScreen({
             type="button"
             disabled={!pickedCity}
             onClick={handleConfirm}
-            className="w-full h-[50px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full h-[50px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[15px] font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Continuar
           </button>
@@ -250,14 +250,14 @@ export function CitySelectScreen({
             aria-labelledby="city-select-coming-soon-title"
             className="w-full max-w-[330px] bg-[#FFFFFF] border border-[#E4E4E7] rounded-3xl p-6 text-center shadow-xl"
           >
-            <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F3] text-[#A62632] text-[13px] font-bold">
+            <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F3] text-[#A62632] text-[13px] font-semibold">
               <span aria-hidden="true">📍</span>
               <span>{comingSoonCityLabel}</span>
             </div>
 
             <h3
               id="city-select-coming-soon-title"
-              className="mt-3 text-[20px] font-extrabold text-[#09090B] tracking-[-0.4px]"
+              className="mt-3 text-[18px] font-semibold text-[#09090B] tracking-[-0.02em]"
             >
               Em breve!
             </h3>
@@ -278,7 +278,7 @@ export function CitySelectScreen({
                   }
                 }
               }}
-              className="mt-5 w-full h-[46px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[14px] font-bold transition-colors"
+              className="mt-5 w-full h-[46px] rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[14px] font-medium transition-colors"
             >
               Entendi
             </button>

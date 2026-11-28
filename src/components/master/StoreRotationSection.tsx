@@ -129,10 +129,10 @@ export function StoreRotationSection({
         <div className="w-12 h-12 rounded-2xl bg-[#FEF2F2] text-[#991B1B] mx-auto flex items-center justify-center">
           <Lock size={22} />
         </div>
-        <h2 className="text-[18px] font-extrabold text-[#111827] mt-3">
+        <h2 className="text-[18px] font-semibold text-[#111827] mt-3">
           Acesso restrito ao MASTER ADMIN
         </h2>
-        <p className="text-[13.5px] text-[#4B5563] mt-1">
+        <p className="text-[14px] text-[#4B5563] mt-1">
           Somente administradores autenticados com permissão MASTER ADMIN podem configurar
           o rodízio de lojas da página inicial.
         </p>
@@ -247,10 +247,10 @@ export function StoreRotationSection({
       {/* Cabeçalho */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-extrabold tracking-[-0.5px] text-[#16181D]">
+          <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#16181D]">
             Rodízio de Lojas
           </h1>
-          <p className="text-[13.5px] text-[#5F6368] mt-0.5">
+          <p className="text-[14px] text-[#5F6368] mt-0.5">
             Distribuição justa e independente para Lojas Premium e Lojas disponíveis (Free) na tela inicial.
           </p>
         </div>
@@ -260,7 +260,7 @@ export function StoreRotationSection({
             type="button"
             disabled={loading}
             onClick={() => void loadRotationData(masterToken, true)}
-            className="h-[42px] px-3.5 rounded-xl border border-[#E3E4E8] bg-white hover:bg-[#FAFAFB] text-[13px] font-bold text-[#374151] inline-flex items-center gap-1.5 transition-colors"
+            className="h-[42px] px-3.5 rounded-xl border border-[#E3E4E8] bg-white hover:bg-[#FAFAFB] text-[14px] font-medium text-[#374151] inline-flex items-center gap-1.5 transition-colors"
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             <span>Atualizar métricas</span>
@@ -268,19 +268,19 @@ export function StoreRotationSection({
 
           {confirmReset ? (
             <div className="inline-flex items-center gap-1.5 bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-2.5 h-[42px]">
-              <span className="text-[12px] font-bold text-[#991B1B]">Zerar contadores?</span>
+              <span className="text-[13px] font-semibold text-[#991B1B]">Zerar contadores?</span>
               <button
                 type="button"
                 disabled={resetting}
                 onClick={() => void handleResetImpressions()}
-                className="px-2.5 py-1 rounded-lg bg-[#991B1B] text-white text-[12px] font-bold"
+                className="px-2.5 py-1 rounded-lg bg-[#991B1B] text-white text-[14px] font-medium"
               >
                 {resetting ? '...' : 'Confirmar'}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="px-2 py-1 rounded-lg text-[12px] font-semibold text-[#4B5563]"
+                className="px-2 py-1 rounded-lg text-[14px] font-medium text-[#4B5563]"
               >
                 Cancelar
               </button>
@@ -289,7 +289,7 @@ export function StoreRotationSection({
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="h-[42px] px-3.5 rounded-xl border border-[#E3E4E8] bg-white hover:bg-[#FAFAFB] text-[13px] font-semibold text-[#4B5563] inline-flex items-center gap-1.5 transition-colors"
+              className="h-[42px] px-3.5 rounded-xl border border-[#E3E4E8] bg-white hover:bg-[#FAFAFB] text-[14px] font-medium text-[#4B5563] inline-flex items-center gap-1.5 transition-colors"
             >
               <RotateCcw size={14} />
               <span>Zerar impressões</span>
@@ -314,51 +314,51 @@ export function StoreRotationSection({
       {/* KPIs de participação e impressões */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
-          <div className="text-[12px] text-[#5F6368] font-semibold flex items-center gap-1.5">
+          <div className="text-[13px] text-[#5F6368] font-semibold flex items-center gap-1.5">
             <Crown size={14} className="text-[#991B1B]" />
             <span>Participantes Premium</span>
           </div>
-          <div className="text-[28px] font-extrabold text-[#111827] mt-1 tabular-nums">
+          <div className="text-[28px] font-semibold text-[#111827] mt-1 tabular-nums">
             {data?.summary.premiumCount ?? 0}
           </div>
-          <div className="text-[11.5px] text-[#5F6368] mt-0.5">
+          <div className="text-[13px] text-[#5F6368] mt-0.5">
             {data?.settings.premiumEnabled ? 'Rodízio automático ativo' : 'Ordem fixa (rodízio pausado)'}
           </div>
         </div>
 
         <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
-          <div className="text-[12px] text-[#5F6368] font-semibold flex items-center gap-1.5">
+          <div className="text-[13px] text-[#5F6368] font-semibold flex items-center gap-1.5">
             <StoreIcon size={14} className="text-[#374151]" />
             <span>Participantes Free</span>
           </div>
-          <div className="text-[28px] font-extrabold text-[#111827] mt-1 tabular-nums">
+          <div className="text-[28px] font-semibold text-[#111827] mt-1 tabular-nums">
             {data?.summary.freeCount ?? 0}
           </div>
-          <div className="text-[11.5px] text-[#5F6368] mt-0.5">
+          <div className="text-[13px] text-[#5F6368] mt-0.5">
             {data?.settings.freeEnabled ? 'Rodízio automático ativo' : 'Ordem fixa (rodízio pausado)'}
           </div>
         </div>
 
         <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
-          <div className="text-[12px] text-[#5F6368] font-semibold">
+          <div className="text-[13px] text-[#5F6368] font-semibold">
             Impressões Premium
           </div>
-          <div className="text-[28px] font-extrabold text-[#991B1B] mt-1 tabular-nums">
+          <div className="text-[28px] font-semibold text-[#991B1B] mt-1 tabular-nums">
             {data?.summary.totalPremiumImpressions ?? 0}
           </div>
-          <div className="text-[11.5px] text-[#5F6368] mt-0.5">
+          <div className="text-[13px] text-[#5F6368] mt-0.5">
             Exibições registradas na 1ª seção
           </div>
         </div>
 
         <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-4">
-          <div className="text-[12px] text-[#5F6368] font-semibold">
+          <div className="text-[13px] text-[#5F6368] font-semibold">
             Impressões Free
           </div>
-          <div className="text-[28px] font-extrabold text-[#111827] mt-1 tabular-nums">
+          <div className="text-[28px] font-semibold text-[#111827] mt-1 tabular-nums">
             {data?.summary.totalFreeImpressions ?? 0}
           </div>
-          <div className="text-[11.5px] text-[#5F6368] mt-0.5">
+          <div className="text-[13px] text-[#5F6368] mt-0.5">
             Exibições registradas na 2ª seção
           </div>
         </div>
@@ -372,10 +372,10 @@ export function StoreRotationSection({
         >
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-[16px] font-extrabold text-[#111827]">
+              <h2 className="text-[18px] font-semibold text-[#111827]">
                 Configurações do rodízio
               </h2>
-              <p className="text-[12.5px] text-[#5F6368] mt-0.5">
+              <p className="text-[13px] text-[#5F6368] mt-0.5">
                 Ative ou pause cada fila de forma independente e defina o intervalo de alternância.
               </p>
             </div>
@@ -386,25 +386,25 @@ export function StoreRotationSection({
               type="button"
               onClick={() => setPremiumEnabled((prev) => !prev)}
               className={`p-3.5 rounded-xl border text-left transition-all flex items-start justify-between gap-3 ${
-                premiumEnabled
-                  ? 'bg-[#FEF2F2] border-[#FCA5A5]'
-                  : 'bg-[#FAFAFB] border-[#E3E4E8]'
-              }`}
+ premiumEnabled
+ ? 'bg-[#FEF2F2] border-[#FCA5A5]'
+ : 'bg-[#FAFAFB] border-[#E3E4E8]'
+ }`}
             >
               <div>
-                <div className="text-[13.5px] font-bold text-[#111827]">
+                <div className="text-[14px] font-semibold text-[#111827]">
                   Rodízio Premium
                 </div>
-                <div className="text-[12px] text-[#4B5563] mt-0.5">
+                <div className="text-[13px] text-[#4B5563] mt-0.5">
                   {premiumEnabled ? 'Alternância automática ativa' : 'Rodízio desativado'}
                 </div>
               </div>
               <span
-                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
-                  premiumEnabled
-                    ? 'bg-[#991B1B] text-white'
-                    : 'bg-[#E5E7EB] text-[#374151]'
-                }`}
+                className={`px-2.5 py-0.5 rounded-full text-[13px] font-semibold shrink-0 ${
+ premiumEnabled
+ ? 'bg-[#991B1B] text-white'
+ : 'bg-[#E5E7EB] text-[#374151]'
+ }`}
               >
                 {premiumEnabled ? 'Ativo' : 'Off'}
               </span>
@@ -414,25 +414,25 @@ export function StoreRotationSection({
               type="button"
               onClick={() => setFreeEnabled((prev) => !prev)}
               className={`p-3.5 rounded-xl border text-left transition-all flex items-start justify-between gap-3 ${
-                freeEnabled
-                  ? 'bg-[#ECFDF5] border-[#A7F3D0]'
-                  : 'bg-[#FAFAFB] border-[#E3E4E8]'
-              }`}
+ freeEnabled
+ ? 'bg-[#ECFDF5] border-[#A7F3D0]'
+ : 'bg-[#FAFAFB] border-[#E3E4E8]'
+ }`}
             >
               <div>
-                <div className="text-[13.5px] font-bold text-[#111827]">
+                <div className="text-[14px] font-semibold text-[#111827]">
                   Rodízio Free
                 </div>
-                <div className="text-[12px] text-[#4B5563] mt-0.5">
+                <div className="text-[13px] text-[#4B5563] mt-0.5">
                   {freeEnabled ? 'Alternância automática ativa' : 'Rodízio desativado'}
                 </div>
               </div>
               <span
-                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
-                  freeEnabled
-                    ? 'bg-[#065F46] text-white'
-                    : 'bg-[#E5E7EB] text-[#374151]'
-                }`}
+                className={`px-2.5 py-0.5 rounded-full text-[13px] font-semibold shrink-0 ${
+ freeEnabled
+ ? 'bg-[#065F46] text-white'
+ : 'bg-[#E5E7EB] text-[#374151]'
+ }`}
               >
                 {freeEnabled ? 'Ativo' : 'Off'}
               </span>
@@ -441,7 +441,7 @@ export function StoreRotationSection({
 
           <div className="space-y-2">
             <label className="block">
-              <span className="text-[12.5px] font-bold text-[#374151] inline-flex items-center gap-1.5">
+              <span className="text-[13px] font-semibold text-[#374151] inline-flex items-center gap-1.5">
                 <Clock size={14} className="text-[#991B1B]" />
                 <span>Intervalo de alternância (segundos)</span>
               </span>
@@ -454,7 +454,7 @@ export function StoreRotationSection({
                   required
                   value={intervalInput}
                   onChange={(e) => setIntervalInput(e.target.value)}
-                  className="w-[120px] h-[42px] px-3 rounded-xl border border-[#D1D5DB] text-[14px] font-bold text-[#111827] tabular-nums outline-none focus:border-[#991B1B]"
+                  className="w-[120px] h-[42px] px-3 rounded-xl border border-[#D1D5DB] text-[14px] font-semibold text-[#111827] tabular-nums outline-none focus:border-[#991B1B]"
                 />
                 <div className="flex flex-wrap gap-1.5">
                   {INTERVAL_PRESETS.map((sec) => {
@@ -464,11 +464,11 @@ export function StoreRotationSection({
                         key={sec}
                         type="button"
                         onClick={() => setIntervalInput(String(sec))}
-                        className={`h-[36px] px-3 rounded-lg text-[12px] font-bold transition-colors ${
-                          active
-                            ? 'bg-[#16181D] text-white'
-                            : 'bg-[#F3F4F6] text-[#374151] hover:bg-[#E5E7EB]'
-                        }`}
+                        className={`h-[36px] px-3 rounded-lg text-[14px] font-medium transition-colors ${
+ active
+ ? 'bg-[#16181D] text-white'
+ : 'bg-[#F3F4F6] text-[#374151] hover:bg-[#E5E7EB]'
+ }`}
                       >
                         {sec}s
                       </button>
@@ -483,7 +483,7 @@ export function StoreRotationSection({
             <button
               type="submit"
               disabled={savingSettings}
-              className="h-[44px] px-5 rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-60 text-white text-[13.5px] font-bold inline-flex items-center gap-2 transition-colors"
+              className="h-[44px] px-5 rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-60 text-white text-[14px] font-medium inline-flex items-center gap-2 transition-colors"
             >
               {savingSettings && <Loader2 size={15} className="animate-spin" />}
               <span>Salvar configurações</span>
@@ -494,21 +494,21 @@ export function StoreRotationSection({
         {/* Ordem Atual das Filas */}
         <div className="bg-white border border-[#E3E4E8] rounded-[16px] p-5 space-y-4">
           <div>
-            <h2 className="text-[16px] font-extrabold text-[#111827]">
+            <h2 className="text-[18px] font-semibold text-[#111827]">
               Filas independentes agora
             </h2>
-            <p className="text-[12.5px] text-[#5F6368] mt-0.5">
+            <p className="text-[13px] text-[#5F6368] mt-0.5">
               Ordem ativa entregue pelo servidor para a tela inicial (ciclo #{data?.cycleIndex ?? 0}).
             </p>
           </div>
 
           <div className="space-y-3">
             <div className="rounded-xl border border-[#FCA5A5]/60 bg-[#FEF2F2]/60 p-3">
-              <div className="text-[12px] font-extrabold text-[#991B1B] uppercase tracking-[0.03em] mb-2">
+              <div className="text-[13px] font-semibold text-[#991B1B] uppercase tracking-[0.03em] mb-2">
                 1ª Seção — Lojas Premium ({data?.premiumOrderIds.length ?? 0})
               </div>
               {!data || data.premiumOrderIds.length === 0 ? (
-                <div className="text-[12.5px] text-[#5F6368]">
+                <div className="text-[13px] text-[#5F6368]">
                   Nenhuma loja Premium elegível (seção oculta na tela inicial).
                 </div>
               ) : (
@@ -520,10 +520,10 @@ export function StoreRotationSection({
                         key={id}
                         className="flex items-center justify-between gap-2 text-[13px] bg-white rounded-lg px-2.5 py-1.5 border border-[#F3F4F6]"
                       >
-                        <span className="font-bold text-[#111827] truncate">
+                        <span className="font-semibold text-[#111827] truncate">
                           {idx + 1}º · {st?.name ?? id}
                         </span>
-                        <span className="text-[11.5px] font-semibold text-[#991B1B] tabular-nums shrink-0">
+                        <span className="text-[13px] font-semibold text-[#991B1B] tabular-nums shrink-0">
                           {st?.impressions ?? 0} imp.
                         </span>
                       </li>
@@ -534,11 +534,11 @@ export function StoreRotationSection({
             </div>
 
             <div className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3">
-              <div className="text-[12px] font-extrabold text-[#374151] uppercase tracking-[0.03em] mb-2">
+              <div className="text-[13px] font-semibold text-[#374151] uppercase tracking-[0.03em] mb-2">
                 2ª Seção — Lojas disponíveis / Free ({data?.freeOrderIds.length ?? 0})
               </div>
               {!data || data.freeOrderIds.length === 0 ? (
-                <div className="text-[12.5px] text-[#5F6368]">
+                <div className="text-[13px] text-[#5F6368]">
                   Nenhuma loja Free elegível (seção oculta na tela inicial).
                 </div>
               ) : (
@@ -550,10 +550,10 @@ export function StoreRotationSection({
                         key={id}
                         className="flex items-center justify-between gap-2 text-[13px] bg-white rounded-lg px-2.5 py-1.5 border border-[#F3F4F6]"
                       >
-                        <span className="font-bold text-[#111827] truncate">
+                        <span className="font-semibold text-[#111827] truncate">
                           {idx + 1}º · {st?.name ?? id}
                         </span>
-                        <span className="text-[11.5px] font-semibold text-[#4B5563] tabular-nums shrink-0">
+                        <span className="text-[13px] font-semibold text-[#4B5563] tabular-nums shrink-0">
                           {st?.impressions ?? 0} imp.
                         </span>
                       </li>
@@ -570,10 +570,10 @@ export function StoreRotationSection({
       <div className="bg-white border border-[#E3E4E8] rounded-[16px] overflow-hidden">
         <div className="p-4 border-b border-[#E3E4E8] flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-[16px] font-extrabold text-[#111827]">
+            <h2 className="text-[18px] font-semibold text-[#111827]">
               Lojas participantes e distribuição de impressões
             </h2>
-            <p className="text-[12.5px] text-[#5F6368] mt-0.5">
+            <p className="text-[13px] text-[#5F6368] mt-0.5">
               Planos expirados ou suspensos perdem automaticamente o destaque Premium.
             </p>
           </div>
@@ -594,11 +594,11 @@ export function StoreRotationSection({
                 key={item.id}
                 type="button"
                 onClick={() => setFilterTab(item.id)}
-                className={`h-[34px] px-3 rounded-lg text-[12px] font-bold transition-colors ${
-                  filterTab === item.id
-                    ? 'bg-[#16181D] text-white'
-                    : 'bg-[#F3F4F6] text-[#374151] hover:bg-[#E5E7EB]'
-                }`}
+                className={`h-[34px] px-3 rounded-lg text-[14px] font-medium transition-colors ${
+ filterTab === item.id
+ ? 'bg-[#16181D] text-white'
+ : 'bg-[#F3F4F6] text-[#374151] hover:bg-[#E5E7EB]'
+ }`}
               >
                 {item.label}
               </button>
@@ -608,7 +608,7 @@ export function StoreRotationSection({
 
         <div className="overflow-x-auto">
           <div className="min-w-[860px]">
-            <div className="grid grid-cols-[2fr_1fr_1.15fr_1.15fr_1.35fr_1.15fr] px-4 py-3 text-[12px] font-bold text-[#5F6368] bg-[#FAFAFB] border-b border-[#E3E4E8]">
+            <div className="grid grid-cols-[2fr_1fr_1.15fr_1.15fr_1.35fr_1.15fr] px-4 py-3 text-[13px] font-semibold text-[#5F6368] bg-[#FAFAFB] border-b border-[#E3E4E8]">
               <div>Loja</div>
               <div>Plano</div>
               <div>Situação do plano</div>
@@ -618,7 +618,7 @@ export function StoreRotationSection({
             </div>
 
             {filteredStores.length === 0 ? (
-              <div className="p-8 text-center text-[13.5px] text-[#5F6368]">
+              <div className="p-8 text-center text-[14px] text-[#5F6368]">
                 Nenhuma loja encontrada neste filtro.
               </div>
             ) : (
@@ -640,26 +640,26 @@ export function StoreRotationSection({
                 return (
                   <div
                     key={st.id}
-                    className={`grid grid-cols-[2fr_1fr_1.15fr_1.15fr_1.35fr_1.15fr] px-4 py-3 items-center text-[13.5px] ${
-                      idx < filteredStores.length - 1 ? 'border-b border-[#F0F1F4]' : ''
-                    }`}
+                    className={`grid grid-cols-[2fr_1fr_1.15fr_1.15fr_1.35fr_1.15fr] px-4 py-3 items-center text-[14px] ${
+ idx < filteredStores.length - 1 ? 'border-b border-[#F0F1F4]' : ''
+ }`}
                   >
                     <div className="min-w-0 pr-3">
-                      <div className="font-bold text-[#111827] truncate">{st.name}</div>
-                      <div className="text-[12px] text-[#5F6368] truncate">
+                      <div className="font-semibold text-[#111827] truncate">{st.name}</div>
+                      <div className="text-[13px] text-[#5F6368] truncate">
                         {st.neighborhood} · {st.city}
                       </div>
                     </div>
 
                     <div>
                       <span
-                        className={`px-2 py-0.5 rounded-lg text-[11.5px] font-bold ${
-                          st.plan === 'profissional' || st.plan === 'business'
-                            ? 'bg-[#16181D] text-white'
-                            : st.plan === 'destaque'
-                            ? 'bg-[#FEF2F2] text-[#991B1B]'
-                            : 'bg-[#EEF0F3] text-[#374151]'
-                        }`}
+                        className={`px-2 py-0.5 rounded-lg text-[13px] font-semibold ${
+ st.plan === 'profissional' || st.plan === 'business'
+ ? 'bg-[#16181D] text-white'
+ : st.plan === 'destaque'
+ ? 'bg-[#FEF2F2] text-[#991B1B]'
+ : 'bg-[#EEF0F3] text-[#374151]'
+ }`}
                       >
                         {getPlanLabel(st.plan)}
                       </span>
@@ -673,13 +673,13 @@ export function StoreRotationSection({
                         onChange={(e) =>
                           void handleChangePlanStatus(st, e.target.value as StorePlanStatus)
                         }
-                        className={`h-[34px] px-2.5 rounded-lg border text-[12px] font-bold bg-white outline-none ${
-                          st.planStatus === 'ativo'
-                            ? 'border-[#A7F3D0] text-[#065F46]'
-                            : st.planStatus === 'expirado'
-                            ? 'border-[#FDE68A] text-[#92400E]'
-                            : 'border-[#FECACA] text-[#991B1B]'
-                        }`}
+                        className={`h-[34px] px-2.5 rounded-lg border text-[13px] font-semibold bg-white outline-none ${
+ st.planStatus === 'ativo'
+ ? 'border-[#A7F3D0] text-[#065F46]'
+ : st.planStatus === 'expirado'
+ ? 'border-[#FDE68A] text-[#92400E]'
+ : 'border-[#FECACA] text-[#991B1B]'
+ }`}
                       >
                         <option value="ativo">Ativo</option>
                         <option value="expirado">Expirado</option>
@@ -689,21 +689,21 @@ export function StoreRotationSection({
 
                     <div className="pr-2">
                       {st.category === 'premium' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-[11.5px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-[13px] font-semibold">
                           <Crown size={12} />
                           <span>Lojas Premium</span>
                         </span>
                       ) : st.category === 'free' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11.5px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[13px] font-semibold">
                           <span>Lojas disponíveis</span>
                         </span>
                       ) : (
                         <div>
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F3F4F6] text-[#4B5563] text-[11px] font-bold">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F3F4F6] text-[#4B5563] text-[13px] font-semibold">
                             Fora do rodízio
                           </span>
                           {st.ineligibleReason && (
-                            <div className="text-[11px] text-[#6B7280] mt-0.5">
+                            <div className="text-[13px] text-[#6B7280] mt-0.5">
                               {st.ineligibleReason}
                             </div>
                           )}
@@ -712,22 +712,22 @@ export function StoreRotationSection({
                     </div>
 
                     <div className="pr-3 tabular-nums">
-                      <div className="flex items-center justify-between text-[12.5px]">
-                        <span className="font-extrabold text-[#111827]">
+                      <div className="flex items-center justify-between text-[13px]">
+                        <span className="font-semibold text-[#111827]">
                           {st.impressions} imp.
                         </span>
-                        <span className="text-[11.5px] font-semibold text-[#5F6368]">
+                        <span className="text-[13px] font-semibold text-[#5F6368]">
                           {st.category !== 'ineligible' ? `${st.sharePercent}%` : '—'}
                         </span>
                       </div>
                       <div className="mt-1 h-1.5 w-full rounded-full bg-[#F3F4F6] overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all ${barWidthClass} ${
-                            st.category === 'premium' ? 'bg-[#991B1B]' : 'bg-[#374151]'
-                          }`}
+ st.category === 'premium' ? 'bg-[#991B1B]' : 'bg-[#374151]'
+ }`}
                         />
                       </div>
-                      <div className="text-[11px] text-[#6B7280] mt-0.5">
+                      <div className="text-[13px] text-[#6B7280] mt-0.5">
                         1º lugar: {st.leadImpressions}x
                       </div>
                     </div>
@@ -737,11 +737,11 @@ export function StoreRotationSection({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleToggleStoreSuspended(st)}
-                        className={`h-[36px] px-3 rounded-xl border text-[12px] font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 ${
-                          st.rotationSuspended
-                            ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:bg-[#D1FAE5]'
-                            : 'border-[#E3E4E8] bg-white text-[#374151] hover:border-[#FCA5A5] hover:text-[#991B1B]'
-                        }`}
+                        className={`h-[36px] px-3 rounded-xl border text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 ${
+ st.rotationSuspended
+ ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:bg-[#D1FAE5]'
+ : 'border-[#E3E4E8] bg-white text-[#374151] hover:border-[#FCA5A5] hover:text-[#991B1B]'
+ }`}
                       >
                         {st.rotationSuspended ? (
                           <>

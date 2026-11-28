@@ -155,7 +155,7 @@ export function MasterAdminsSection({ token }: { token: string | null }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-[19px] font-extrabold text-[#16181D]">
+          <h2 className="text-[18px] font-semibold text-[#16181D]">
             Gerenciamento de Administradores (ADMIN)
           </h2>
           <p className="text-[13px] text-[#5F6368]">
@@ -166,7 +166,7 @@ export function MasterAdminsSection({ token }: { token: string | null }) {
           <button
             type="button"
             onClick={() => void loadAdmins()}
-            className="h-[42px] px-3.5 rounded-[11px] border border-[#D5D8DF] bg-white text-[13px] font-semibold inline-flex items-center gap-1.5"
+            className="h-[42px] px-3.5 rounded-[11px] border border-[#D5D8DF] bg-white text-[14px] font-medium inline-flex items-center gap-1.5"
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             <span>Atualizar</span>
@@ -174,7 +174,7 @@ export function MasterAdminsSection({ token }: { token: string | null }) {
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="h-[42px] px-4 rounded-[11px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[13px] font-bold inline-flex items-center gap-1.5"
+            className="h-[42px] px-4 rounded-[11px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[14px] font-medium inline-flex items-center gap-1.5"
           >
             <Plus size={16} />
             <span>Novo ADMIN</span>
@@ -206,30 +206,30 @@ export function MasterAdminsSection({ token }: { token: string | null }) {
               <div>
                 <div className="flex items-center gap-2">
                   <Shield size={16} className="text-[var(--brand)]" />
-                  <span className="text-[15px] font-extrabold text-[#16181D]">
+                  <span className="text-[15px] font-semibold text-[#16181D]">
                     {adm.name}
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                      adm.active
-                        ? 'bg-[#DCFCE7] text-[#166534]'
-                        : 'bg-[#FEE2E2] text-[#991B1B]'
-                    }`}
+                    className={`px-2 py-0.5 rounded-full text-[13px] font-semibold ${
+ adm.active
+ ? 'bg-[#DCFCE7] text-[#166534]'
+ : 'bg-[#FEE2E2] text-[#991B1B]'
+ }`}
                   >
                     {adm.active ? 'Ativo' : 'Suspenso'}
                   </span>
                 </div>
-                <p className="text-[12.5px] text-[#5F6368] mt-0.5">{adm.email}</p>
+                <p className="text-[13px] text-[#5F6368] mt-0.5">{adm.email}</p>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => void handleToggleActive(adm)}
-                  className={`h-[36px] px-3 rounded-[10px] text-[12.5px] font-bold inline-flex items-center gap-1.5 border ${
-                    adm.active
-                      ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
-                      : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]'
-                  }`}
+                  className={`h-[36px] px-3 rounded-[10px] text-[14px] font-medium inline-flex items-center gap-1.5 border ${
+ adm.active
+ ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
+ : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]'
+ }`}
                 >
                   {adm.active ? <UserX size={14} /> : <UserCheck size={14} />}
                   <span>{adm.active ? 'Suspender' : 'Reativar'}</span>
@@ -253,11 +253,11 @@ export function MasterAdminsSection({ token }: { token: string | null }) {
                     key={opt.key}
                     type="button"
                     onClick={() => void handleTogglePermission(adm, opt.key)}
-                    className={`text-left px-2.5 py-2 rounded-[10px] border text-[12px] font-semibold transition-colors ${
-                      enabled
-                        ? 'bg-[#FDF2F3] border-[#F5C2CB] text-[#8E1F32]'
-                        : 'bg-[#F9FAFB] border-[#E5E7EB] text-[#6B7280]'
-                    }`}
+                    className={`text-left px-2.5 py-2 rounded-[10px] border text-[14px] font-medium transition-colors ${
+ enabled
+ ? 'bg-[#FDF2F3] border-[#F5C2CB] text-[#8E1F32]'
+ : 'bg-[#F9FAFB] border-[#E5E7EB] text-[#6B7280]'
+ }`}
                   >
                     {enabled ? '✓ ' : '○ '}
                     {opt.label}
@@ -269,7 +269,7 @@ export function MasterAdminsSection({ token }: { token: string | null }) {
         ))}
 
         {admins.length === 0 && !loading && (
-          <div className="bg-white border border-[#E3E4E8] rounded-[16px] p-8 text-center text-[13.5px] text-[#5F6368]">
+          <div className="bg-white border border-[#E3E4E8] rounded-[16px] p-8 text-center text-[14px] text-[#5F6368]">
             Nenhum administrador operacional cadastrado. Clique em <strong>Novo ADMIN</strong> para criar o primeiro.
           </div>
         )}
@@ -282,7 +282,7 @@ export function MasterAdminsSection({ token }: { token: string | null }) {
             className="w-full max-w-[500px] bg-white rounded-[18px] p-5 space-y-3.5 max-h-[90dvh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-[17px] font-extrabold text-[#16181D]">
+              <h3 className="text-[18px] font-semibold text-[#16181D]">
                 Criar Administrador Operacional
               </h3>
               <button
@@ -321,14 +321,14 @@ export function MasterAdminsSection({ token }: { token: string | null }) {
             />
 
             <div className="space-y-1.5">
-              <p className="text-[12.5px] font-bold text-[#16181D]">
+              <p className="text-[13px] font-semibold text-[#16181D]">
                 Permissões concedidas
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {PERM_OPTIONS.map((opt) => (
                   <label
                     key={opt.key}
-                    className="flex items-center gap-2 text-[12.5px] font-medium text-[#374151] bg-[#F9FAFB] border border-[#E5E7EB] rounded-[10px] px-2.5 py-2 cursor-pointer"
+                    className="flex items-center gap-2 text-[13px] font-medium text-[#374151] bg-[#F9FAFB] border border-[#E5E7EB] rounded-[10px] px-2.5 py-2 cursor-pointer"
                   >
                     <input
                       type="checkbox"
@@ -350,14 +350,14 @@ export function MasterAdminsSection({ token }: { token: string | null }) {
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="h-[42px] px-4 rounded-[10px] border border-[#D5D8DF] text-[13px] font-semibold"
+                className="h-[42px] px-4 rounded-[10px] border border-[#D5D8DF] text-[14px] font-medium"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="h-[42px] px-5 rounded-[10px] bg-[var(--brand)] text-white text-[13px] font-bold disabled:opacity-60"
+                className="h-[42px] px-5 rounded-[10px] bg-[var(--brand)] text-white text-[14px] font-medium disabled:opacity-60"
               >
                 {submitting ? 'Criando...' : 'Criar ADMIN'}
               </button>
@@ -409,7 +409,7 @@ export function MasterUsersReportsSection({
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <div className="bg-white border border-[#E3E4E8] rounded-[16px] p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-[16px] font-extrabold flex items-center gap-2">
+          <h2 className="text-[18px] font-semibold flex items-center gap-2">
             <Users size={18} className="text-[var(--brand)]" />
             <span>Usuários da plataforma ({users.length})</span>
           </h2>
@@ -418,10 +418,10 @@ export function MasterUsersReportsSection({
           {users.map((u) => (
             <div key={u.id} className="py-2.5 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[13.5px] font-bold text-[#16181D] truncate">{u.name}</p>
-                <p className="text-[12px] text-[#5F6368] truncate">{u.email}</p>
+                <p className="text-[14px] font-semibold text-[#16181D] truncate">{u.name}</p>
+                <p className="text-[13px] text-[#5F6368] truncate">{u.email}</p>
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-[#F3F4F6] text-[11px] font-bold uppercase text-[#374151]">
+              <span className="px-2.5 py-1 rounded-full bg-[#F3F4F6] text-[13px] font-semibold uppercase text-[#374151]">
                 {u.role}
               </span>
             </div>
@@ -431,14 +431,14 @@ export function MasterUsersReportsSection({
 
       <div className="bg-white border border-[#E3E4E8] rounded-[16px] p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-[16px] font-extrabold flex items-center gap-2">
+          <h2 className="text-[18px] font-semibold flex items-center gap-2">
             <ShieldAlert size={18} className="text-[var(--brand)]" />
             <span>Denúncias e Moderação ({reports.length})</span>
           </h2>
           <button
             type="button"
             onClick={() => void loadReports()}
-            className="h-[34px] px-3 rounded-[9px] border border-[#D5D8DF] text-[12px] font-semibold inline-flex items-center gap-1"
+            className="h-[34px] px-3 rounded-[9px] border border-[#D5D8DF] text-[14px] font-medium inline-flex items-center gap-1"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
             <span>Atualizar</span>
@@ -452,26 +452,26 @@ export function MasterUsersReportsSection({
               className="rounded-[12px] border border-[#E6E8EC] p-3.5 space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13.5px] font-bold text-[#16181D]">
+                <span className="text-[14px] font-semibold text-[#16181D]">
                   {rep.target_name}
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[11px] font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[13px] font-semibold">
                   {rep.status}
                 </span>
               </div>
-              <p className="text-[12.5px] text-[#4B5563]">{rep.reason}</p>
+              <p className="text-[13px] text-[#4B5563]">{rep.reason}</p>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => void handleUpdateReport(rep.id, 'resolvida')}
-                  className="h-[32px] px-3 rounded-[8px] bg-[#0E7A3E] text-white text-[12px] font-bold"
+                  className="h-[32px] px-3 rounded-[8px] bg-[#0E7A3E] text-white text-[14px] font-medium"
                 >
                   Resolver
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleUpdateReport(rep.id, 'arquivada')}
-                  className="h-[32px] px-3 rounded-[8px] border border-[#D5D8DF] text-[12px] font-semibold"
+                  className="h-[32px] px-3 rounded-[8px] border border-[#D5D8DF] text-[14px] font-medium"
                 >
                   Arquivar
                 </button>
@@ -514,18 +514,18 @@ export function MasterAuditLogsSection({ token }: { token: string | null }) {
     <div className="bg-white border border-[#E3E4E8] rounded-[16px] p-5 space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-[17px] font-extrabold flex items-center gap-2">
+          <h2 className="text-[18px] font-semibold flex items-center gap-2">
             <History size={18} className="text-[var(--brand)]" />
             <span>Logs e Histórico Global de Auditoria ({logs.length})</span>
           </h2>
-          <p className="text-[12.5px] text-[#5F6368]">
+          <p className="text-[13px] text-[#5F6368]">
             Registro persistente em SQLite de todas as ações MASTER, ADMIN e LOJA.
           </p>
         </div>
         <button
           type="button"
           onClick={() => void loadLogs()}
-          className="h-[38px] px-3.5 rounded-[10px] border border-[#D5D8DF] text-[12.5px] font-semibold inline-flex items-center gap-1.5"
+          className="h-[38px] px-3.5 rounded-[10px] border border-[#D5D8DF] text-[14px] font-medium inline-flex items-center gap-1.5"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           <span>Atualizar</span>
@@ -533,7 +533,7 @@ export function MasterAuditLogsSection({ token }: { token: string | null }) {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse text-[12.5px]">
+        <table className="w-full text-left border-collapse text-[13px]">
           <thead>
             <tr className="bg-[#F9FAFB] border-b border-[#E6E8EC] text-[#5F6368]">
               <th className="py-2.5 px-3">Data/Hora</th>
@@ -550,10 +550,10 @@ export function MasterAuditLogsSection({ token }: { token: string | null }) {
                   {new Date(log.created_at).toLocaleString('pt-BR')}
                 </td>
                 <td className="py-2.5 px-3">
-                  <span className="font-bold text-[#16181D]">{log.actor_role}</span>
-                  <div className="text-[11px] text-[#5F6368]">{log.actor_email}</div>
+                  <span className="font-semibold text-[#16181D]">{log.actor_role}</span>
+                  <div className="text-[13px] text-[#5F6368]">{log.actor_email}</div>
                 </td>
-                <td className="py-2.5 px-3 font-mono text-[11.5px] font-semibold text-[#8E1F32]">
+                <td className="py-2.5 px-3 tabular-nums text-[13px] font-semibold text-[#8E1F32]">
                   {log.action}
                 </td>
                 <td className="py-2.5 px-3">

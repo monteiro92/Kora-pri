@@ -120,8 +120,8 @@ export const ZunetLocationTicker = React.memo(function ZunetLocationTicker({
   const content = (
     <span
       className={`inline-flex items-center gap-1.5 min-w-0 transition-all duration-200 ${
-        animating ? 'opacity-0 -translate-y-1' : 'opacity-100 translate-y-0'
-      }`}
+ animating ? 'opacity-0 -translate-y-1' : 'opacity-100 translate-y-0'
+ }`}
     >
       <IconComponent className="w-3.5 h-3.5 text-[#8E1519] dark:text-[#FCA5A5] shrink-0" />
       <span className="text-[13px] font-semibold text-[#8E1519] dark:text-[#FCA5A5] truncate leading-none">
@@ -135,7 +135,7 @@ export const ZunetLocationTicker = React.memo(function ZunetLocationTicker({
       <button
         type="button"
         onClick={() => onAction(current.action)}
-        className="max-w-[225px] min-w-0 h-[44px] bg-transparent border-0 p-0 text-[13px] font-semibold text-[#8E1519] dark:text-[#FCA5A5] hover:opacity-80 active:opacity-65 transition-opacity inline-flex items-center justify-end overflow-hidden shrink-0"
+        className="max-w-[225px] min-w-0 h-[44px] bg-transparent border-0 p-0 text-[14px] font-medium text-[#8E1519] dark:text-[#FCA5A5] hover:opacity-80 active:opacity-65 transition-opacity inline-flex items-center justify-end overflow-hidden shrink-0"
       >
         {content}
       </button>
@@ -247,15 +247,15 @@ export function ZunetAdminTickerManager({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-[17px] font-extrabold text-[#16181D]">
+            <h2 className="text-[18px] font-semibold text-[#16181D]">
               Loop de Frases (Topo)
             </h2>
             <span
-              className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
-                enabled && activeCount > 0
-                  ? 'bg-[#EAF6EE] text-[#17692F]'
-                  : 'bg-[#F3F4F6] text-[#5F6368]'
-              }`}
+              className={`px-2 py-0.5 rounded-md text-[13px] font-semibold ${
+ enabled && activeCount > 0
+ ? 'bg-[#EAF6EE] text-[#17692F]'
+ : 'bg-[#F3F4F6] text-[#5F6368]'
+ }`}
             >
               {enabled ? `${activeCount} ativa${activeCount === 1 ? '' : 's'}` : 'Desativado'}
             </span>
@@ -271,27 +271,27 @@ export function ZunetAdminTickerManager({
           aria-checked={enabled}
           onClick={() => onToggleEnabled(!enabled)}
           className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-            enabled ? 'bg-[#991B1B]' : 'bg-[#D1D5DB]'
-          }`}
+ enabled ? 'bg-[#991B1B]' : 'bg-[#D1D5DB]'
+ }`}
         >
           <span className="sr-only">Ativar ou desativar loop de frases</span>
           <span
             className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-              enabled ? 'translate-x-5.5' : 'translate-x-1'
-            }`}
+ enabled ? 'translate-x-5.5' : 'translate-x-1'
+ }`}
           />
         </button>
       </div>
 
       {/* Pré-visualização ao vivo */}
       <div className="space-y-1.5">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-[#5F6368]">
+        <div className="text-[13px] font-semibold uppercase tracking-wider text-[#5F6368]">
           Pré-visualização no topo do app
         </div>
         <div className="rounded-xl border border-[#F5D0D0] bg-[#FDF2F2] px-4 py-2.5 flex items-center justify-between gap-2 max-w-[420px]">
           <div className="flex items-center gap-1.5 min-w-0">
             <MapPin className="w-4 h-4 text-[#B91C1C] shrink-0" />
-            <span className="text-[13px] font-bold text-[#111827] truncate">Balsas</span>
+            <span className="text-[13px] font-semibold text-[#111827] truncate">Balsas</span>
             <ChevronDown className="w-3.5 h-3.5 text-[#B91C1C] shrink-0" />
           </div>
           {enabled && activeCount > 0 ? (
@@ -305,19 +305,19 @@ export function ZunetAdminTickerManager({
               }}
             />
           ) : (
-            <span className="text-[11px] text-[#9CA3AF] italic">Loop oculto</span>
+            <span className="text-[13px] text-[#9CA3AF] italic">Loop oculto</span>
           )}
         </div>
         {previewFeedback && (
-          <div className="text-[12px] font-semibold text-[#991B1B]">{previewFeedback}</div>
+          <div className="text-[13px] font-semibold text-[#991B1B]">{previewFeedback}</div>
         )}
       </div>
 
       {/* Velocidade de rotação */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-[#F1F2F5]">
         <div>
-          <div className="text-[13px] font-bold text-[#16181D]">Intervalo de troca</div>
-          <div className="text-[12px] text-[#5F6368]">
+          <div className="text-[13px] font-semibold text-[#16181D]">Intervalo de troca</div>
+          <div className="text-[13px] text-[#5F6368]">
             Tempo que cada frase permanece visível antes de alternar
           </div>
         </div>
@@ -329,11 +329,11 @@ export function ZunetAdminTickerManager({
                 key={opt.ms}
                 type="button"
                 onClick={() => onChangeInterval(opt.ms)}
-                className={`h-[34px] px-3 rounded-lg text-[12px] font-bold border transition-colors ${
-                  selected
-                    ? 'bg-[#991B1B] border-[#991B1B] text-white'
-                    : 'bg-white border-[#D5D8DF] text-[#374151] hover:bg-[#FAFAFB]'
-                }`}
+                className={`h-[34px] px-3 rounded-lg text-[14px] font-medium border transition-colors ${
+ selected
+ ? 'bg-[#991B1B] border-[#991B1B] text-white'
+ : 'bg-white border-[#D5D8DF] text-[#374151] hover:bg-[#FAFAFB]'
+ }`}
               >
                 {opt.label}
               </button>
@@ -348,10 +348,10 @@ export function ZunetAdminTickerManager({
         className="rounded-xl border border-[#E3E4E8] bg-[#FAFAFB] p-4 space-y-3.5"
       >
         <div className="flex items-center justify-between gap-2">
-          <div className="text-[13px] font-bold text-[#16181D]">
+          <div className="text-[13px] font-semibold text-[#16181D]">
             {editingId ? 'Editar frase selecionada' : 'Nova frase para o loop'}
           </div>
-          <span className="text-[11px] font-semibold text-[#5F6368] tabular-nums">
+          <span className="text-[13px] font-semibold text-[#5F6368] tabular-nums">
             {text.length}/32
           </span>
         </div>
@@ -362,13 +362,13 @@ export function ZunetAdminTickerManager({
           onChange={(e) => setText(e.target.value.slice(0, 32))}
           maxLength={32}
           placeholder="Ex.: Orçamento grátis na hora"
-          className="w-full h-[42px] px-3.5 rounded-[10px] border border-[#D5D8DF] bg-white text-[13.5px] font-medium text-[#16181D] focus:outline-none focus:border-[#991B1B]"
+          className="w-full h-[42px] px-3.5 rounded-[10px] border border-[#D5D8DF] bg-white text-[14px] font-medium text-[#16181D] focus:outline-none focus:border-[#991B1B]"
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Seletor de ícone */}
           <div>
-            <div className="text-[12px] font-semibold text-[#5F6368] mb-1.5">Ícone</div>
+            <div className="text-[13px] font-semibold text-[#5F6368] mb-1.5">Ícone</div>
             <div className="grid grid-cols-6 gap-1.5">
               {ICON_OPTIONS.map((opt) => {
                 const IconComp = ICON_MAP[opt.key];
@@ -381,10 +381,10 @@ export function ZunetAdminTickerManager({
                     aria-label={opt.label}
                     onClick={() => setIcon(opt.key)}
                     className={`h-[38px] rounded-[9px] border flex items-center justify-center transition-colors ${
-                      selected
-                        ? 'bg-[#FEF2F2] border-[#991B1B] text-[#991B1B]'
-                        : 'bg-white border-[#D5D8DF] text-[#5F6368] hover:border-[#9CA3AF]'
-                    }`}
+ selected
+ ? 'bg-[#FEF2F2] border-[#991B1B] text-[#991B1B]'
+ : 'bg-white border-[#D5D8DF] text-[#5F6368] hover:border-[#9CA3AF]'
+ }`}
                   >
                     <IconComp className="w-4 h-4" />
                   </button>
@@ -397,7 +397,7 @@ export function ZunetAdminTickerManager({
           <div>
             <label
               htmlFor="ticker-action-select"
-              className="block text-[12px] font-semibold text-[#5F6368] mb-1.5"
+              className="block text-[13px] font-medium text-[#5F6368] mb-1.5"
             >
               Ação ao tocar
             </label>
@@ -419,7 +419,7 @@ export function ZunetAdminTickerManager({
             <button
               type="button"
               onClick={resetForm}
-              className="h-[38px] px-3.5 rounded-[10px] border border-[#D5D8DF] bg-white text-[#374151] text-[13px] font-semibold inline-flex items-center gap-1.5 hover:bg-[#F3F4F6]"
+              className="h-[38px] px-3.5 rounded-[10px] border border-[#D5D8DF] bg-white text-[#374151] text-[14px] font-medium inline-flex items-center gap-1.5 hover:bg-[#F3F4F6]"
             >
               <X className="w-4 h-4" />
               Cancelar
@@ -428,7 +428,7 @@ export function ZunetAdminTickerManager({
           <button
             type="submit"
             disabled={!text.trim()}
-            className="h-[38px] px-4 rounded-[10px] bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-45 text-white text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors"
+            className="h-[38px] px-4 rounded-[10px] bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-45 text-white text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors"
           >
             {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
             {editingId ? 'Salvar frase' : 'Adicionar frase'}
@@ -439,10 +439,10 @@ export function ZunetAdminTickerManager({
       {/* Lista de frases cadastradas */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <div className="text-[13px] font-bold text-[#16181D]">
+          <div className="text-[13px] font-semibold text-[#16181D]">
             Frases cadastradas ({phrases.length})
           </div>
-          <div className="text-[12px] text-[#5F6368]">
+          <div className="text-[13px] text-[#5F6368]">
             Use as setas para definir a ordem de exibição
           </div>
         </div>
@@ -460,35 +460,35 @@ export function ZunetAdminTickerManager({
                 <div
                   key={item.id}
                   className={`rounded-xl border p-3 flex flex-wrap items-center justify-between gap-3 transition-colors ${
-                    isEditing
-                      ? 'border-[#991B1B] bg-[#FEF2F2]/40'
-                      : item.active
-                        ? 'border-[#E3E4E8] bg-white'
-                        : 'border-[#E5E7EB] bg-[#F9FAFB] opacity-75'
-                  }`}
+ isEditing
+ ? 'border-[#991B1B] bg-[#FEF2F2]/40'
+ : item.active
+ ? 'border-[#E3E4E8] bg-white'
+ : 'border-[#E5E7EB] bg-[#F9FAFB] opacity-75'
+ }`}
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div
                       className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                        item.active
-                          ? 'bg-[#FEF2F2] text-[#991B1B]'
-                          : 'bg-[#E5E7EB] text-[#6B7280]'
-                      }`}
+ item.active
+ ? 'bg-[#FEF2F2] text-[#991B1B]'
+ : 'bg-[#E5E7EB] text-[#6B7280]'
+ }`}
                     >
                       <IconComp className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[13.5px] font-bold text-[#16181D] truncate">
+                      <div className="text-[14px] font-semibold text-[#16181D] truncate">
                         {item.text}
                       </div>
                       <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F3F4F6] text-[#4B5563]">
+                        <span className="text-[13px] font-semibold px-2 py-0.5 rounded bg-[#F3F4F6] text-[#4B5563]">
                           {ACTION_LABELS[item.action]}
                         </span>
                         <span
-                          className={`text-[11px] font-semibold ${
-                            item.active ? 'text-[#17692F]' : 'text-[#6B7280]'
-                          }`}
+                          className={`text-[13px] font-semibold ${
+ item.active ? 'text-[#17692F]' : 'text-[#6B7280]'
+ }`}
                         >
                           {item.active ? 'Ativa' : 'Pausada'}
                         </span>
@@ -520,11 +520,11 @@ export function ZunetAdminTickerManager({
                     <button
                       type="button"
                       onClick={() => toggleActive(item.id)}
-                      className={`h-8 px-2.5 rounded-lg border text-[11.5px] font-bold transition-colors ${
-                        item.active
-                          ? 'border-[#D5D8DF] bg-white text-[#374151] hover:bg-[#F3F4F6]'
-                          : 'border-[#17692F]/30 bg-[#EAF6EE] text-[#17692F] hover:bg-[#DCFCE7]'
-                      }`}
+                      className={`h-8 px-2.5 rounded-lg border text-[14px] font-medium transition-colors ${
+ item.active
+ ? 'border-[#D5D8DF] bg-white text-[#374151] hover:bg-[#F3F4F6]'
+ : 'border-[#17692F]/30 bg-[#EAF6EE] text-[#17692F] hover:bg-[#DCFCE7]'
+ }`}
                     >
                       {item.active ? 'Pausar' : 'Ativar'}
                     </button>

@@ -121,7 +121,7 @@ export function PlansPage({
           </div>
 
           {activeStore ? (
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F3F4F6] text-[12.5px] font-semibold text-[#374151]">
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F3F4F6] text-[13px] font-semibold text-[#374151]">
               <StoreIcon size={14} className="text-[#991B1B]" />
               <span className="truncate max-w-[180px]">{activeStore.name}</span>
             </div>
@@ -130,7 +130,7 @@ export function PlansPage({
               <button
                 type="button"
                 onClick={onStartStoreRegistration}
-                className="h-10 px-4 rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] text-[13px] font-bold transition-colors shrink-0"
+                className="h-10 px-4 rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] text-[14px] font-medium transition-colors shrink-0"
               >
                 Cadastrar loja
               </button>
@@ -142,11 +142,11 @@ export function PlansPage({
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Hero / Cabeçalho da página */}
         <section className="max-w-3xl mx-auto text-center">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F3] border border-[#991B1B]/15 text-[#991B1B] text-[12px] font-bold tracking-wide uppercase">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F3] border border-[#991B1B]/15 text-[#991B1B] text-[13px] font-semibold tracking-wide uppercase">
             <Sparkles size={13} strokeWidth={2.2} />
             Planos e Assinaturas ZUNET
           </span>
-          <h1 className="mt-3 text-[28px] sm:text-[36px] lg:text-[40px] font-extrabold tracking-[-0.8px] text-[#111827] leading-tight">
+          <h1 className="mt-3 text-[28px] font-bold tracking-[-0.02em] text-[#111827] leading-tight">
             Escolha o plano ideal para sua loja crescer na ZUNET
           </h1>
           <p className="mt-3 text-[15px] sm:text-[16px] text-[#4B5563] leading-relaxed">
@@ -165,14 +165,14 @@ export function PlansPage({
                 <article
                   key={plan.id}
                   className={`relative rounded-2xl p-6 flex flex-col justify-between transition-all ${
-                    isRecommended
-                      ? 'bg-[#FFFFFF] border-2 border-[#991B1B] shadow-[0_18px_40px_rgba(153,27,27,0.12)] xl:-translate-y-1'
-                      : 'bg-[#FFFFFF] border border-[#E5E7EB] shadow-xs hover:border-[#D1D5DB]'
-                  }`}
+ isRecommended
+ ? 'bg-[#FFFFFF] border-2 border-[#991B1B] shadow-[0_18px_40px_rgba(153,27,27,0.12)] xl:-translate-y-1'
+ : 'bg-[#FFFFFF] border border-[#E5E7EB] shadow-xs hover:border-[#D1D5DB]'
+ }`}
                 >
                   {isRecommended && (
                     <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
-                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#991B1B] text-[#FFFFFF] text-[11px] font-extrabold uppercase tracking-wider shadow-sm whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#991B1B] text-[#FFFFFF] text-[13px] font-semibold uppercase tracking-wider shadow-sm whitespace-nowrap">
                         <Crown size={12} strokeWidth={2.4} />
                         Recomendado
                       </span>
@@ -184,21 +184,21 @@ export function PlansPage({
                     <div className="flex items-center justify-between gap-2">
                       <div
                         className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                          isRecommended
-                            ? 'bg-[#991B1B] text-[#FFFFFF]'
-                            : 'bg-[#FDF2F3] text-[#991B1B]'
-                        }`}
+ isRecommended
+ ? 'bg-[#991B1B] text-[#FFFFFF]'
+ : 'bg-[#FDF2F3] text-[#991B1B]'
+ }`}
                       >
                         {getPlanIcon(plan.id)}
                       </div>
                       {isCurrent && (
-                        <span className="px-2.5 py-1 rounded-full bg-[#111827] text-[#FFFFFF] text-[11px] font-bold">
+                        <span className="px-2.5 py-1 rounded-full bg-[#111827] text-[#FFFFFF] text-[13px] font-semibold">
                           Plano atual
                         </span>
                       )}
                     </div>
 
-                    <h2 className="mt-4 text-[20px] font-extrabold text-[#111827] tracking-[-0.4px]">
+                    <h2 className="mt-4 text-[18px] font-semibold text-[#111827] tracking-[-0.02em]">
                       Plano {plan.name}
                     </h2>
                     {plan.tagline && (
@@ -210,10 +210,10 @@ export function PlansPage({
                     {/* Preço */}
                     <div className="mt-5 pb-5 border-b border-[#F3F4F6]">
                       <div className="flex items-baseline gap-1">
-                        <span className="text-[30px] font-extrabold tracking-[-0.8px] text-[#111827] tabular-nums">
+                        <span className="text-[28px] font-semibold tracking-[-0.02em] text-[#111827] tabular-nums">
                           {formatBRLCents(plan.monthlyPrice)}
                         </span>
-                        <span className="text-[13.5px] font-semibold text-[#4B5563]">
+                        <span className="text-[14px] font-semibold text-[#4B5563]">
                           /mês
                         </span>
                       </div>
@@ -226,21 +226,21 @@ export function PlansPage({
                         return (
                           <li
                             key={benefit}
-                            className="flex items-start gap-2.5 text-[13.5px] leading-snug"
+                            className="flex items-start gap-2.5 text-[14px] leading-snug"
                           >
                             <span
                               className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-                                isRecommended
-                                  ? 'bg-[#FDF2F3] text-[#991B1B]'
-                                  : 'bg-[#F3F4F6] text-[#111827]'
-                              }`}
+ isRecommended
+ ? 'bg-[#FDF2F3] text-[#991B1B]'
+ : 'bg-[#F3F4F6] text-[#111827]'
+ }`}
                             >
                               <Check size={12.5} strokeWidth={2.7} />
                             </span>
                             <span
                               className={
                                 isCumulativeIntro
-                                  ? 'font-bold text-[#111827]'
+                                  ? 'font-semibold text-[#111827]'
                                   : 'text-[#374151] font-medium'
                               }
                             >
@@ -257,15 +257,15 @@ export function PlansPage({
                     <button
                       type="button"
                       onClick={() => handlePlanCTA(plan)}
-                      className={`w-full h-[46px] rounded-xl text-[14px] font-bold transition-all active:scale-[0.99] ${
-                        isCurrent
-                          ? 'bg-[#F3F4F6] text-[#4B5563] border border-[#E5E7EB]'
-                          : isRecommended
-                          ? 'bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] shadow-sm'
-                          : plan.id === 'gratis'
-                          ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF]'
-                          : 'bg-[#FFFFFF] hover:bg-[#FDF2F3] text-[#991B1B] border-2 border-[#991B1B]'
-                      }`}
+                      className={`w-full h-[46px] rounded-xl text-[14px] font-medium transition-all active:scale-[0.99] ${
+ isCurrent
+ ? 'bg-[#F3F4F6] text-[#4B5563] border border-[#E5E7EB]'
+ : isRecommended
+ ? 'bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] shadow-sm'
+ : plan.id === 'gratis'
+ ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF]'
+ : 'bg-[#FFFFFF] hover:bg-[#FDF2F3] text-[#991B1B] border-2 border-[#991B1B]'
+ }`}
                     >
                       {isCurrent
                         ? 'Plano ativo'
@@ -286,13 +286,13 @@ export function PlansPage({
           className="mt-14 sm:mt-16 pt-10 border-t border-[#E5E7EB]"
         >
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-[#991B1B]">
+            <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-wider text-[#991B1B]">
               Contratação independente
             </span>
-            <h2 className="mt-1.5 text-[24px] sm:text-[28px] font-extrabold tracking-[-0.5px] text-[#111827]">
+            <h2 className="mt-1.5 text-[24px] sm:text-[24px] font-semibold tracking-[-0.02em] text-[#111827]">
               Adicionais opcionais
             </h2>
-            <p className="mt-1.5 text-[14.5px] text-[#4B5563] leading-relaxed">
+            <p className="mt-1.5 text-[15px] text-[#4B5563] leading-relaxed">
               Contrate recursos extras separadamente quando precisar, sem alterar o seu plano atual. Nenhum adicional é obrigatório.
             </p>
           </div>
@@ -311,16 +311,16 @@ export function PlansPage({
                         {getAddonIcon(addon.id)}
                       </div>
                       <div className="text-right">
-                        <div className="text-[18px] font-extrabold text-[#111827] tabular-nums leading-none">
+                        <div className="text-[18px] font-semibold text-[#111827] tabular-nums leading-none">
                           {formatBRLCents(addon.price)}
                         </div>
-                        <div className="text-[11.5px] font-medium text-[#4B5563] mt-1">
+                        <div className="text-[13px] font-medium text-[#4B5563] mt-1">
                           por {addon.billingCycle}
                         </div>
                       </div>
                     </div>
 
-                    <h3 className="mt-3.5 text-[16px] font-bold text-[#111827]">
+                    <h3 className="mt-3.5 text-[16px] font-semibold text-[#111827]">
                       {addon.name}
                     </h3>
                     <p className="mt-1 text-[13px] text-[#4B5563] leading-relaxed">
@@ -331,11 +331,11 @@ export function PlansPage({
                   <button
                     type="button"
                     onClick={() => setSelectedAddonModal(addon)}
-                    className={`w-full h-[42px] rounded-xl text-[13.5px] font-bold transition-colors ${
-                      isContracted
-                        ? 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]'
-                        : 'bg-[#FFFFFF] hover:bg-[#111827] text-[#111827] hover:text-[#FFFFFF] border border-[#D1D5DB]'
-                    }`}
+                    className={`w-full h-[42px] rounded-xl text-[14px] font-medium transition-colors ${
+ isContracted
+ ? 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]'
+ : 'bg-[#FFFFFF] hover:bg-[#111827] text-[#111827] hover:text-[#FFFFFF] border border-[#D1D5DB]'
+ }`}
                   >
                     {isContracted ? 'Solicitado ✓' : 'Contratar adicional'}
                   </button>
@@ -353,7 +353,7 @@ export function PlansPage({
           <button
             type="button"
             onClick={onBack}
-            className="h-10 px-4 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] hover:bg-[#F3F4F6] text-[13px] font-semibold text-[#111827] shrink-0"
+            className="h-10 px-4 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] hover:bg-[#F3F4F6] text-[14px] font-medium text-[#111827] shrink-0"
           >
             Voltar ao aplicativo
           </button>
@@ -372,13 +372,13 @@ export function PlansPage({
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#991B1B]">
+                <span className="text-[13px] font-semibold uppercase tracking-wider text-[#991B1B]">
                   Assinatura ZUNET
                 </span>
-                <h3 className="text-[20px] font-extrabold text-[#111827] mt-0.5">
+                <h3 className="text-[18px] font-semibold text-[#111827] mt-0.5">
                   Plano {selectedPlanModal.name}
                 </h3>
-                <p className="text-[14px] font-bold text-[#374151] tabular-nums mt-0.5">
+                <p className="text-[14px] font-semibold text-[#374151] tabular-nums mt-0.5">
                   {formatBRLCents(selectedPlanModal.monthlyPrice)}/mês
                 </p>
               </div>
@@ -392,7 +392,7 @@ export function PlansPage({
               </button>
             </div>
 
-            <p className="text-[13.5px] text-[#4B5563] leading-relaxed">
+            <p className="text-[14px] text-[#4B5563] leading-relaxed">
               Para ativar o plano <strong>{selectedPlanModal.name}</strong>, cadastre sua loja na ZUNET ou fale diretamente com nosso time comercial pelo WhatsApp.
             </p>
 
@@ -404,7 +404,7 @@ export function PlansPage({
                     setSelectedPlanModal(null);
                     onStartStoreRegistration();
                   }}
-                  className="w-full h-[48px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] text-[14.5px] font-bold transition-colors"
+                  className="w-full h-[48px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] text-[15px] font-medium transition-colors"
                 >
                   Cadastrar minha loja agora
                 </button>
@@ -417,7 +417,7 @@ export function PlansPage({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setSelectedPlanModal(null)}
-                className="w-full h-[46px] rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] hover:bg-[#F9FAFB] text-[#111827] text-[14px] font-bold flex items-center justify-center"
+                className="w-full h-[46px] rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] hover:bg-[#F9FAFB] text-[#111827] text-[14px] font-medium flex items-center justify-center"
               >
                 Falar com comercial no WhatsApp
               </a>
@@ -438,13 +438,13 @@ export function PlansPage({
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#991B1B]">
+                <span className="text-[13px] font-semibold uppercase tracking-wider text-[#991B1B]">
                   Adicional independente
                 </span>
-                <h3 className="text-[19px] font-extrabold text-[#111827] mt-0.5">
+                <h3 className="text-[18px] font-semibold text-[#111827] mt-0.5">
                   {selectedAddonModal.name}
                 </h3>
-                <p className="text-[14px] font-bold text-[#374151] tabular-nums mt-0.5">
+                <p className="text-[14px] font-semibold text-[#374151] tabular-nums mt-0.5">
                   {formatBRLCents(selectedAddonModal.price)} / {selectedAddonModal.billingCycle}
                 </p>
               </div>
@@ -458,7 +458,7 @@ export function PlansPage({
               </button>
             </div>
 
-            <p className="text-[13.5px] text-[#4B5563] leading-relaxed">
+            <p className="text-[14px] text-[#4B5563] leading-relaxed">
               {selectedAddonModal.description}
             </p>
 
@@ -466,7 +466,7 @@ export function PlansPage({
               <button
                 type="button"
                 onClick={() => handleConfirmAddon(selectedAddonModal)}
-                className="w-full h-[48px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] text-[14.5px] font-bold transition-colors"
+                className="w-full h-[48px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-[#FFFFFF] text-[15px] font-medium transition-colors"
               >
                 Confirmar contratação avulsa
               </button>
@@ -478,7 +478,7 @@ export function PlansPage({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setSelectedAddonModal(null)}
-                className="w-full h-[46px] rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] hover:bg-[#F9FAFB] text-[#111827] text-[14px] font-bold flex items-center justify-center"
+                className="w-full h-[46px] rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] hover:bg-[#F9FAFB] text-[#111827] text-[14px] font-medium flex items-center justify-center"
               >
                 Solicitar pelo WhatsApp
               </a>
@@ -488,7 +488,7 @@ export function PlansPage({
       )}
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[90vw] bg-[#111827] text-[#FFFFFF] text-[13.5px] font-semibold px-4 py-3 rounded-xl shadow-lg">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[90vw] bg-[#111827] text-[#FFFFFF] text-[14px] font-semibold px-4 py-3 rounded-xl shadow-lg">
           {toast}
         </div>
       )}

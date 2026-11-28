@@ -83,12 +83,12 @@ export function ThemeSwitcher({
               aria-checked={active}
               onClick={() => handleSelect(opt.id)}
               className={`${
-                compact
-                  ? 'min-h-[42px] px-2 py-1.5 text-[11.5px]'
-                  : 'min-h-[48px] px-2.5 py-2 text-[12.5px]'
-              } rounded-xl font-bold flex flex-col items-center justify-center gap-0.5 whitespace-nowrap transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B01E23] ${
-                active ? activeStyle : inactiveStyle
-              }`}
+ compact
+ ? 'min-h-[42px] px-2 py-1.5 text-[14px]'
+ : 'min-h-[48px] px-2.5 py-2 text-[14px]'
+ } rounded-xl font-medium flex flex-col items-center justify-center gap-0.5 whitespace-nowrap transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B01E23] ${
+ active ? activeStyle : inactiveStyle
+ }`}
             >
               <Icon size={compact ? 14 : 15} strokeWidth={2.1} />
               <span>{opt.shortLabel}</span>
@@ -122,7 +122,7 @@ export function ThemeSwitcher({
 
     return (
       <div data-theme-static="true" className={`space-y-2 ${className}`}>
-        <div className={`text-[11px] font-bold uppercase tracking-[0.06em] px-1 ${labelColor}`}>
+        <div className={`text-[13px] font-semibold uppercase tracking-[0.06em] px-1 ${labelColor}`}>
           {title}
         </div>
         {renderSegmentedTrack({ tone, compact: true, extraClassName: 'w-full' })}
@@ -139,10 +139,10 @@ export function ThemeSwitcher({
   return (
     <div className={`${cardWrapperClass} ${className}`}>
       <div className="flex items-center justify-between gap-2">
-        <div className="text-[11.5px] font-extrabold uppercase tracking-[0.06em] text-[var(--z-ink-secondary)]">
+        <div className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[var(--z-ink-secondary)]">
           {title}
         </div>
-        <span className="text-[11.5px] font-semibold text-[var(--z-ink-muted)]">
+        <span className="text-[13px] font-semibold text-[var(--z-ink-muted)]">
           {theme === 'vermelho' ? 'Vermelho' : theme === 'escuro' ? 'Escuro' : 'Claro'}
         </span>
       </div>

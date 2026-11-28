@@ -174,7 +174,7 @@ export function SplashScreen({
         <div className="relative w-full max-w-[390px] h-full max-h-[844px] flex flex-col items-center">
           {/* Título e subtítulo da abertura */}
           <div className="zunet-open-ttl absolute left-0 right-0 top-[calc(env(safe-area-inset-top,0px)+max(48px,8dvh))] px-6 text-center z-10">
-            <h1 className="text-[30px] sm:text-[32px] font-extrabold tracking-[-0.02em] leading-[1.12] text-[#FFFFFF]">
+            <h1 className="text-[28px] font-bold tracking-[-0.02em] leading-[1.2] text-[#FFFFFF]">
               Precisou? Encontrou!
             </h1>
             <p className="mt-2 text-[15px] sm:text-[16px] leading-[1.35] text-[#FFFFFF]/88">
@@ -197,7 +197,7 @@ export function SplashScreen({
             <div aria-hidden="true" className="zunet-open-ring" />
 
             {/* Revelação tipográfica ZUNET. */}
-            <div className="zunet-open-logo text-[52px] font-extrabold tracking-[-0.03em] leading-none text-[#FFFFFF]">
+            <div className="zunet-open-logo text-[52px] font-bold tracking-[-0.03em] leading-none text-[#FFFFFF]">
               ZUNET<span className="text-[#FFD2CC]">.</span>
             </div>
           </div>

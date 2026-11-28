@@ -380,10 +380,10 @@ function MapsLoadingOverlay() {
     return (
       <div className="absolute inset-0 z-10 bg-[#F8F8F9]/95 flex flex-col items-center justify-center p-4 text-center">
         <AlertCircle size={22} className="text-[#A62632] mb-1.5" />
-        <p className="text-[12.5px] font-bold text-[#09090B]">
+        <p className="text-[13px] font-semibold text-[#09090B]">
           Não foi possível carregar o mapa interno
         </p>
-        <p className="text-[11.5px] text-[#52525B] mt-0.5 max-w-[260px]">
+        <p className="text-[13px] text-[#52525B] mt-0.5 max-w-[260px]">
           Verifique a conexão ou recarregue o aplicativo para tentar novamente.
         </p>
       </div>
@@ -391,7 +391,7 @@ function MapsLoadingOverlay() {
   }
 
   return (
-    <div className="absolute inset-0 z-10 bg-[#F8F8F9]/90 flex items-center justify-center gap-2 text-[12.5px] font-semibold text-[#52525B]">
+    <div className="absolute inset-0 z-10 bg-[#F8F8F9]/90 flex items-center justify-center gap-2 text-[13px] font-semibold text-[#52525B]">
       <RefreshCw size={15} className="animate-spin text-[#A62632]" />
       <span>Carregando mapa interno da ZUNET...</span>
     </div>
@@ -608,16 +608,16 @@ export function InternalRouteMap({
             <span className="w-6 h-6 rounded-lg bg-[#FDF2F3] text-[#A62632] flex items-center justify-center shrink-0">
               <Navigation size={13.5} strokeWidth={2.2} />
             </span>
-            <h3 className="text-[13.5px] font-extrabold text-[#09090B] tracking-[-0.15px] truncate">
+            <h3 className="text-[16px] font-semibold text-[#09090B] tracking-[-0.01em] truncate">
               Navegação interna ZUNET
             </h3>
             {liveTracking && (
-              <span className="px-2 py-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[10.5px] font-bold shrink-0">
+              <span className="px-2 py-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[13px] font-semibold shrink-0">
                 Ao vivo
               </span>
             )}
           </div>
-          <p className="text-[11.5px] text-[#52525B] mt-1 leading-snug">
+          <p className="text-[13px] text-[#52525B] mt-1 leading-snug">
             Destino:{' '}
             <strong className="text-[#09090B] font-semibold">
               {destination.name}
@@ -656,11 +656,11 @@ export function InternalRouteMap({
                 key={mode.id}
                 type="button"
                 onClick={() => setTravelMode(mode.id)}
-                className={`h-[30px] px-2.5 rounded-lg text-[11.5px] font-semibold inline-flex items-center gap-1 transition-colors ${
-                  active
-                    ? 'bg-[#09090B] text-[#FFFFFF]'
-                    : 'text-[#52525B] hover:text-[#09090B] hover:bg-[#F4F4F5]'
-                }`}
+                className={`h-[30px] px-2.5 rounded-lg text-[14px] font-medium inline-flex items-center gap-1 transition-colors ${
+ active
+ ? 'bg-[#09090B] text-[#FFFFFF]'
+ : 'text-[#52525B] hover:text-[#09090B] hover:bg-[#F4F4F5]'
+ }`}
               >
                 <ModeIcon size={13} strokeWidth={2.1} />
                 <span>{mode.label}</span>
@@ -674,7 +674,7 @@ export function InternalRouteMap({
             type="button"
             onClick={requestCurrentLocation}
             disabled={geoState === 'requesting'}
-            className="h-[32px] px-2.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F4F4F5] text-[#09090B] text-[11.5px] font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
+            className="h-[32px] px-2.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F4F4F5] text-[#09090B] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
           >
             <LocateFixed
               size={13.5}
@@ -695,7 +695,7 @@ export function InternalRouteMap({
           <button
             type="button"
             onClick={() => setShowManualOrigin((prev) => !prev)}
-            className="h-[32px] px-2.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F4F4F5] text-[#52525B] hover:text-[#09090B] text-[11.5px] font-semibold inline-flex items-center gap-1 transition-colors"
+            className="h-[32px] px-2.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] hover:bg-[#F4F4F5] text-[#52525B] hover:text-[#09090B] text-[14px] font-medium inline-flex items-center gap-1 transition-colors"
           >
             <Search size={12.5} strokeWidth={2.1} />
             <span>Origem</span>
@@ -715,11 +715,11 @@ export function InternalRouteMap({
             onChange={(e) => setManualOriginInput(e.target.value)}
             placeholder="Digite seu endereço ou bairro em Balsas - MA"
             aria-label="Endereço de origem"
-            className="flex-1 min-w-0 h-[36px] px-3 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] focus:border-[#A62632] text-[12.5px] text-[#09090B] placeholder:text-[#71717A] outline-none transition-colors"
+            className="flex-1 min-w-0 h-[36px] px-3 rounded-xl border border-[#E4E4E7] bg-[#F8F8F9] focus:bg-[#FFFFFF] focus:border-[#A62632] text-[13px] text-[#09090B] placeholder:text-[#71717A] outline-none transition-colors"
           />
           <button
             type="submit"
-            className="h-[36px] px-3 rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[12px] font-bold shrink-0 transition-colors"
+            className="h-[36px] px-3 rounded-xl bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF] text-[14px] font-medium shrink-0 transition-colors"
           >
             Traçar
           </button>
@@ -728,7 +728,7 @@ export function InternalRouteMap({
 
       {/* Aviso de permissão de localização */}
       {geoError && !manualOriginQuery && (
-        <div className="px-3.5 py-2.5 bg-[#FEF2F2] border-b border-[#FECACA] flex items-start justify-between gap-2 text-[11.5px] text-[#7F1D1D]">
+        <div className="px-3.5 py-2.5 bg-[#FEF2F2] border-b border-[#FECACA] flex items-start justify-between gap-2 text-[13px] text-[#7F1D1D]">
           <div className="flex items-start gap-2 min-w-0">
             <AlertCircle size={14} className="text-[#A62632] shrink-0 mt-0.5" />
             <span className="leading-snug">{geoError}</span>
@@ -736,7 +736,7 @@ export function InternalRouteMap({
           <button
             type="button"
             onClick={requestCurrentLocation}
-            className="px-2.5 py-1 rounded-lg bg-[#A62632] text-[#FFFFFF] text-[11px] font-bold shrink-0 hover:bg-[#851D27] transition-colors"
+            className="px-2.5 py-1 rounded-lg bg-[#A62632] text-[#FFFFFF] text-[14px] font-medium shrink-0 hover:bg-[#851D27] transition-colors"
           >
             Permitir
           </button>
@@ -746,17 +746,17 @@ export function InternalRouteMap({
       {/* Área do Mapa Interno (altura explícita para nunca colapsar — CF2) */}
       <div className="relative w-full h-[270px] sm:h-[310px] bg-[#F4F4F5]">
         {keyLoading ? (
-          <div className="w-full h-full flex items-center justify-center gap-2 text-[12.5px] font-semibold text-[#52525B]">
+          <div className="w-full h-full flex items-center justify-center gap-2 text-[13px] font-semibold text-[#52525B]">
             <RefreshCw size={15} className="animate-spin text-[#A62632]" />
             <span>Preparando mapa interno...</span>
           </div>
         ) : !mapsApiKey ? (
           <div className="w-full h-full flex flex-col items-center justify-center p-5 text-center">
             <AlertCircle size={22} className="text-[#A62632] mb-1.5" />
-            <p className="text-[13px] font-bold text-[#09090B]">
+            <p className="text-[13px] font-semibold text-[#09090B]">
               Serviço de mapas indisponível no momento
             </p>
-            <p className="text-[11.5px] text-[#52525B] mt-1 max-w-[280px]">
+            <p className="text-[13px] text-[#52525B] mt-1 max-w-[280px]">
               Destino: {destination.name} — {destination.address}.
             </p>
           </div>
@@ -796,7 +796,7 @@ export function InternalRouteMap({
                   title="Sua localização"
                 >
                   <div className="flex flex-col items-center">
-                    <span className="px-2 py-0.5 rounded-full bg-[#09090B] text-[#FFFFFF] text-[10px] font-bold shadow-sm mb-1 whitespace-nowrap">
+                    <span className="px-2 py-0.5 rounded-full bg-[#09090B] text-[#FFFFFF] text-[13px] font-semibold shadow-sm mb-1 whitespace-nowrap">
                       {manualOriginQuery ? 'Partida' : 'Você'}
                     </span>
                     <div className="w-4 h-4 rounded-full bg-[#2563EB] border-[2.5px] border-[#FFFFFF] shadow-[0_0_0_4px_rgba(37,99,235,0.25)]" />
@@ -811,7 +811,7 @@ export function InternalRouteMap({
                   title={`${destination.name} — ${destination.address}`}
                 >
                   <div className="flex flex-col items-center">
-                    <span className="px-2 py-0.5 rounded-full bg-[#A62632] text-[#FFFFFF] text-[10px] font-bold shadow-sm mb-1 whitespace-nowrap">
+                    <span className="px-2 py-0.5 rounded-full bg-[#A62632] text-[#FFFFFF] text-[13px] font-semibold shadow-sm mb-1 whitespace-nowrap">
                       {destination.name}
                     </span>
                     <div className="w-7 h-7 rounded-full bg-[#A62632] border-2 border-[#FFFFFF] shadow-md flex items-center justify-center text-[#FFFFFF]">
@@ -828,14 +828,14 @@ export function InternalRouteMap({
               onClick={() => setRecenterSignal((n) => n + 1)}
               aria-label="Centralizar trajeto no mapa"
               title="Centralizar trajeto"
-              className="absolute bottom-3 left-3 z-10 h-9 px-3 rounded-xl bg-[#FFFFFF]/95 hover:bg-[#FFFFFF] border border-[#E4E4E7] shadow-sm text-[#09090B] text-[11.5px] font-semibold inline-flex items-center gap-1.5 transition-colors"
+              className="absolute bottom-3 left-3 z-10 h-9 px-3 rounded-xl bg-[#FFFFFF]/95 hover:bg-[#FFFFFF] border border-[#E4E4E7] shadow-sm text-[#09090B] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors"
             >
               <Compass size={14} className="text-[#A62632]" />
               <span>Centralizar</span>
             </button>
 
             {routeLoading && (
-              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 rounded-full bg-[#09090B]/90 text-[#FFFFFF] text-[11.5px] font-semibold flex items-center gap-1.5 shadow-md whitespace-nowrap">
+              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 rounded-full bg-[#09090B]/90 text-[#FFFFFF] text-[13px] font-semibold flex items-center gap-1.5 shadow-md whitespace-nowrap">
                 <RefreshCw size={12.5} className="animate-spin" />
                 <span>Calculando melhor rota...</span>
               </div>
@@ -846,7 +846,7 @@ export function InternalRouteMap({
 
       {/* Erro de cálculo de rota */}
       {routeError && (
-        <div className="px-3.5 py-2.5 bg-[#FEF2F2] border-t border-[#FECACA] text-[12px] text-[#7F1D1D] flex items-center gap-2">
+        <div className="px-3.5 py-2.5 bg-[#FEF2F2] border-t border-[#FECACA] text-[13px] text-[#7F1D1D] flex items-center gap-2">
           <AlertCircle size={14} className="text-[#A62632] shrink-0" />
           <span>{routeError}</span>
         </div>
@@ -859,13 +859,13 @@ export function InternalRouteMap({
             <div className="flex items-center gap-2.5 flex-wrap">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#FDF2F3] border border-[#FECACA] text-[#A62632]">
                 <RouteIcon size={14} strokeWidth={2.2} />
-                <span className="text-[13px] font-extrabold tabular-nums">
+                <span className="text-[13px] font-semibold tabular-nums">
                   {routeSummary.distanceText}
                 </span>
               </div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#F4F4F5] text-[#09090B]">
                 <Clock size={14} strokeWidth={2.2} className="text-[#52525B]" />
-                <span className="text-[13px] font-extrabold tabular-nums">
+                <span className="text-[13px] font-semibold tabular-nums">
                   {routeSummary.durationText}
                 </span>
               </div>
@@ -875,11 +875,11 @@ export function InternalRouteMap({
               <button
                 type="button"
                 onClick={toggleLiveNavigation}
-                className={`h-[34px] px-3 rounded-xl text-[12px] font-bold inline-flex items-center gap-1.5 transition-colors ${
-                  liveTracking
-                    ? 'bg-[#09090B] hover:bg-[#27272A] text-[#FFFFFF]'
-                    : 'bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF]'
-                }`}
+                className={`h-[34px] px-3 rounded-xl text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors ${
+ liveTracking
+ ? 'bg-[#09090B] hover:bg-[#27272A] text-[#FFFFFF]'
+ : 'bg-[#A62632] hover:bg-[#851D27] text-[#FFFFFF]'
+ }`}
               >
                 {liveTracking ? (
                   <>
@@ -903,13 +903,13 @@ export function InternalRouteMap({
                 {renderManeuverIcon(currentStep.maneuver, true)}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#A1A1AA]">
+                <div className="text-[13px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                   Orientação {activeStepIndex + 1} de {routeSummary.steps.length}
                 </div>
-                <p className="text-[12.5px] font-semibold text-[#FFFFFF] leading-snug mt-0.5">
+                <p className="text-[13px] font-semibold text-[#FFFFFF] leading-snug mt-0.5">
                   {currentStep.instruction}
                 </p>
-                <div className="text-[11px] text-[#D4D4D8] mt-1 tabular-nums">
+                <div className="text-[13px] text-[#D4D4D8] mt-1 tabular-nums">
                   {currentStep.distanceText}
                   {currentStep.durationText !== '—'
                     ? ` · ${currentStep.durationText}`
@@ -925,7 +925,7 @@ export function InternalRouteMap({
               <button
                 type="button"
                 onClick={() => setStepsExpanded((prev) => !prev)}
-                className="w-full px-3 py-2.5 flex items-center justify-between text-left text-[12px] font-bold text-[#09090B] hover:bg-[#F4F4F5] transition-colors"
+                className="w-full px-3 py-2.5 flex items-center justify-between text-left text-[14px] font-medium text-[#09090B] hover:bg-[#F4F4F5] transition-colors"
               >
                 <span>
                   Orientações passo a passo ({routeSummary.steps.length})
@@ -947,31 +947,31 @@ export function InternalRouteMap({
                           type="button"
                           onClick={() => setActiveStepIndex(index)}
                           className={`w-full px-3 py-2.5 flex items-start gap-2.5 text-left transition-colors ${
-                            isCurrent
-                              ? 'bg-[#FDF2F3]/70'
-                              : 'hover:bg-[#F8F8F9]'
-                          }`}
+ isCurrent
+ ? 'bg-[#FDF2F3]/70'
+ : 'hover:bg-[#F8F8F9]'
+ }`}
                         >
                           <span
                             className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                              isCurrent
-                                ? 'bg-[#A62632] text-[#FFFFFF]'
-                                : 'bg-[#F4F4F5] text-[#A62632]'
-                            }`}
+ isCurrent
+ ? 'bg-[#A62632] text-[#FFFFFF]'
+ : 'bg-[#F4F4F5] text-[#A62632]'
+ }`}
                           >
                             {renderManeuverIcon(step.maneuver, isCurrent)}
                           </span>
                           <div className="flex-1 min-w-0">
                             <p
-                              className={`text-[12px] leading-snug ${
-                                isCurrent
-                                  ? 'font-bold text-[#09090B]'
-                                  : 'font-medium text-[#27272A]'
-                              }`}
+                              className={`text-[13px] leading-snug ${
+ isCurrent
+ ? 'font-semibold text-[#09090B]'
+ : 'font-medium text-[#27272A]'
+ }`}
                             >
                               {step.instruction}
                             </p>
-                            <div className="text-[11px] text-[#52525B] mt-0.5 tabular-nums">
+                            <div className="text-[13px] text-[#52525B] mt-0.5 tabular-nums">
                               {step.distanceText}
                               {step.durationText !== '—'
                                 ? ` · ${step.durationText}`

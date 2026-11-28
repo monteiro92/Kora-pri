@@ -170,19 +170,19 @@ export function StoreRegistration({
             <span
               key={idx}
               className={`flex-1 h-[5px] rounded-[3px] transition-colors ${
-                idx <= step ? 'bg-[var(--brand)]' : 'bg-[#E3E4E8]'
-              }`}
+ idx <= step ? 'bg-[var(--brand)]' : 'bg-[#E3E4E8]'
+ }`}
             />
           ))}
         </div>
 
-        <div className="text-[12px] text-[#5F6368] font-semibold mt-2.5">
+        <div className="text-[13px] text-[#5F6368] font-semibold mt-2.5">
           Passo {step} de 3
         </div>
 
         {step === 1 && (
           <>
-            <h1 className="text-[24px] font-extrabold tracking-[-0.6px] mt-0.5">
+            <h1 className="text-[24px] font-bold tracking-[-0.02em] mt-0.5">
               Crie sua conta
             </h1>
 
@@ -249,7 +249,7 @@ export function StoreRegistration({
 
         {step === 2 && (
           <>
-            <h1 className="text-[24px] font-extrabold tracking-[-0.6px] mt-0.5">
+            <h1 className="text-[24px] font-bold tracking-[-0.02em] mt-0.5">
               Dados da sua loja
             </h1>
 
@@ -330,11 +330,11 @@ export function StoreRegistration({
                         key={item}
                         type="button"
                         onClick={() => toggleOffering(item)}
-                        className={`h-[44px] px-4 rounded-[22px] text-[14px] font-semibold transition-colors ${
-                          active
-                            ? 'bg-[#16181D] text-white'
-                            : 'bg-white border border-[#D5D8DF] text-[#16181D]'
-                        }`}
+                        className={`h-[44px] px-4 rounded-[22px] text-[14px] font-medium transition-colors ${
+ active
+ ? 'bg-[#16181D] text-white'
+ : 'bg-white border border-[#D5D8DF] text-[#16181D]'
+ }`}
                       >
                         {item}
                       </button>
@@ -348,7 +348,7 @@ export function StoreRegistration({
 
         {step === 3 && (
           <>
-            <h1 className="text-[24px] font-extrabold tracking-[-0.6px] mt-0.5">
+            <h1 className="text-[24px] font-bold tracking-[-0.02em] mt-0.5">
               Escolha seu plano
             </h1>
 
@@ -362,25 +362,25 @@ export function StoreRegistration({
                     type="button"
                     onClick={() => setPlan(pl.id)}
                     className={`w-full text-left bg-white rounded-[14px] p-3.5 transition-colors ${
-                      selected
-                        ? 'border-2 border-[var(--brand)]'
-                        : 'border border-[#E3E4E8]'
-                    }`}
+ selected
+ ? 'border-2 border-[var(--brand)]'
+ : 'border border-[#E3E4E8]'
+ }`}
                   >
                     <div className="flex justify-between items-center gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <strong className="text-[16px]">{pl.name}</strong>
                         {isRecommended && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#FDF2F3] text-[#991B1B] text-[10.5px] font-bold">
+                          <span className="px-2 py-0.5 rounded-full bg-[#FDF2F3] text-[#991B1B] text-[13px] font-semibold">
                             Recomendado
                           </span>
                         )}
                       </div>
-                      <span className="text-[14px] font-bold tabular-nums shrink-0">
+                      <span className="text-[14px] font-semibold tabular-nums shrink-0">
                         {formatBRLCents(pl.monthlyPrice)}/mês
                       </span>
                     </div>
-                    <p className="text-[12.5px] text-[#4B5563] mt-1 leading-relaxed">
+                    <p className="text-[13px] text-[#4B5563] mt-1 leading-relaxed">
                       {pl.benefits.slice(0, 4).join(' · ')}.
                     </p>
                   </button>
@@ -411,14 +411,14 @@ export function StoreRegistration({
       {/* Rodapé fixo */}
       <div className="absolute left-0 right-0 bottom-0 px-4 pt-3 pb-6 bg-white border-t border-[#ECEDF0]">
         {footerNote && (
-          <div className="text-[12px] text-[#5F6368] mb-2 text-center">
+          <div className="text-[13px] text-[#5F6368] mb-2 text-center">
             {footerNote}
           </div>
         )}
         <button
           type="button"
           onClick={handleContinue}
-          className="w-full h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[16px] font-bold transition-colors"
+          className="w-full h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[16px] font-medium transition-colors"
         >
           {step === 3 ? 'Enviar para análise' : 'Continuar'}
         </button>

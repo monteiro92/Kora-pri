@@ -20,7 +20,7 @@ export const PWAInstallButton: React.FC<{ onInstalled?: () => void }> = ({
           const accepted = await install();
           if (accepted) onInstalled?.();
         }}
-        className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-bold text-white bg-[#B91C1C] hover:bg-[#991B1B] transition-colors"
+        className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-white bg-[#B91C1C] hover:bg-[#991B1B] transition-colors"
       >
         <Download size={18} />
         <span>Instalar aplicativo ZUNET</span>
@@ -34,7 +34,7 @@ export const PWAInstallButton: React.FC<{ onInstalled?: () => void }> = ({
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-bold text-[#B91C1C] border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] transition-colors"
+          className="w-full h-[46px] px-3 rounded-xl flex items-center gap-3 text-[14px] font-medium text-[#B91C1C] border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] transition-colors"
         >
           <Download size={18} />
           <span>Instalar no iPhone</span>
@@ -57,10 +57,10 @@ export const PWAInstallButton: React.FC<{ onInstalled?: () => void }> = ({
                     className="w-11 h-11 rounded-xl border border-[#E4E4E7] shrink-0"
                   />
                   <div>
-                    <h3 className="text-[16px] font-extrabold text-[#111827]">
+                    <h3 className="text-[16px] font-semibold text-[#111827]">
                       Instalar ZUNET no iPhone
                     </h3>
-                    <p className="text-[12px] text-[#52525B]">
+                    <p className="text-[13px] text-[#52525B]">
                       Adicione à Tela de Início para abrir como app
                     </p>
                   </div>
@@ -93,7 +93,7 @@ export const PWAInstallButton: React.FC<{ onInstalled?: () => void }> = ({
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="w-full h-[44px] rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-[14px] font-bold transition-colors"
+                className="w-full h-[44px] rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-[14px] font-medium transition-colors"
               >
                 Entendi
               </button>
@@ -113,7 +113,7 @@ export const OfflineIndicator: React.FC = () => {
   if (isOnline) return null;
 
   return (
-    <div className="fixed bottom-20 left-4 z-[60] flex items-center gap-2 rounded-xl bg-amber-600 px-3 py-2 text-[12px] font-semibold text-white shadow-lg">
+    <div className="fixed bottom-20 left-4 z-[60] flex items-center gap-2 rounded-xl bg-amber-600 px-3 py-2 text-[13px] font-semibold text-white shadow-lg">
       <WifiOff size={14} className="shrink-0" />
       <span>Modo offline — exibindo dados salvos</span>
     </div>

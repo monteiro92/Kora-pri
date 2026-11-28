@@ -408,7 +408,7 @@ export function StoreAdminApp({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                className="w-full h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium"
               >
                 Voltar ao login
               </button>
@@ -429,10 +429,10 @@ export function StoreAdminApp({
             <div className="w-12 h-12 rounded-2xl bg-[#FDECEF] text-[#A8203A] mx-auto flex items-center justify-center">
               <Lock size={24} />
             </div>
-            <h1 className="text-[19px] font-extrabold text-[#16181D]">
+            <h1 className="text-[22px] font-bold text-[#16181D]">
               {isRejected ? 'Cadastro de loja recusado' : 'Acesso da loja suspenso'}
             </h1>
-            <p className="text-[13.5px] text-[#4B5563] leading-relaxed">
+            <p className="text-[14px] text-[#4B5563] leading-relaxed">
               {isRejected
                 ? `O cadastro de "${currentStore.name}" foi recusado na moderação da ZUNET. Entre em contato com o suporte para revisar os dados.`
                 : `A loja "${currentStore.name}" foi suspensa temporariamente pelo Admin Mestre. Seus produtos ficam ocultos no marketplace e a operação do painel permanece bloqueada até a reativação.`}
@@ -440,7 +440,7 @@ export function StoreAdminApp({
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full h-[46px] rounded-[12px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[14px] font-bold transition-colors"
+              className="w-full h-[46px] rounded-[12px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[14px] font-medium transition-colors"
             >
               Sair da conta
             </button>
@@ -610,10 +610,10 @@ export function StoreAdminApp({
               <ChevronLeft size={22} strokeWidth={2} />
             </button>
             <div className="min-w-0">
-              <div className="text-[12px] text-[#5F6368] font-semibold truncate">
+              <div className="text-[13px] text-[#5F6368] font-semibold truncate">
                 {selectedOrder.serviceName}
               </div>
-              <div className="text-[20px] font-extrabold tracking-[-0.5px] tabular-nums">
+              <div className="text-[22px] font-semibold tracking-[-0.02em] tabular-nums">
                 Pedido #{selectedOrder.code}
               </div>
             </div>
@@ -623,8 +623,8 @@ export function StoreAdminApp({
             {/* Andamento horizontal */}
             <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5">
               <div className="flex items-center justify-between">
-                <span className="text-[13px] font-bold">Andamento</span>
-                <span className="text-[12px] font-semibold text-[#5F6368]">
+                <span className="text-[13px] font-semibold">Andamento</span>
+                <span className="text-[13px] font-semibold text-[#5F6368]">
                   {ORDER_STATUS_LABEL[selectedOrder.status]}
                 </span>
               </div>
@@ -634,7 +634,7 @@ export function StoreAdminApp({
                   Pedido cancelado
                 </div>
               ) : (
-                <div className="flex justify-between mt-3 text-[11px] font-semibold text-center">
+                <div className="flex justify-between mt-3 text-[13px] font-semibold text-center">
                   {ORDER_STEPS.map((st, idx) => {
                     const done =
                       idx < stepIndex || selectedOrder.status === 'entregue';
@@ -644,21 +644,21 @@ export function StoreAdminApp({
                       <div
                         key={st}
                         className={`flex-1 ${
-                          current
-                            ? 'text-[var(--brand)] font-bold'
-                            : done
-                            ? 'text-[#16181D]'
-                            : 'text-[#5F6368]'
-                        }`}
+ current
+ ? 'text-[var(--brand)] font-semibold'
+ : done
+ ? 'text-[#16181D]'
+ : 'text-[#5F6368]'
+ }`}
                       >
                         <div
                           className={`w-[14px] h-[14px] rounded-full mx-auto mb-1.5 box-border ${
-                            done
-                              ? 'bg-[var(--brand)]'
-                              : current
-                              ? 'bg-white border-4 border-[var(--brand)]'
-                              : 'bg-[#E3E4E8]'
-                          }`}
+ done
+ ? 'bg-[var(--brand)]'
+ : current
+ ? 'bg-white border-4 border-[var(--brand)]'
+ : 'bg-[#E3E4E8]'
+ }`}
                         />
                         {SHORT_STEP_LABEL[st as Exclude<OrderStatus, 'cancelado'>]}
                       </div>
@@ -672,11 +672,11 @@ export function StoreAdminApp({
             <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-[15px] font-bold truncate">
+                  <div className="text-[15px] font-semibold truncate">
                     {selectedOrder.clientName}
                   </div>
                   {selectedOrder.clientPhone && (
-                    <div className="text-[12.5px] font-medium text-[#374151] mt-0.5 tabular-nums">
+                    <div className="text-[13px] font-medium text-[#374151] mt-0.5 tabular-nums">
                       {formatPhoneBR(selectedOrder.clientPhone)}
                     </div>
                   )}
@@ -688,10 +688,10 @@ export function StoreAdminApp({
                 </div>
                 {selectedOrder.pin && (
                   <div className="text-right shrink-0">
-                    <span className="inline-block text-[11px] font-bold uppercase tracking-[0.04em] text-[#5F6368]">
+                    <span className="inline-block text-[13px] font-semibold uppercase tracking-[0.04em] text-[#5F6368]">
                       PIN
                     </span>
-                    <div className="text-[15px] font-extrabold text-[#16181D] tabular-nums">
+                    <div className="text-[15px] font-semibold text-[#16181D] tabular-nums">
                       {selectedOrder.pin}
                     </div>
                   </div>
@@ -699,7 +699,7 @@ export function StoreAdminApp({
               </div>
 
               {selectedOrder.cliente_id && (
-                <div className="text-[12px] font-semibold text-[#0B5A31] bg-[#DFF3E7] rounded-[10px] px-2.5 py-1.5">
+                <div className="text-[13px] font-semibold text-[#0B5A31] bg-[#DFF3E7] rounded-[10px] px-2.5 py-1.5">
                   Cliente vinculado à loja via WhatsApp
                 </div>
               )}
@@ -708,13 +708,13 @@ export function StoreAdminApp({
                 <button
                   type="button"
                   onClick={handlePrepareOrderWhatsApp}
-                  className="w-full h-[52px] rounded-[14px] bg-[#0E7A3E] hover:bg-[#0B6332] text-white text-[15px] font-bold flex items-center justify-center gap-2 transition-colors"
+                  className="w-full h-[52px] rounded-[14px] bg-[#0E7A3E] hover:bg-[#0B6332] text-white text-[15px] font-medium flex items-center justify-center gap-2 transition-colors"
                 >
                   <WhatsAppIcon className="w-5 h-5 shrink-0" />
                   <span>Enviar no WhatsApp</span>
                 </button>
               ) : (
-                <div className="text-[12.5px] font-semibold text-[#5F6368] bg-[#F3F4F6] rounded-[10px] px-3 py-2">
+                <div className="text-[13px] font-semibold text-[#5F6368] bg-[#F3F4F6] rounded-[10px] px-3 py-2">
                   PIN de acompanhamento expirado na finalização do pedido.
                 </div>
               )}
@@ -722,13 +722,13 @@ export function StoreAdminApp({
               {/* Prévia da mensagem em balão (#DFF3E7) antes de enviar */}
               {activePreview && (
                 <div className="space-y-2.5 pt-1">
-                  <div className="flex items-center justify-between text-[12px] font-semibold text-[#374151]">
+                  <div className="flex items-center justify-between text-[13px] font-semibold text-[#374151]">
                     <span>Prévia da mensagem</span>
                     <span className="tabular-nums text-[#0B5A31]">
                       PIN {activePreview.pin} · expira na entrega
                     </span>
                   </div>
-                  <div className="rounded-[16px] rounded-tl-[4px] bg-[#DFF3E7] px-3.5 py-3 text-[13.5px] text-[#0B5A31] leading-relaxed break-words whitespace-pre-wrap">
+                  <div className="rounded-[16px] rounded-tl-[4px] bg-[#DFF3E7] px-3.5 py-3 text-[14px] text-[#0B5A31] leading-relaxed break-words whitespace-pre-wrap">
                     {activePreview.message}
                   </div>
                   <div className="flex gap-2">
@@ -736,7 +736,7 @@ export function StoreAdminApp({
                       href={activePreview.whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 h-[48px] rounded-[14px] bg-[#0E7A3E] hover:bg-[#0B6332] text-white text-[14px] font-bold flex items-center justify-center gap-2 transition-colors"
+                      className="flex-1 h-[48px] rounded-[14px] bg-[#0E7A3E] hover:bg-[#0B6332] text-white text-[14px] font-medium flex items-center justify-center gap-2 transition-colors"
                     >
                       <WhatsAppIcon className="w-4 h-4 shrink-0" />
                       <span>Abrir WhatsApp</span>
@@ -745,7 +745,7 @@ export function StoreAdminApp({
                       href={activePreview.trackingUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-[48px] px-3.5 rounded-[14px] border border-[#D5D8DF] bg-white text-[#16181D] text-[13px] font-semibold flex items-center justify-center shrink-0"
+                      className="h-[48px] px-3.5 rounded-[14px] border border-[#D5D8DF] bg-white text-[#16181D] text-[14px] font-medium flex items-center justify-center shrink-0"
                     >
                       Ver link
                     </a>
@@ -756,24 +756,24 @@ export function StoreAdminApp({
               {/* Aviso automático disparado ao mudar de etapa */}
               {activeStageAlert && (
                 <div className="rounded-[14px] bg-[#DFF3E7] p-3 space-y-2 border border-[#BFE3CB]">
-                  <div className="flex items-center justify-between gap-2 text-[12px] font-bold text-[#0B5A31]">
+                  <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-[#0B5A31]">
                     <span>Aviso automático · {activeStageAlert.stageLabel}</span>
                     <button
                       type="button"
                       onClick={() => setStageWhatsappAlert(null)}
-                      className="text-[11px] font-semibold underline"
+                      className="text-[14px] font-medium underline"
                     >
                       Fechar
                     </button>
                   </div>
-                  <p className="text-[12.5px] text-[#0B5A31] leading-relaxed break-words whitespace-pre-wrap">
+                  <p className="text-[13px] text-[#0B5A31] leading-relaxed break-words whitespace-pre-wrap">
                     {activeStageAlert.message}
                   </p>
                   <a
                     href={activeStageAlert.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#0E7A3E] underline"
+                    className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#0E7A3E] underline"
                   >
                     <WhatsAppIcon className="w-3.5 h-3.5" />
                     <span>Abrir mensagem no WhatsApp</span>
@@ -803,7 +803,7 @@ export function StoreAdminApp({
                 </strong>
               </div>
               <div className="flex justify-between pt-3 border-t border-[#ECEDF0] text-[16px]">
-                <span className="font-bold">Total</span>
+                <span className="font-semibold">Total</span>
                 <strong className="tabular-nums">
                   {formatBRL(selectedOrder.total)}
                 </strong>
@@ -832,7 +832,7 @@ export function StoreAdminApp({
                 <button
                   type="button"
                   onClick={() => handleAdvanceWithWhatsApp(selectedOrder.id, 'cancelado')}
-                  className="flex-1 h-[52px] rounded-[14px] border border-[#D5D8DF] bg-white text-[15px] font-semibold text-[#16181D]"
+                  className="flex-1 h-[52px] rounded-[14px] border border-[#D5D8DF] bg-white text-[15px] font-medium text-[#16181D]"
                 >
                   Cancelar
                 </button>
@@ -840,7 +840,7 @@ export function StoreAdminApp({
                   <button
                     type="button"
                     onClick={() => handleAdvanceWithWhatsApp(selectedOrder.id, nextAction.next)}
-                    className="flex-[2] h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[16px] font-bold"
+                    className="flex-[2] h-[52px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[16px] font-medium"
                   >
                     {nextAction.label}
                   </button>
@@ -873,12 +873,12 @@ export function StoreAdminApp({
           <div
             data-theme-static="true"
             className={`px-4 zunet-header-safe-top pb-3.5 border-b shrink-0 transition-colors duration-200 ${
-              isRedTheme
-                ? 'bg-[#B01E23] text-[#FFFFFF] border-[#FFFFFF]/15'
-                : isDarkTheme
-                ? 'bg-[#111115] text-[#F4F4F5] border-[#27272F]'
-                : 'bg-[#FFFFFF] text-[#09090B] border-[#E4E4E7]'
-            }`}
+ isRedTheme
+ ? 'bg-[#B01E23] text-[#FFFFFF] border-[#FFFFFF]/15'
+ : isDarkTheme
+ ? 'bg-[#111115] text-[#F4F4F5] border-[#27272F]'
+ : 'bg-[#FFFFFF] text-[#09090B] border-[#E4E4E7]'
+ }`}
           >
             <div className="flex items-center justify-between gap-2 min-h-[44px]">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -899,17 +899,17 @@ export function StoreAdminApp({
                 </label>
                 <div className="min-w-0">
                   <div
-                    className={`text-[12px] font-semibold ${
-                      isRedTheme
-                        ? 'text-[#FFFFFF]/85'
-                        : isDarkTheme
-                        ? 'text-[#A1A1AA]'
-                        : 'text-[#5F6368]'
-                    }`}
+                    className={`text-[13px] font-semibold ${
+ isRedTheme
+ ? 'text-[#FFFFFF]/85'
+ : isDarkTheme
+ ? 'text-[#A1A1AA]'
+ : 'text-[#5F6368]'
+ }`}
                   >
                     Painel da loja
                   </div>
-                  <div className="text-[19px] font-extrabold tracking-[-0.5px] truncate">
+                  <div className="text-[18px] font-semibold tracking-[-0.02em] truncate">
                     {currentStore.name}
                   </div>
                 </div>
@@ -919,22 +919,22 @@ export function StoreAdminApp({
                   type="button"
                   disabled={currentStore.status !== 'ativa'}
                   onClick={() => toggleStoreOpen(currentStore.id)}
-                  className={`h-[40px] px-3 rounded-[20px] text-[13px] font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap border ${
-                    currentStore.status !== 'ativa'
-                      ? 'bg-[#FFF1D6] border-[#F0D8A0] text-[#8A5300]'
-                      : currentStore.isOpen
-                      ? 'bg-[#EAF6EE] border-[#BFE3CB] text-[#17692F]'
-                      : 'bg-[#F4F5F7] border-[#E3E4E8] text-[#5F6368]'
-                  }`}
+                  className={`h-[40px] px-3 rounded-[20px] text-[14px] font-medium flex items-center gap-1.5 shrink-0 whitespace-nowrap border ${
+ currentStore.status !== 'ativa'
+ ? 'bg-[#FFF1D6] border-[#F0D8A0] text-[#8A5300]'
+ : currentStore.isOpen
+ ? 'bg-[#EAF6EE] border-[#BFE3CB] text-[#17692F]'
+ : 'bg-[#F4F5F7] border-[#E3E4E8] text-[#5F6368]'
+ }`}
                 >
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      currentStore.status !== 'ativa'
-                        ? 'bg-[#8A5300]'
-                        : currentStore.isOpen
-                        ? 'bg-[#1B9A47]'
-                        : 'bg-[#5F6368]'
-                    }`}
+ currentStore.status !== 'ativa'
+ ? 'bg-[#8A5300]'
+ : currentStore.isOpen
+ ? 'bg-[#1B9A47]'
+ : 'bg-[#5F6368]'
+ }`}
                   />
                   {currentStore.status === 'em_analise'
                     ? 'Em análise'
@@ -951,16 +951,16 @@ export function StoreAdminApp({
                   aria-label="Notificações de pedidos"
                   title="Notificações de pedidos"
                   className={`relative h-[40px] w-[40px] rounded-[12px] border inline-flex items-center justify-center shrink-0 transition-colors ${
-                    isRedTheme
-                      ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/12 hover:bg-[#FFFFFF]/20 text-[#FFFFFF]'
-                      : isDarkTheme
-                      ? 'border-[#2E2E3A] bg-[#1A1A22] hover:bg-[#272731] text-[#F4F4F5]'
-                      : 'border-[#E3E4E8] bg-white hover:bg-[#F3F4F6] text-[#16181D]'
-                  }`}
+ isRedTheme
+ ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/12 hover:bg-[#FFFFFF]/20 text-[#FFFFFF]'
+ : isDarkTheme
+ ? 'border-[#2E2E3A] bg-[#1A1A22] hover:bg-[#272731] text-[#F4F4F5]'
+ : 'border-[#E3E4E8] bg-white hover:bg-[#F3F4F6] text-[#16181D]'
+ }`}
                 >
                   <Bell size={16} strokeWidth={2.1} />
                   {unreadNotificationsCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 rounded-full bg-[#B01E23] text-[#FFFFFF] text-[10.5px] font-extrabold leading-none flex items-center justify-center ring-2 ring-white tabular-nums">
+                    <span className="absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 rounded-full bg-[#B01E23] text-[#FFFFFF] text-[13px] font-semibold leading-none flex items-center justify-center ring-2 ring-white tabular-nums">
                       {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                     </span>
                   )}
@@ -977,12 +977,12 @@ export function StoreAdminApp({
                     aria-haspopup="menu"
                     title="Menu"
                     className={`h-[40px] w-[40px] rounded-[12px] border inline-flex items-center justify-center shrink-0 transition-colors ${
-                      isRedTheme
-                        ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/12 hover:bg-[#FFFFFF]/20 text-[#FFFFFF]'
-                        : isDarkTheme
-                        ? 'border-[#2E2E3A] bg-[#1A1A22] hover:bg-[#272731] text-[#F4F4F5]'
-                        : 'border-[#E3E4E8] bg-white hover:bg-[#F3F4F6] text-[#16181D]'
-                    }`}
+ isRedTheme
+ ? 'border-[#FFFFFF]/25 bg-[#FFFFFF]/12 hover:bg-[#FFFFFF]/20 text-[#FFFFFF]'
+ : isDarkTheme
+ ? 'border-[#2E2E3A] bg-[#1A1A22] hover:bg-[#272731] text-[#F4F4F5]'
+ : 'border-[#E3E4E8] bg-white hover:bg-[#F3F4F6] text-[#16181D]'
+ }`}
                   >
                     {headerMenuOpen ? (
                       <X size={17} strokeWidth={2.2} />
@@ -1002,10 +1002,10 @@ export function StoreAdminApp({
                         role="menu"
                         aria-label="Opções da loja"
                         className={`absolute right-0 mt-2 w-[212px] rounded-[16px] border p-1.5 shadow-xl z-50 ${
-                          isDarkTheme
-                            ? 'bg-[#18181F] border-[#2E2E3A] text-[#F4F4F5]'
-                            : 'bg-white border-[#E4E4E7] text-[#16181D]'
-                        }`}
+ isDarkTheme
+ ? 'bg-[#18181F] border-[#2E2E3A] text-[#F4F4F5]'
+ : 'bg-white border-[#E4E4E7] text-[#16181D]'
+ }`}
                       >
                         <button
                           type="button"
@@ -1015,11 +1015,11 @@ export function StoreAdminApp({
                             setHeaderMenuOpen(false);
                             void refreshStoreOrdersFromServer(false);
                           }}
-                          className={`w-full h-[42px] px-3 rounded-[11px] text-[13.5px] font-semibold flex items-center gap-2.5 transition-colors disabled:opacity-60 ${
-                            isDarkTheme
-                              ? 'hover:bg-[#272731] text-[#F4F4F5]'
-                              : 'hover:bg-[#F4F4F5] text-[#16181D]'
-                          }`}
+                          className={`w-full h-[42px] px-3 rounded-[11px] text-[14px] font-medium flex items-center gap-2.5 transition-colors disabled:opacity-60 ${
+ isDarkTheme
+ ? 'hover:bg-[#272731] text-[#F4F4F5]'
+ : 'hover:bg-[#F4F4F5] text-[#16181D]'
+ }`}
                         >
                           <RefreshCw
                             size={15}
@@ -1035,19 +1035,19 @@ export function StoreAdminApp({
                             setHeaderMenuOpen(false);
                             openProfileModal();
                           }}
-                          className={`w-full h-[42px] px-3 rounded-[11px] text-[13.5px] font-semibold flex items-center gap-2.5 transition-colors ${
-                            isDarkTheme
-                              ? 'hover:bg-[#272731] text-[#F4F4F5]'
-                              : 'hover:bg-[#F4F4F5] text-[#16181D]'
-                          }`}
+                          className={`w-full h-[42px] px-3 rounded-[11px] text-[14px] font-medium flex items-center gap-2.5 transition-colors ${
+ isDarkTheme
+ ? 'hover:bg-[#272731] text-[#F4F4F5]'
+ : 'hover:bg-[#F4F4F5] text-[#16181D]'
+ }`}
                         >
                           <Settings size={15} strokeWidth={2.1} className="shrink-0" />
                           <span>Configurações</span>
                         </button>
                         <div
                           className={`my-1 h-px ${
-                            isDarkTheme ? 'bg-[#27272F]' : 'bg-[#ECEDF0]'
-                          }`}
+ isDarkTheme ? 'bg-[#27272F]' : 'bg-[#ECEDF0]'
+ }`}
                         />
                         <button
                           type="button"
@@ -1056,11 +1056,11 @@ export function StoreAdminApp({
                             setHeaderMenuOpen(false);
                             handleLogout();
                           }}
-                          className={`w-full h-[42px] px-3 rounded-[11px] text-[13.5px] font-bold flex items-center gap-2.5 transition-colors ${
-                            isDarkTheme
-                              ? 'text-[#FCA5A5] hover:bg-[#2B1318]'
-                              : 'text-[#A8203A] hover:bg-[#FDECEF]'
-                          }`}
+                          className={`w-full h-[42px] px-3 rounded-[11px] text-[14px] font-medium flex items-center gap-2.5 transition-colors ${
+ isDarkTheme
+ ? 'text-[#FCA5A5] hover:bg-[#2B1318]'
+ : 'text-[#A8203A] hover:bg-[#FDECEF]'
+ }`}
                         >
                           <LogOut size={15} strokeWidth={2.1} className="shrink-0" />
                           <span>Sair da conta</span>
@@ -1105,10 +1105,10 @@ export function StoreAdminApp({
                       <Bell size={14} strokeWidth={2.3} />
                     </span>
                     <div className="min-w-0">
-                      <div className="text-[12.5px] font-extrabold text-[#8E1519] truncate">
+                      <div className="text-[13px] font-semibold text-[#8E1519] truncate">
                         Nova notificação · Pedido #{latestUnreadOrder.code}
                       </div>
-                      <div className="text-[11px] font-semibold text-[#A62632]">
+                      <div className="text-[13px] font-semibold text-[#A62632]">
                         {ORDER_STATUS_LABEL[latestUnreadOrder.status]} ·{' '}
                         {formatShortDate(latestUnreadOrder.createdAt)}
                         {latestUnreadOrder.statusHistory[0]?.timestamp
@@ -1122,7 +1122,7 @@ export function StoreAdminApp({
                       <button
                         type="button"
                         onClick={() => setNotificationsOpen(true)}
-                        className="h-[28px] px-2 rounded-lg bg-white border border-[#F2C6CB] text-[11px] font-extrabold text-[#A62632] tabular-nums"
+                        className="h-[28px] px-2 rounded-lg bg-white border border-[#F2C6CB] text-[14px] font-medium text-[#A62632] tabular-nums"
                       >
                         +{unreadNotificationsCount - 1}
                       </button>
@@ -1139,34 +1139,34 @@ export function StoreAdminApp({
                   </div>
                 </div>
 
-                <div className="p-3.5 space-y-2 text-[12.5px] text-[#16181D]">
+                <div className="p-3.5 space-y-2 text-[13px] text-[#16181D]">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-[14px] font-extrabold text-[#16181D] leading-snug">
+                      <div className="text-[14px] font-semibold text-[#16181D] leading-snug">
                         {latestUnreadOrder.serviceName}
                       </div>
-                      <div className="text-[12px] font-semibold text-[#5F6368] mt-0.5">
+                      <div className="text-[13px] font-semibold text-[#5F6368] mt-0.5">
                         Aparelho: <span className="text-[#16181D]">{latestUnreadOrder.deviceModel}</span>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-[15px] font-extrabold text-[#B01E23] tabular-nums">
+                      <div className="text-[15px] font-semibold text-[#B01E23] tabular-nums">
                         {latestUnreadOrder.total > 0
                           ? formatBRLCents(latestUnreadOrder.total)
                           : 'Sob orçamento'}
                       </div>
                       {latestUnreadOrder.pin && (
-                        <div className="text-[11px] font-bold text-[#5F6368] tabular-nums">
+                        <div className="text-[13px] font-semibold text-[#5F6368] tabular-nums">
                           PIN {latestUnreadOrder.pin}
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-1.5 pt-1.5 border-t border-[#ECEDF0] text-[12px]">
+                  <div className="grid grid-cols-1 gap-1.5 pt-1.5 border-t border-[#ECEDF0] text-[13px]">
                     <div className="flex items-center gap-1.5 text-[#374151]">
                       <User size={13} className="text-[#A62632] shrink-0" />
-                      <span className="font-bold text-[#16181D]">{latestUnreadOrder.clientName}</span>
+                      <span className="font-semibold text-[#16181D]">{latestUnreadOrder.clientName}</span>
                       {latestUnreadOrder.clientPhone && (
                         <span className="text-[#5F6368] tabular-nums">
                           · {formatPhoneBR(latestUnreadOrder.clientPhone)}
@@ -1193,7 +1193,7 @@ export function StoreAdminApp({
                       </span>
                     </div>
                     {latestUnreadOrder.quoteNote && (
-                      <div className="rounded-[10px] bg-[#F8F9FA] border border-[#E5E7EB] px-2.5 py-1.5 text-[12px] text-[#374151]">
+                      <div className="rounded-[10px] bg-[#F8F9FA] border border-[#E5E7EB] px-2.5 py-1.5 text-[13px] text-[#374151]">
                         <strong className="text-[#16181D]">Obs. do cliente:</strong>{' '}
                         {latestUnreadOrder.quoteNote}
                       </div>
@@ -1207,7 +1207,7 @@ export function StoreAdminApp({
                         onClick={() =>
                           handleAdvanceWithWhatsApp(latestUnreadOrder.id, 'diagnostico')
                         }
-                        className="flex-1 h-[40px] rounded-[11px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[13px] font-bold transition-colors"
+                        className="flex-1 h-[40px] rounded-[11px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-[14px] font-medium transition-colors"
                       >
                         Aceitar pedido
                       </button>
@@ -1218,14 +1218,14 @@ export function StoreAdminApp({
                         markOrderNotificationRead(latestUnreadOrder.id);
                         setSelectedOrderId(latestUnreadOrder.id);
                       }}
-                      className="flex-1 h-[40px] rounded-[11px] border border-[#D5D8DF] bg-white hover:bg-[#FAFAFB] text-[#16181D] text-[13px] font-bold transition-colors"
+                      className="flex-1 h-[40px] rounded-[11px] border border-[#D5D8DF] bg-white hover:bg-[#FAFAFB] text-[#16181D] text-[14px] font-medium transition-colors"
                     >
                       Ver pedido completo
                     </button>
                     <button
                       type="button"
                       onClick={() => setNotificationsOpen(true)}
-                      className="h-[40px] px-3 rounded-[11px] border border-[#E3E4E8] bg-[#FAFAFB] text-[#5F6368] hover:text-[#16181D] text-[12.5px] font-bold shrink-0"
+                      className="h-[40px] px-3 rounded-[11px] border border-[#E3E4E8] bg-[#FAFAFB] text-[#5F6368] hover:text-[#16181D] text-[14px] font-medium shrink-0"
                     >
                       Todas
                     </button>
@@ -1237,34 +1237,34 @@ export function StoreAdminApp({
             {/* 4 indicadores */}
             <div className="grid grid-cols-2 gap-2.5">
               <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3">
-                <div className="text-[12px] text-[#5F6368] font-semibold">
+                <div className="text-[13px] text-[#5F6368] font-semibold">
                   Pedidos hoje
                 </div>
-                <div className="text-[26px] font-extrabold mt-1 tabular-nums">
+                <div className="text-[28px] font-semibold mt-1 tabular-nums">
                   {ordersToday.length}
                 </div>
               </div>
               <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3">
-                <div className="text-[12px] text-[#5F6368] font-semibold">
+                <div className="text-[13px] text-[#5F6368] font-semibold">
                   Faturamento hoje
                 </div>
-                <div className="text-[24px] font-extrabold mt-1 tabular-nums truncate">
+                <div className="text-[24px] font-semibold mt-1 tabular-nums truncate">
                   {formatBRL(revenueToday)}
                 </div>
               </div>
               <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3">
-                <div className="text-[12px] text-[#5F6368] font-semibold">
+                <div className="text-[13px] text-[#5F6368] font-semibold">
                   Em reparo
                 </div>
-                <div className="text-[26px] font-extrabold mt-1 tabular-nums">
+                <div className="text-[28px] font-semibold mt-1 tabular-nums">
                   {inRepairCount}
                 </div>
               </div>
               <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3">
-                <div className="text-[12px] text-[#5F6368] font-semibold">
+                <div className="text-[13px] text-[#5F6368] font-semibold">
                   Avaliação
                 </div>
-                <div className="text-[26px] font-extrabold mt-1 text-[#B26A00] tabular-nums">
+                <div className="text-[28px] font-semibold mt-1 text-[#B26A00] tabular-nums">
                   {currentStore.rating ? `★ ${currentStore.rating.toFixed(1)}` : '—'}
                 </div>
               </div>
@@ -1288,11 +1288,11 @@ export function StoreAdminApp({
                     key={st.id}
                     type="button"
                     onClick={() => setStatusFilter(st.id)}
-                    className={`h-[44px] px-4 rounded-[22px] text-[14px] font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors ${
-                      active
-                        ? 'bg-[#16181D] text-white'
-                        : 'bg-white border border-[#E3E4E8] text-[#16181D]'
-                    }`}
+                    className={`h-[44px] px-4 rounded-[22px] text-[14px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+ active
+ ? 'bg-[#16181D] text-white'
+ : 'bg-white border border-[#E3E4E8] text-[#16181D]'
+ }`}
                   >
                     <Icon size={15} strokeWidth={2.1} className="shrink-0" />
                     <span>{st.label}</span>
@@ -1318,7 +1318,7 @@ export function StoreAdminApp({
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full h-[46px] px-4 rounded-[14px] border border-[#D5D8DF] bg-white hover:bg-[#F6F6F6] text-[#16181D] text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                      className="w-full h-[46px] px-4 rounded-[14px] border border-[#D5D8DF] bg-white hover:bg-[#F6F6F6] text-[#16181D] text-[14px] font-medium inline-flex items-center justify-center gap-2 transition-colors"
                     >
                       <WhatsAppIcon className="w-4 h-4 text-[#0E7A3E] shrink-0" />
                       <span>Divulgar minha loja no WhatsApp</span>
@@ -1342,11 +1342,11 @@ export function StoreAdminApp({
                         className="w-full text-left"
                       >
                         <div className="flex justify-between items-center gap-2">
-                          <div className="text-[15px] font-bold truncate tabular-nums">
+                          <div className="text-[15px] font-semibold truncate tabular-nums">
                             Pedido #{ord.code} · {ord.serviceName}
                           </div>
                           <span
-                            className={`text-[11px] font-bold px-2 py-0.5 rounded-[8px] shrink-0 ${badge.bg} ${badge.text}`}
+                            className={`text-[13px] font-semibold px-2 py-0.5 rounded-[8px] shrink-0 ${badge.bg} ${badge.text}`}
                           >
                             {ORDER_STATUS_LABEL[ord.status]}
                           </span>
@@ -1362,7 +1362,7 @@ export function StoreAdminApp({
                           <button
                             type="button"
                             onClick={() => handleAdvanceWithWhatsApp(ord.id, 'diagnostico')}
-                            className="flex-1 h-[44px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                            className="flex-1 h-[44px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium"
                           >
                             Aceitar
                           </button>
@@ -1374,7 +1374,7 @@ export function StoreAdminApp({
                               setQuoteEta(ord.estimatedDeliveryLabel);
                               setQuoteNote(ord.quoteNote ?? '');
                             }}
-                            className="flex-1 h-[44px] rounded-[12px] border border-[#E3E4E8] bg-white text-[#16181D] text-[14px] font-semibold"
+                            className="flex-1 h-[44px] rounded-[12px] border border-[#E3E4E8] bg-white text-[#16181D] text-[14px] font-medium"
                           >
                             Enviar orçamento
                           </button>
@@ -1390,15 +1390,15 @@ export function StoreAdminApp({
             {currentStore.plan === 'gratis' && (
               <div className="mt-3 rounded-[14px] bg-[#16181D] text-white px-3.5 py-3 flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-[14px] font-bold">Premium</div>
-                  <div className="text-[12px] opacity-85 mt-0.5">
+                  <div className="text-[14px] font-semibold">Premium</div>
+                  <div className="text-[13px] opacity-85 mt-0.5">
                     Destaque no app, cupons e relatórios
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPremiumModalOpen(true)}
-                  className="h-[44px] px-3.5 rounded-[12px] bg-white text-[#16181D] text-[13px] font-bold shrink-0"
+                  className="h-[44px] px-3.5 rounded-[12px] bg-white text-[#16181D] text-[14px] font-medium shrink-0"
                 >
                   Conhecer
                 </button>
@@ -1412,10 +1412,10 @@ export function StoreAdminApp({
       {tab === 'pedidos' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           <div className="bg-white px-4 zunet-header-safe-top pb-3.5 border-b border-[#ECEDF0] shrink-0">
-            <div className="text-[12px] text-[#5F6368] font-semibold">
+            <div className="text-[13px] text-[#5F6368] font-semibold">
               {currentStore.name}
             </div>
-            <div className="text-[20px] font-extrabold tracking-[-0.5px]">
+            <div className="text-[22px] font-semibold tracking-[-0.02em]">
               Todos os pedidos
             </div>
           </div>
@@ -1438,11 +1438,11 @@ export function StoreAdminApp({
                     key={st.id}
                     type="button"
                     onClick={() => setStatusFilter(st.id)}
-                    className={`h-[44px] px-4 rounded-[22px] text-[14px] font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors ${
-                      statusFilter === st.id
-                        ? 'bg-[#16181D] text-white'
-                        : 'bg-white border border-[#E3E4E8] text-[#16181D]'
-                    }`}
+                    className={`h-[44px] px-4 rounded-[22px] text-[14px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+ statusFilter === st.id
+ ? 'bg-[#16181D] text-white'
+ : 'bg-white border border-[#E3E4E8] text-[#16181D]'
+ }`}
                   >
                     <Icon size={15} strokeWidth={2.1} className="shrink-0" />
                     <span>{st.label}</span>
@@ -1468,11 +1468,11 @@ export function StoreAdminApp({
                       className="w-full text-left bg-white border border-[#E3E4E8] rounded-[14px] p-3.5"
                     >
                       <div className="flex justify-between items-center gap-2">
-                        <div className="text-[15px] font-bold truncate tabular-nums">
+                        <div className="text-[15px] font-semibold truncate tabular-nums">
                           #{ord.code} · {ord.serviceName}
                         </div>
                         <span
-                          className={`text-[11px] font-bold px-2 py-0.5 rounded-[8px] shrink-0 ${badge.bg} ${badge.text}`}
+                          className={`text-[13px] font-semibold px-2 py-0.5 rounded-[8px] shrink-0 ${badge.bg} ${badge.text}`}
                         >
                           {ORDER_STATUS_LABEL[ord.status]}
                         </span>
@@ -1480,7 +1480,7 @@ export function StoreAdminApp({
                       <div className="text-[13px] text-[#5F6368] mt-1">
                         {ord.clientName} · {ord.deviceModel}
                       </div>
-                      <div className="text-[13px] font-bold text-[#16181D] mt-1.5 tabular-nums">
+                      <div className="text-[13px] font-semibold text-[#16181D] mt-1.5 tabular-nums">
                         {formatBRL(ord.total)} · {ord.warrantyDays} dias de garantia
                       </div>
                     </button>
@@ -1498,17 +1498,17 @@ export function StoreAdminApp({
           <div className="bg-white px-4 zunet-header-safe-top pb-3.5 border-b border-[#ECEDF0] shrink-0">
             <div className="flex items-center justify-between gap-2 h-[44px]">
               <div className="min-w-0">
-                <div className="text-[12px] text-[#5F6368] font-semibold truncate">
+                <div className="text-[13px] text-[#5F6368] font-semibold truncate">
                   {currentStore.name}
                 </div>
-                <div className="text-[20px] font-extrabold tracking-[-0.5px]">
+                <div className="text-[22px] font-semibold tracking-[-0.02em]">
                   Catálogo de serviços
                 </div>
               </div>
               <button
                 type="button"
                 onClick={openNewServiceModal}
-                className="h-[44px] px-3.5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold shrink-0"
+                className="h-[44px] px-3.5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium shrink-0"
               >
                 + Novo
               </button>
@@ -1526,11 +1526,11 @@ export function StoreAdminApp({
                     key={cat}
                     type="button"
                     onClick={() => setCatalogFilter(cat)}
-                    className={`h-[44px] px-4 rounded-[22px] text-[14px] font-semibold whitespace-nowrap shrink-0 ${
-                      active
-                        ? 'bg-[#16181D] text-white'
-                        : 'bg-white border border-[#E3E4E8] text-[#16181D]'
-                    }`}
+                    className={`h-[44px] px-4 rounded-[22px] text-[14px] font-medium whitespace-nowrap shrink-0 ${
+ active
+ ? 'bg-[#16181D] text-white'
+ : 'bg-white border border-[#E3E4E8] text-[#16181D]'
+ }`}
                   >
                     {cat}
                   </button>
@@ -1548,7 +1548,7 @@ export function StoreAdminApp({
                       <button
                         type="button"
                         onClick={openNewServiceModal}
-                        className="w-full h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold flex items-center justify-center gap-1.5"
+                        className="w-full h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium flex items-center justify-center gap-1.5"
                       >
                         <Plus size={18} /> Cadastrar serviço
                       </button>
@@ -1568,10 +1568,10 @@ export function StoreAdminApp({
                           onClick={() => openEditServiceModal(srv)}
                           className="text-left min-w-0 flex-1"
                         >
-                          <h3 className="text-[14px] leading-tight font-bold text-[#16181D] line-clamp-2">
+                          <h3 className="text-[16px] leading-tight font-semibold text-[#16181D] line-clamp-2">
                             {srv.name}
                           </h3>
-                          <p className="text-[11px] text-[#5F6368] mt-1 line-clamp-2">
+                          <p className="text-[13px] text-[#5F6368] mt-1 line-clamp-2">
                             {srv.deviceModel}
                           </p>
                         </button>
@@ -1585,36 +1585,36 @@ export function StoreAdminApp({
                         >
                           <span
                             className={`w-[32px] h-[19px] rounded-full relative transition-colors block ${
-                              srv.active ? 'bg-[#1B9A47]' : 'bg-[#C5C8CF]'
-                            }`}
+ srv.active ? 'bg-[#1B9A47]' : 'bg-[#C5C8CF]'
+ }`}
                           >
                             <span
                               className={`absolute top-[2px] w-[15px] h-[15px] rounded-full bg-white transition-all ${
-                                srv.active ? 'right-[2px]' : 'left-[2px]'
-                              }`}
+ srv.active ? 'right-[2px]' : 'left-[2px]'
+ }`}
                             />
                           </span>
                         </button>
                       </div>
 
                       <div className="flex flex-wrap gap-1.5 mt-2.5">
-                        <span className="text-[10px] leading-4 bg-[#F4F5F7] text-[#5F6368] px-2 py-0.5 rounded-full">
+                        <span className="text-[13px] leading-4 bg-[#F4F5F7] text-[#5F6368] px-2 py-0.5 rounded-full">
                           {srv.estimatedTime}
                         </span>
-                        <span className="text-[10px] leading-4 bg-[#EAF6EE] text-[#17692F] px-2 py-0.5 rounded-full font-semibold">
+                        <span className="text-[13px] leading-4 bg-[#EAF6EE] text-[#17692F] px-2 py-0.5 rounded-full font-semibold">
                           {srv.warrantyDays} dias de garantia
                         </span>
                       </div>
                     </div>
 
                     <div className="mt-3 pt-2.5 border-t border-[#F0F1F4] flex flex-col gap-2">
-                      <span className="text-[16px] font-extrabold text-[#16181D] tabular-nums">
+                      <span className="text-[16px] font-semibold text-[#16181D] tabular-nums">
                         {formatBRL(srv.price)}
                       </span>
                       <button
                         type="button"
                         onClick={() => openEditServiceModal(srv)}
-                        className="w-full min-h-[36px] bg-[#B91C3C] text-white text-[12px] font-semibold py-2 rounded-[11px]"
+                        className="w-full min-h-[36px] bg-[#B91C3C] text-white text-[14px] font-medium py-2 rounded-[11px]"
                       >
                         Editar serviço
                       </button>
@@ -1631,32 +1631,32 @@ export function StoreAdminApp({
       {tab === 'financeiro' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           <div className="bg-white px-4 zunet-header-safe-top pb-3.5 border-b border-[#ECEDF0] shrink-0">
-            <div className="text-[12px] text-[#5F6368] font-semibold">
+            <div className="text-[13px] text-[#5F6368] font-semibold">
               {currentStore.name}
             </div>
-            <div className="text-[20px] font-extrabold tracking-[-0.5px]">
+            <div className="text-[22px] font-semibold tracking-[-0.02em]">
               Financeiro
             </div>
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3.5 pb-6 space-y-3">
             <div className="bg-[#16181D] text-white rounded-[16px] p-4">
-              <div className="text-[12px] opacity-80 font-semibold">
+              <div className="text-[13px] opacity-80 font-semibold">
                 Receita líquida estimada (mês)
               </div>
-              <div className="text-[28px] font-extrabold mt-1 tabular-nums">
+              <div className="text-[28px] font-semibold mt-1 tabular-nums">
                 {formatBRL(netRevenue)}
               </div>
-              <div className="flex gap-4 mt-3 pt-3 border-t border-white/15 text-[12px]">
+              <div className="flex gap-4 mt-3 pt-3 border-t border-white/15 text-[13px]">
                 <div>
                   <div className="opacity-75">Bruto</div>
-                  <div className="font-bold tabular-nums mt-0.5">
+                  <div className="font-semibold tabular-nums mt-0.5">
                     {formatBRL(totalMonthRevenue)}
                   </div>
                 </div>
                 <div>
                   <div className="opacity-75">Comissão ({commissionRate}%)</div>
-                  <div className="font-bold tabular-nums mt-0.5">
+                  <div className="font-semibold tabular-nums mt-0.5">
                     - {formatBRL(commissionAmount)}
                   </div>
                 </div>
@@ -1668,17 +1668,17 @@ export function StoreAdminApp({
                 <div className="flex items-center gap-3 min-w-0">
                   <StoreAvatar store={currentStore} size="md" />
                   <div className="min-w-0">
-                    <div className="text-[14px] font-bold text-[#16181D]">
+                    <div className="text-[14px] font-semibold text-[#16181D]">
                       Foto / Logo da loja
                     </div>
-                    <div className="text-[12px] text-[#5F6368]">
+                    <div className="text-[13px] text-[#5F6368]">
                       Exibida para os clientes no app ZUNET
                     </div>
                   </div>
                 </div>
               </div>
               <div className="flex gap-2">
-                <label className="flex-1 h-[42px] px-3.5 rounded-[12px] bg-[var(--brand)] text-white text-[13px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                <label className="flex-1 h-[42px] px-3.5 rounded-[12px] bg-[var(--brand)] text-white text-[13px] font-medium flex items-center justify-center gap-1.5 cursor-pointer">
                   <Upload size={15} />
                   <span>{currentStore.logoUrl ? 'Trocar foto da logo' : 'Adicionar foto da logo'}</span>
                   <input
@@ -1695,7 +1695,7 @@ export function StoreAdminApp({
                       updateStoreLogo(currentStore.id, undefined);
                       showToast('Foto da logo removida.');
                     }}
-                    className="h-[42px] px-3 rounded-[12px] border border-[#E3E4E8] bg-white text-[#5F6368] text-[13px] font-semibold flex items-center justify-center gap-1 shrink-0"
+                    className="h-[42px] px-3 rounded-[12px] border border-[#E3E4E8] bg-white text-[#5F6368] text-[14px] font-medium flex items-center justify-center gap-1 shrink-0"
                   >
                     <Trash2 size={14} />
                     <span>Remover</span>
@@ -1706,28 +1706,28 @@ export function StoreAdminApp({
 
             <div className="bg-white border border-[#E3E4E8] rounded-[14px] p-3.5 flex items-center justify-between gap-3">
               <div>
-                <div className="text-[12px] text-[#5F6368] font-semibold">
+                <div className="text-[13px] text-[#5F6368] font-semibold">
                   Seu plano atual
                 </div>
-                <div className="text-[16px] font-extrabold mt-0.5">
+                <div className="text-[16px] font-semibold mt-0.5">
                   {activePlan?.name ?? getPlanLabel(currentStore.plan)} ·{' '}
                   {formatBRLCents(activePlan?.monthlyPrice ?? 0)}/mês
                 </div>
-                <div className="text-[12px] text-[#5F6368] mt-0.5">
+                <div className="text-[13px] text-[#5F6368] mt-0.5">
                   Comissão de {commissionRate}% por pedido
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => (onOpenPlans ? onOpenPlans() : setPremiumModalOpen(true))}
-                className="h-[44px] px-3.5 rounded-[12px] bg-[var(--brand)] text-white text-[13px] font-bold shrink-0"
+                className="h-[44px] px-3.5 rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium shrink-0"
               >
                 Ver planos
               </button>
             </div>
 
             <div>
-              <div className="text-[14px] font-bold mb-2">
+              <div className="text-[14px] font-semibold mb-2">
                 Cobranças da loja
               </div>
               {storeInvoices.length === 0 ? (
@@ -1741,25 +1741,25 @@ export function StoreAdminApp({
                     <div
                       key={inv.id}
                       className={`px-3.5 py-3 flex items-center justify-between text-[14px] ${
-                        idx > 0 ? 'border-t border-[#F0F1F4]' : ''
-                      }`}
+ idx > 0 ? 'border-t border-[#F0F1F4]' : ''
+ }`}
                     >
                       <div>
-                        <div className="font-bold capitalize">
+                        <div className="font-semibold capitalize">
                           Plano {inv.plan} · {formatBRL(inv.amount)}
                         </div>
-                        <div className="text-[12px] text-[#5F6368]">
+                        <div className="text-[13px] text-[#5F6368]">
                           Vencimento {inv.dueDate}
                         </div>
                       </div>
                       <span
-                        className={`text-[13px] font-bold ${
-                          inv.status === 'pago'
-                            ? 'text-[#17692F]'
-                            : inv.status === 'atrasado'
-                            ? 'text-[#A8203A]'
-                            : 'text-[#8A5300]'
-                        }`}
+                        className={`text-[13px] font-semibold ${
+ inv.status === 'pago'
+ ? 'text-[#17692F]'
+ : inv.status === 'atrasado'
+ ? 'text-[#A8203A]'
+ : 'text-[#8A5300]'
+ }`}
                       >
                         {inv.status === 'pago'
                           ? 'Pago'
@@ -1776,7 +1776,7 @@ export function StoreAdminApp({
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full h-[48px] rounded-[14px] border border-[#E3E4E8] bg-white text-[#A8203A] text-[15px] font-bold flex items-center justify-center gap-2"
+              className="w-full h-[48px] rounded-[14px] border border-[#E3E4E8] bg-white text-[#A8203A] text-[15px] font-medium flex items-center justify-center gap-2"
             >
               <LogOut size={18} /> Sair da conta da loja
             </button>
@@ -1818,10 +1818,10 @@ export function StoreAdminApp({
         data-theme-static="true"
         aria-label="Navegação do painel da loja"
         className={`shrink-0 w-full h-[76px] pb-[env(safe-area-inset-bottom)] border-t flex px-1 pt-1.5 z-30 transition-colors duration-200 ${
-          isDarkTheme
-            ? 'bg-[#111115] border-[#27272F]'
-            : 'bg-[#FFFFFF] border-[#E4E4E7] shadow-[0_-2px_10px_rgba(22,24,29,0.04)]'
-        }`}
+ isDarkTheme
+ ? 'bg-[#111115] border-[#27272F]'
+ : 'bg-[#FFFFFF] border-[#E4E4E7] shadow-[0_-2px_10px_rgba(22,24,29,0.04)]'
+ }`}
       >
         {(
           [
@@ -1839,15 +1839,15 @@ export function StoreAdminApp({
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`flex-1 min-w-0 h-[54px] flex flex-col items-center justify-center gap-1 text-[10.5px] whitespace-nowrap ${
-                active
-                  ? isDarkTheme
-                    ? 'font-bold text-[#F87171]'
-                    : 'font-bold text-[#B01E23]'
-                  : isDarkTheme
-                  ? 'font-semibold text-[#A1A1AA]'
-                  : 'font-semibold text-[#5F6368]'
-              }`}
+              className={`flex-1 min-w-0 h-[54px] flex flex-col items-center justify-center gap-1 text-[14px] whitespace-nowrap ${
+ active
+ ? isDarkTheme
+ ? 'font-medium text-[#F87171]'
+ : 'font-medium text-[#B01E23]'
+ : isDarkTheme
+ ? 'font-medium text-[#A1A1AA]'
+ : 'font-medium text-[#5F6368]'
+ }`}
             >
               {item.icon}
               <span className="truncate">{item.label}</span>
@@ -1860,7 +1860,7 @@ export function StoreAdminApp({
       {quoteOrder && (
         <div className="absolute inset-0 bg-black/45 z-40 flex items-end">
           <div className="w-full bg-white rounded-t-[20px] p-4 pb-6 space-y-3">
-            <div className="text-[17px] font-extrabold">
+            <div className="text-[18px] font-semibold">
               Enviar orçamento · #{quoteOrder.code}
             </div>
             <label className="block">
@@ -1896,7 +1896,7 @@ export function StoreAdminApp({
               <button
                 type="button"
                 onClick={() => setQuoteOrder(null)}
-                className="flex-1 h-[48px] rounded-[12px] border border-[#D5D8DF] text-[14px] font-semibold"
+                className="flex-1 h-[48px] rounded-[12px] border border-[#D5D8DF] text-[14px] font-medium"
               >
                 Cancelar
               </button>
@@ -1912,7 +1912,7 @@ export function StoreAdminApp({
                   setQuoteOrder(null);
                   showToast('Orçamento enviado ao cliente.');
                 }}
-                className="flex-[1.5] h-[48px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                className="flex-[1.5] h-[48px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium"
               >
                 Enviar orçamento
               </button>
@@ -1929,7 +1929,7 @@ export function StoreAdminApp({
             className="w-full bg-white rounded-t-[20px] p-4 pb-6 space-y-3 max-h-[85%] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
-              <div className="text-[17px] font-extrabold">
+              <div className="text-[18px] font-semibold">
                 {editingService ? 'Editar serviço' : 'Novo serviço'}
               </div>
               {editingService && (
@@ -2035,13 +2035,13 @@ export function StoreAdminApp({
               <button
                 type="button"
                 onClick={() => setServiceModalOpen(false)}
-                className="flex-1 h-[48px] rounded-[12px] border border-[#D5D8DF] text-[14px] font-semibold"
+                className="flex-1 h-[48px] rounded-[12px] border border-[#D5D8DF] text-[14px] font-medium"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="flex-[1.5] h-[48px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                className="flex-[1.5] h-[48px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium"
               >
                 Salvar
               </button>
@@ -2054,7 +2054,7 @@ export function StoreAdminApp({
       {premiumModalOpen && (
         <div className="absolute inset-0 bg-black/45 z-40 flex items-end">
           <div className="w-full bg-white rounded-t-[20px] p-4 pb-6 space-y-3">
-            <div className="text-[18px] font-extrabold">
+            <div className="text-[18px] font-semibold">
               Plano {recommendedPlan?.name ?? 'Profissional'} ·{' '}
               {formatBRLCents(recommendedPlan?.monthlyPrice ?? 59.9)}/mês
             </div>
@@ -2065,7 +2065,7 @@ export function StoreAdminApp({
               <button
                 type="button"
                 onClick={() => setPremiumModalOpen(false)}
-                className="flex-1 h-[48px] rounded-[12px] border border-[#D5D8DF] text-[14px] font-semibold"
+                className="flex-1 h-[48px] rounded-[12px] border border-[#D5D8DF] text-[14px] font-medium"
               >
                 Agora não
               </button>
@@ -2076,7 +2076,7 @@ export function StoreAdminApp({
                   setPremiumModalOpen(false);
                   showToast('Plano atualizado para Profissional.');
                 }}
-                className="flex-[1.6] h-[48px] rounded-[12px] bg-[#991B1B] text-white text-[14px] font-bold"
+                className="flex-[1.6] h-[48px] rounded-[12px] bg-[#991B1B] text-white text-[14px] font-medium"
               >
                 Ativar Profissional
               </button>
@@ -2093,7 +2093,7 @@ export function StoreAdminApp({
             className="w-full bg-white rounded-t-[20px] p-4 pb-6 space-y-3 max-h-[88%] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
-              <div className="text-[17px] font-extrabold text-[#16181D]">
+              <div className="text-[18px] font-semibold text-[#16181D]">
                 Perfil comercial e configurações
               </div>
               <button
@@ -2107,7 +2107,7 @@ export function StoreAdminApp({
             </div>
 
             <label className="block">
-              <span className="text-[12px] font-bold text-[#5F6368]">Nome da loja</span>
+              <span className="text-[13px] font-semibold text-[#5F6368]">Nome da loja</span>
               <input
                 type="text"
                 required
@@ -2118,7 +2118,7 @@ export function StoreAdminApp({
             </label>
 
             <label className="block">
-              <span className="text-[12px] font-bold text-[#5F6368]">WhatsApp de atendimento</span>
+              <span className="text-[13px] font-semibold text-[#5F6368]">WhatsApp de atendimento</span>
               <input
                 type="text"
                 value={profWhatsapp}
@@ -2128,7 +2128,7 @@ export function StoreAdminApp({
             </label>
 
             <label className="block">
-              <span className="text-[12px] font-bold text-[#5F6368]">Endereço</span>
+              <span className="text-[13px] font-semibold text-[#5F6368]">Endereço</span>
               <input
                 type="text"
                 value={profAddress}
@@ -2139,7 +2139,7 @@ export function StoreAdminApp({
 
             <div className="grid grid-cols-2 gap-2.5">
               <label className="block">
-                <span className="text-[12px] font-bold text-[#5F6368]">Bairro</span>
+                <span className="text-[13px] font-semibold text-[#5F6368]">Bairro</span>
                 <input
                   type="text"
                   value={profNeighborhood}
@@ -2148,7 +2148,7 @@ export function StoreAdminApp({
                 />
               </label>
               <label className="block">
-                <span className="text-[12px] font-bold text-[#5F6368]">Especialidade</span>
+                <span className="text-[13px] font-semibold text-[#5F6368]">Especialidade</span>
                 <input
                   type="text"
                   value={profCategory}
@@ -2158,7 +2158,7 @@ export function StoreAdminApp({
               </label>
             </div>
 
-            <label className="flex items-center gap-2.5 text-[13.5px] font-semibold text-[#16181D] pt-1">
+            <label className="flex items-center gap-2.5 text-[14px] font-medium text-[#16181D] pt-1">
               <input
                 type="checkbox"
                 checked={profFreeDelivery}
@@ -2180,13 +2180,13 @@ export function StoreAdminApp({
               <button
                 type="button"
                 onClick={() => setProfileModalOpen(false)}
-                className="flex-1 h-[46px] rounded-[12px] border border-[#D5D8DF] text-[14px] font-semibold"
+                className="flex-1 h-[46px] rounded-[12px] border border-[#D5D8DF] text-[14px] font-medium"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="flex-[1.5] h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                className="flex-[1.5] h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium"
               >
                 Salvar perfil
               </button>
@@ -2214,10 +2214,10 @@ export function StoreAdminApp({
                   <Bell size={18} strokeWidth={2.2} />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-[16px] font-extrabold text-[#16181D] leading-tight">
+                  <h2 className="text-[18px] font-semibold text-[#16181D] leading-tight">
                     Notificações de pedidos
                   </h2>
-                  <p className="text-[12px] text-[#5F6368] truncate">
+                  <p className="text-[13px] text-[#5F6368] truncate">
                     {unreadNotificationsCount > 0
                       ? `${unreadNotificationsCount} pedido(s) aguardando leitura`
                       : 'Todos os pedidos foram visualizados'}
@@ -2239,22 +2239,22 @@ export function StoreAdminApp({
                 <button
                   type="button"
                   onClick={() => setNotifFilter('nao_lidas')}
-                  className={`h-[34px] px-3 rounded-[10px] text-[12.5px] font-bold transition-colors ${
-                    notifFilter === 'nao_lidas'
-                      ? 'bg-[#16181D] text-white'
-                      : 'bg-white border border-[#E3E4E8] text-[#5F6368]'
-                  }`}
+                  className={`h-[34px] px-3 rounded-[10px] text-[14px] font-medium transition-colors ${
+ notifFilter === 'nao_lidas'
+ ? 'bg-[#16181D] text-white'
+ : 'bg-white border border-[#E3E4E8] text-[#5F6368]'
+ }`}
                 >
                   Não lidas ({unreadNotificationsCount})
                 </button>
                 <button
                   type="button"
                   onClick={() => setNotifFilter('todas')}
-                  className={`h-[34px] px-3 rounded-[10px] text-[12.5px] font-bold transition-colors ${
-                    notifFilter === 'todas'
-                      ? 'bg-[#16181D] text-white'
-                      : 'bg-white border border-[#E3E4E8] text-[#5F6368]'
-                  }`}
+                  className={`h-[34px] px-3 rounded-[10px] text-[14px] font-medium transition-colors ${
+ notifFilter === 'todas'
+ ? 'bg-[#16181D] text-white'
+ : 'bg-white border border-[#E3E4E8] text-[#5F6368]'
+ }`}
                 >
                   Todas ({storeOrders.length})
                 </button>
@@ -2263,7 +2263,7 @@ export function StoreAdminApp({
                 <button
                   type="button"
                   onClick={markAllOrderNotificationsRead}
-                  className="text-[12px] font-bold text-[#A62632] hover:underline shrink-0"
+                  className="text-[14px] font-medium text-[#A62632] hover:underline shrink-0"
                 >
                   Marcar lidas
                 </button>
@@ -2273,12 +2273,12 @@ export function StoreAdminApp({
             <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3 bg-[#FAFAFB]">
               {filteredNotificationOrders.length === 0 ? (
                 <div className="rounded-[14px] border border-[#E3E4E8] bg-white p-6 text-center">
-                  <div className="text-[14px] font-bold text-[#16181D]">
+                  <div className="text-[14px] font-semibold text-[#16181D]">
                     {notifFilter === 'nao_lidas'
                       ? 'Nenhuma notificação pendente'
                       : 'Nenhum pedido recebido ainda'}
                   </div>
-                  <p className="text-[12.5px] text-[#5F6368] mt-1">
+                  <p className="text-[13px] text-[#5F6368] mt-1">
                     Quando um cliente fizer um pedido ou orçamento para {currentStore.name}, o pedido completo aparecerá aqui.
                   </p>
                 </div>
@@ -2290,10 +2290,10 @@ export function StoreAdminApp({
                     <div
                       key={ord.id}
                       className={`rounded-[14px] border bg-white p-3.5 space-y-2.5 transition-colors ${
-                        isUnread
-                          ? 'border-[#F2C6CB] shadow-[0_2px_12px_rgba(176,30,35,0.08)]'
-                          : 'border-[#E3E4E8]'
-                      }`}
+ isUnread
+ ? 'border-[#F2C6CB] shadow-[0_2px_12px_rgba(176,30,35,0.08)]'
+ : 'border-[#E3E4E8]'
+ }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -2304,16 +2304,16 @@ export function StoreAdminApp({
                                 aria-label="Não lida"
                               />
                             )}
-                            <span className="text-[14px] font-extrabold text-[#16181D] tabular-nums">
+                            <span className="text-[14px] font-semibold text-[#16181D] tabular-nums">
                               Pedido #{ord.code}
                             </span>
                             <span
-                              className={`text-[10.5px] font-bold px-2 py-0.5 rounded-[7px] ${badge.bg} ${badge.text}`}
+                              className={`text-[13px] font-semibold px-2 py-0.5 rounded-[7px] ${badge.bg} ${badge.text}`}
                             >
                               {ORDER_STATUS_LABEL[ord.status]}
                             </span>
                           </div>
-                          <div className="text-[11.5px] text-[#5F6368] mt-0.5">
+                          <div className="text-[13px] text-[#5F6368] mt-0.5">
                             {formatShortDate(ord.createdAt)}
                             {ord.statusHistory[0]?.timestamp
                               ? ` · ${ord.statusHistory[0].timestamp}`
@@ -2321,29 +2321,29 @@ export function StoreAdminApp({
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="text-[14.5px] font-extrabold text-[#B01E23] tabular-nums">
+                          <div className="text-[15px] font-semibold text-[#B01E23] tabular-nums">
                             {ord.total > 0 ? formatBRLCents(ord.total) : 'Sob orçamento'}
                           </div>
                           {ord.pin && (
-                            <div className="text-[11px] font-bold text-[#5F6368] tabular-nums">
+                            <div className="text-[13px] font-semibold text-[#5F6368] tabular-nums">
                               PIN {ord.pin}
                             </div>
                           )}
                         </div>
                       </div>
 
-                      <div className="rounded-[11px] bg-[#FAFAFB] border border-[#ECEDF0] p-2.5 space-y-1.5 text-[12px] text-[#374151]">
+                      <div className="rounded-[11px] bg-[#FAFAFB] border border-[#ECEDF0] p-2.5 space-y-1.5 text-[13px] text-[#374151]">
                         <div>
-                          <span className="font-bold text-[#16181D]">Produto/Serviço:</span>{' '}
+                          <span className="font-semibold text-[#16181D]">Produto/Serviço:</span>{' '}
                           {ord.serviceName}
                         </div>
                         <div>
-                          <span className="font-bold text-[#16181D]">Aparelho:</span>{' '}
+                          <span className="font-semibold text-[#16181D]">Aparelho:</span>{' '}
                           {ord.deviceModel}
                         </div>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <User size={12} className="text-[#A62632] shrink-0" />
-                          <span className="font-bold text-[#16181D]">{ord.clientName}</span>
+                          <span className="font-semibold text-[#16181D]">{ord.clientName}</span>
                           {ord.clientPhone && (
                             <span className="inline-flex items-center gap-1 text-[#5F6368] tabular-nums">
                               <Phone size={11} className="shrink-0" />
@@ -2371,7 +2371,7 @@ export function StoreAdminApp({
                         </div>
                         {ord.quoteNote && (
                           <div className="pt-1 border-t border-[#E5E7EB]">
-                            <span className="font-bold text-[#16181D]">Observação:</span>{' '}
+                            <span className="font-semibold text-[#16181D]">Observação:</span>{' '}
                             {ord.quoteNote}
                           </div>
                         )}
@@ -2385,7 +2385,7 @@ export function StoreAdminApp({
                               setNotificationsOpen(false);
                               handleAdvanceWithWhatsApp(ord.id, 'diagnostico');
                             }}
-                            className="flex-1 h-[38px] rounded-[10px] bg-[var(--brand)] text-white text-[12.5px] font-bold"
+                            className="flex-1 h-[38px] rounded-[10px] bg-[var(--brand)] text-white text-[14px] font-medium"
                           >
                             Aceitar pedido
                           </button>
@@ -2397,7 +2397,7 @@ export function StoreAdminApp({
                             setNotificationsOpen(false);
                             setSelectedOrderId(ord.id);
                           }}
-                          className="flex-1 h-[38px] rounded-[10px] border border-[#D5D8DF] bg-white text-[#16181D] text-[12.5px] font-bold"
+                          className="flex-1 h-[38px] rounded-[10px] border border-[#D5D8DF] bg-white text-[#16181D] text-[14px] font-medium"
                         >
                           Abrir pedido
                         </button>

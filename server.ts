@@ -5,6 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
+import { getApp, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import multer from 'multer';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -15,12 +17,51 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 
 const DATA_DIR = path.resolve(__dirname, 'data');
+const BACKUPS_DIR = path.resolve(DATA_DIR, 'backups');
 const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads', 'banners');
 const UPLOADS_PRODUCTS_DIR = path.resolve(DATA_DIR, 'uploads', 'products');
 const DB_PATH = path.resolve(DATA_DIR, 'zunet.db');
 
+fs.mkdirSync(BACKUPS_DIR, { recursive: true });
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 fs.mkdirSync(UPLOADS_PRODUCTS_DIR, { recursive: true });
+
+// =====================================================================
+// Firebase Admin SDK (ID Token Verification — Starter-Tier Safe, No IAM)
+// =====================================================================
+function loadFirebaseProjectId(): string {
+  const fromEnv = (process.env.FIREBASE_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT || '').trim();
+  if (fromEnv) return fromEnv;
+  try {
+    const configPath = path.resolve(__dirname, 'firebase-applet-config.json');
+    if (fs.existsSync(configPath)) {
+      const parsed = JSON.parse(fs.readFileSync(configPath, 'utf-8')) as { projectId?: unknown };
+      if (typeof parsed.projectId === 'string' && parsed.projectId.trim()) {
+        return parsed.projectId.trim();
+      }
+    }
+  } catch (err) {
+    console.error('[Firebase Admin] Erro ao ler firebase-applet-config.json:', err);
+  }
+  return '';
+}
+
+const FIREBASE_PROJECT_ID = loadFirebaseProjectId();
+const firebaseAdminApp = FIREBASE_PROJECT_ID
+  ? getApps().length
+    ? getApp()
+    : initializeApp({ projectId: FIREBASE_PROJECT_ID })
+  : null;
+
+async function verifyFirebaseIdToken(token: string): Promise<DecodedIdToken | null> {
+  if (!firebaseAdminApp || !token || token.split('.').length !== 3) return null;
+  try {
+    // verifyIdToken without checkRevoked works purely via Google public JWKS (no IAM required)
+    return await getAuth(firebaseAdminApp).verifyIdToken(token);
+  } catch {
+    return null;
+  }
+}
 
 // =====================================================================
 // SQLite Database (Persistent Storage)
@@ -349,7 +390,7 @@ interface ManagedStoreRow {
 }
 
 function recordAuditLog(params: {
-  actorRole: 'master_admin' | 'operational_admin' | 'store_owner' | 'system';
+  actorRole: 'master_admin' | 'operational_admin' | 'store_owner' | 'client' | 'system';
   actorEmail: string;
   action: string;
   targetType: string;
@@ -1244,61 +1285,32 @@ function hasValidCsrfProtection(req: Request): boolean {
   }
 }
 
-function requireMasterAdmin(req: Request, res: Response, next: NextFunction) {
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const bearerToken = authHeader.slice('Bearer '.length).trim();
-    const payload = verifyMasterToken(bearerToken);
-    if (payload && payload.role === 'master_admin') {
-      next();
-      return;
-    }
-    res.status(403).json({
-      error: 'Acesso negado. Permissão exclusiva de MASTER ADMIN.',
-    });
-    return;
-  }
-
-  const cookies = parseCookies(req.headers.cookie);
-  const cookieToken = cookies[MASTER_COOKIE_NAME];
-  if (cookieToken) {
-    const payload = verifyMasterToken(cookieToken);
-    if (payload && payload.role === 'master_admin') {
-      const method = req.method.toUpperCase();
-      const isMutation =
-        method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
-      if (isMutation && !hasValidCsrfProtection(req)) {
-        res.status(403).json({
-          error: 'Origem da requisição administrativa não autorizada.',
-        });
-        return;
-      }
-      next();
-      return;
-    }
-  }
-
-  res.status(401).json({
-    error: 'Autenticação MASTER ADMIN obrigatória.',
-  });
-}
-
 interface ResolvedActor {
-  role: 'master_admin' | 'operational_admin' | 'store_owner';
+  role: 'master_admin' | 'operational_admin' | 'store_owner' | 'client';
   email: string;
+  uid?: string;
+  authProvider?: 'hmac' | 'firebase';
   adminId?: string;
   permissions?: AdminPermissions;
   storeId?: string;
 }
 
-function resolveRequestActor(req: Request): ResolvedActor | null {
+type AuthenticatedRequest = Request & { authActor?: ResolvedActor };
+
+function extractBearerToken(req: Request): string {
   const authHeader = req.headers.authorization;
-  let token = '';
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authHeader.slice('Bearer '.length).trim();
+  }
+  return '';
+}
+
+function resolveRequestActor(req: Request): ResolvedActor | null {
+  const bearerToken = extractBearerToken(req);
+  let token = bearerToken;
   let fromCookie = false;
 
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    token = authHeader.slice('Bearer '.length).trim();
-  } else {
+  if (!token) {
     const cookies = parseCookies(req.headers.cookie);
     if (cookies[MASTER_COOKIE_NAME]) {
       token = cookies[MASTER_COOKIE_NAME];
@@ -1320,7 +1332,7 @@ function resolveRequestActor(req: Request): ResolvedActor | null {
   }
 
   if (payload.role === 'master_admin') {
-    return { role: 'master_admin', email: payload.sub };
+    return { role: 'master_admin', email: payload.sub, authProvider: 'hmac' };
   }
 
   if (payload.role === 'operational_admin' && payload.adminId) {
@@ -1331,6 +1343,7 @@ function resolveRequestActor(req: Request): ResolvedActor | null {
     return {
       role: 'operational_admin',
       email: row.email,
+      authProvider: 'hmac',
       adminId: row.id,
       permissions: parseAdminPermissions(row.permissions_json),
     };
@@ -1340,6 +1353,7 @@ function resolveRequestActor(req: Request): ResolvedActor | null {
     return {
       role: 'store_owner',
       email: payload.sub,
+      authProvider: 'hmac',
       storeId: payload.storeId,
     };
   }
@@ -1347,12 +1361,145 @@ function resolveRequestActor(req: Request): ResolvedActor | null {
   return null;
 }
 
-function authorizeAdminOrMaster(
+async function resolveRequestActorAsync(req: Request): Promise<ResolvedActor | null> {
+  const cached = (req as AuthenticatedRequest).authActor;
+  if (cached) return cached;
+
+  const hmacActor = resolveRequestActor(req);
+  if (hmacActor) {
+    (req as AuthenticatedRequest).authActor = hmacActor;
+    return hmacActor;
+  }
+
+  const bearerToken = extractBearerToken(req);
+  if (!bearerToken) return null;
+
+  const decoded = await verifyFirebaseIdToken(bearerToken);
+  if (!decoded || !decoded.uid) return null;
+
+  const email = typeof decoded.email === 'string' ? decoded.email.trim().toLowerCase() : '';
+  const emailVerified = decoded.email_verified === true;
+
+  if (email && emailVerified) {
+    if (isAuthorizedMasterEmail(email)) {
+      const actor: ResolvedActor = {
+        role: 'master_admin',
+        email,
+        uid: decoded.uid,
+        authProvider: 'firebase',
+      };
+      (req as AuthenticatedRequest).authActor = actor;
+      return actor;
+    }
+
+    const adminRow = db
+      .prepare('SELECT * FROM operational_admins WHERE lower(email) = lower(?) AND active = 1')
+      .get(email) as unknown as OperationalAdminRow | undefined;
+    if (adminRow) {
+      const actor: ResolvedActor = {
+        role: 'operational_admin',
+        email: adminRow.email,
+        uid: decoded.uid,
+        authProvider: 'firebase',
+        adminId: adminRow.id,
+        permissions: parseAdminPermissions(adminRow.permissions_json),
+      };
+      (req as AuthenticatedRequest).authActor = actor;
+      return actor;
+    }
+
+    const storeRow = db
+      .prepare('SELECT id, owner_email FROM managed_stores WHERE lower(owner_email) = lower(?)')
+      .get(email) as { id: string; owner_email: string } | undefined;
+    if (storeRow) {
+      const actor: ResolvedActor = {
+        role: 'store_owner',
+        email: storeRow.owner_email,
+        uid: decoded.uid,
+        authProvider: 'firebase',
+        storeId: storeRow.id,
+      };
+      (req as AuthenticatedRequest).authActor = actor;
+      return actor;
+    }
+  }
+
+  const clientActor: ResolvedActor = {
+    role: 'client',
+    email: email || `${decoded.uid}@firebase.user`,
+    uid: decoded.uid,
+    authProvider: 'firebase',
+  };
+  (req as AuthenticatedRequest).authActor = clientActor;
+  return clientActor;
+}
+
+async function requireMasterAdmin(req: Request, res: Response, next: NextFunction) {
+  const bearerToken = extractBearerToken(req);
+  if (bearerToken) {
+    const payload = verifyMasterToken(bearerToken);
+    if (payload && payload.role === 'master_admin') {
+      (req as AuthenticatedRequest).authActor = {
+        role: 'master_admin',
+        email: payload.sub,
+        authProvider: 'hmac',
+      };
+      next();
+      return;
+    }
+
+    const actor = await resolveRequestActorAsync(req);
+    if (actor?.role === 'master_admin') {
+      next();
+      return;
+    }
+    if (actor) {
+      res.status(403).json({
+        error: 'Acesso negado. Permissão exclusiva de MASTER ADMIN.',
+      });
+      return;
+    }
+    res.status(401).json({
+      error: 'Token de autenticação inválido ou expirado.',
+    });
+    return;
+  }
+
+  const cookies = parseCookies(req.headers.cookie);
+  const cookieToken = cookies[MASTER_COOKIE_NAME];
+  if (cookieToken) {
+    const payload = verifyMasterToken(cookieToken);
+    if (payload && payload.role === 'master_admin') {
+      const method = req.method.toUpperCase();
+      const isMutation =
+        method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
+      if (isMutation && !hasValidCsrfProtection(req)) {
+        res.status(403).json({
+          error: 'Origem da requisição administrativa não autorizada.',
+        });
+        return;
+      }
+      (req as AuthenticatedRequest).authActor = {
+        role: 'master_admin',
+        email: payload.sub,
+        authProvider: 'hmac',
+      };
+      next();
+      return;
+    }
+  }
+
+  res.status(401).json({
+    error: 'Autenticação MASTER ADMIN obrigatória.',
+  });
+}
+
+async function authorizeAdminOrMasterAsync(
   req: Request,
   res: Response,
   requiredPermission?: keyof AdminPermissions
-): ResolvedActor | null {
-  const actor = resolveRequestActor(req);
+): Promise<ResolvedActor | null> {
+  const actor = await resolveRequestActorAsync(req);
   if (!actor) {
     res.status(401).json({ error: 'Autenticação administrativa obrigatória.' });
     return null;
@@ -1368,17 +1515,17 @@ function authorizeAdminOrMaster(
     return actor;
   }
   res.status(403).json({
-    error: 'Acesso negado. Contas de loja não têm acesso ao painel administrativo.',
+    error: 'Acesso negado. Permissão administrativa obrigatória.',
   });
   return null;
 }
 
-function authorizeStoreMutation(
+async function authorizeStoreMutationAsync(
   req: Request,
   res: Response,
   targetStoreId: string
-): ResolvedActor | null {
-  const actor = resolveRequestActor(req);
+): Promise<ResolvedActor | null> {
+  const actor = await resolveRequestActorAsync(req);
   if (!actor) {
     res.status(401).json({ error: 'Autenticação obrigatória para alterar dados da loja.' });
     return null;
@@ -1394,7 +1541,7 @@ function authorizeStoreMutation(
     return actor;
   }
   if (actor.role === 'store_owner') {
-    if (actor.storeId !== targetStoreId) {
+    if (!actor.storeId || actor.storeId !== targetStoreId) {
       res.status(403).json({
         error: 'Acesso negado. Cada loja pode administrar exclusivamente seus próprios dados.',
       });
@@ -1416,7 +1563,7 @@ function authorizeStoreMutation(
     }
     return actor;
   }
-  res.status(403).json({ error: 'Acesso negado.' });
+  res.status(403).json({ error: 'Acesso negado. Apenas lojistas autorizados ou administradores podem realizar esta operação.' });
   return null;
 }
 
@@ -1639,7 +1786,202 @@ function handleMulterUpload(req: Request, res: Response, next: NextFunction) {
 // =====================================================================
 // Express Application
 // =====================================================================
+// =====================================================================
+// Safe Idempotent Migration from Legacy JSON Store (if present)
+// 1. Backup  2. Validate  3. Idempotent Transaction  4. Count Check  5. Rollback on error
+// Never deletes or overwrites legacy JSON or existing SQLite records.
+// =====================================================================
+function migrateLegacyJsonStoreIfPresent(): void {
+  const candidates = ['kora-store.json', 'zunet-store.json'];
+  for (const fileName of candidates) {
+    const filePath = path.resolve(DATA_DIR, fileName);
+    if (!fs.existsSync(filePath)) continue;
+
+    const metaKey = `legacy_json_migrated:${fileName}`;
+    const already = db.prepare('SELECT value FROM app_meta WHERE key = ?').get(metaKey) as
+      | { value?: string }
+      | undefined;
+    if (already?.value) continue;
+
+    try {
+      const rawText = fs.readFileSync(filePath, 'utf-8');
+      const parsed = JSON.parse(rawText) as Record<string, unknown>;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        console.error(`[Migration] Arquivo legado ${fileName} com estrutura inválida. Abortando migração.`);
+        continue;
+      }
+
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const backupPath = path.resolve(BACKUPS_DIR, `${fileName}.${stamp}.bak.json`);
+      fs.copyFileSync(filePath, backupPath);
+
+      const storesArr = Array.isArray(parsed.managed_stores) ? parsed.managed_stores : [];
+      const productsArr = Array.isArray(parsed.store_products) ? parsed.store_products : [];
+      const categoriesArr = Array.isArray(parsed.store_product_categories)
+        ? parsed.store_product_categories
+        : [];
+      const ordersArr = Array.isArray(parsed.app_orders) ? parsed.app_orders : [];
+      const now = new Date().toISOString();
+
+      let migratedStores = 0;
+      let migratedProducts = 0;
+      let migratedCategories = 0;
+      let migratedOrders = 0;
+
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const insertStore = db.prepare(`
+          INSERT OR IGNORE INTO managed_stores (
+            id, name, owner_name, owner_email, owner_password_hash, owner_salt,
+            document, whatsapp, address, neighborhood, city, category_label,
+            plan, status, verified, docs_verified, created_by_role, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        for (const item of storesArr) {
+          const r = item as Record<string, unknown>;
+          if (typeof r.id !== 'string' || typeof r.name !== 'string') continue;
+          const res = insertStore.run(
+            r.id,
+            r.name,
+            String(r.owner_name ?? 'Responsável'),
+            String(r.owner_email ?? ''),
+            String(r.owner_password_hash ?? ''),
+            String(r.owner_salt ?? ''),
+            String(r.document ?? ''),
+            String(r.whatsapp ?? ''),
+            String(r.address ?? ''),
+            String(r.neighborhood ?? 'Centro'),
+            String(r.city ?? 'Balsas - MA'),
+            String(r.category_label ?? 'Smartphones e Assistência'),
+            String(r.plan ?? 'gratis'),
+            String(r.status ?? 'ativa'),
+            Number(r.verified ?? 0),
+            Number(r.docs_verified ?? 0),
+            String(r.created_by_role ?? 'legacy_migration'),
+            String(r.created_at ?? now),
+            String(r.updated_at ?? now)
+          );
+          if (res.changes > 0) migratedStores += 1;
+        }
+
+        const insertCat = db.prepare(`
+          INSERT OR IGNORE INTO store_product_categories (id, store_id, name, created_at)
+          VALUES (?, ?, ?, ?)
+        `);
+        for (const item of categoriesArr) {
+          const r = item as Record<string, unknown>;
+          if (typeof r.id !== 'string' || typeof r.store_id !== 'string' || typeof r.name !== 'string') continue;
+          const res = insertCat.run(r.id, r.store_id, r.name, String(r.created_at ?? now));
+          if (res.changes > 0) migratedCategories += 1;
+        }
+
+        const insertProduct = db.prepare(`
+          INSERT OR IGNORE INTO store_products (
+            id, store_id, name, category, specs, description, condition, price,
+            warranty_label, short_warranty, battery_health, image_url, stock_quantity,
+            in_stock, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        for (const item of productsArr) {
+          const r = item as Record<string, unknown>;
+          const price = Number(r.price);
+          if (typeof r.id !== 'string' || typeof r.store_id !== 'string' || typeof r.name !== 'string' || !Number.isFinite(price) || price <= 0) {
+            continue;
+          }
+          const cond = r.condition === 'Lacrado' || r.condition === 'Seminovo' ? r.condition : 'Novo';
+          const stockQty = Number.isInteger(Number(r.stock_quantity)) && Number(r.stock_quantity) >= 0 ? Number(r.stock_quantity) : 1;
+          const res = insertProduct.run(
+            r.id,
+            r.store_id,
+            r.name,
+            String(r.category ?? 'Acessório'),
+            String(r.specs ?? ''),
+            String(r.description ?? ''),
+            cond,
+            price,
+            String(r.warranty_label ?? '90 dias de garantia'),
+            String(r.short_warranty ?? '90d garantia'),
+            typeof r.battery_health === 'number' ? r.battery_health : null,
+            String(r.image_url ?? ''),
+            stockQty,
+            Number(r.in_stock ?? (stockQty > 0 ? 1 : 0)),
+            String(r.created_at ?? now),
+            String(r.updated_at ?? now)
+          );
+          if (res.changes > 0) migratedProducts += 1;
+        }
+
+        const insertOrder = db.prepare(`
+          INSERT OR IGNORE INTO app_orders (
+            id, code, client_id, client_name, client_phone, store_id, store_name,
+            service_id, service_name, device_model, delivery_mode, delivery_address,
+            payment_method, status, total, estimated_time, estimated_delivery_label,
+            warranty_days, internal_notes, quote_note, reviewed, status_history_json,
+            tracking_pin, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        for (const item of ordersArr) {
+          const r = item as Record<string, unknown>;
+          if (typeof r.id !== 'string' || typeof r.store_id !== 'string') continue;
+          const res = insertOrder.run(
+            r.id,
+            String(r.code ?? '0000'),
+            String(r.client_id ?? 'guest'),
+            String(r.client_name ?? 'Cliente Kora'),
+            String(r.client_phone ?? ''),
+            r.store_id,
+            String(r.store_name ?? 'Loja Kora'),
+            String(r.service_id ?? 'orcamento'),
+            String(r.service_name ?? 'Serviço'),
+            String(r.device_model ?? 'Smartphone'),
+            r.delivery_mode === 'entrega' ? 'entrega' : 'retirada',
+            typeof r.delivery_address === 'string' ? r.delivery_address : null,
+            String(r.payment_method ?? 'Pix'),
+            String(r.status ?? 'recebido'),
+            Number.isFinite(Number(r.total)) ? Math.max(0, Number(r.total)) : 0,
+            String(r.estimated_time ?? '40 min'),
+            String(r.estimated_delivery_label ?? 'Hoje'),
+            Number.isFinite(Number(r.warranty_days)) ? Math.max(0, Number(r.warranty_days)) : 90,
+            String(r.internal_notes ?? ''),
+            typeof r.quote_note === 'string' ? r.quote_note : null,
+            Number(r.reviewed ?? 0),
+            String(r.status_history_json ?? '[]'),
+            typeof r.tracking_pin === 'string' ? r.tracking_pin : null,
+            String(r.created_at ?? now),
+            String(r.updated_at ?? now)
+          );
+          if (res.changes > 0) migratedOrders += 1;
+        }
+
+        const summary = JSON.stringify({
+          migratedAt: now,
+          backupPath,
+          counts: {
+            stores: migratedStores,
+            categories: migratedCategories,
+            products: migratedProducts,
+            orders: migratedOrders,
+          },
+        });
+        db.prepare('INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)').run(metaKey, summary);
+        db.exec('COMMIT');
+        console.log(`[Migration] Migração idempotente de ${fileName} concluída. Backup preservado em ${backupPath}:`, summary);
+      } catch (txErr) {
+        try {
+          db.exec('ROLLBACK');
+        } catch {
+          // ignore
+        }
+        console.error(`[Migration] Falha durante migração de ${fileName}. Rollback executado; backup intacto em ${backupPath}:`, txErr);
+      }
+    } catch (err) {
+      console.error(`[Migration] Erro ao ler/validar ${fileName}. Arquivo preservado sem alterações:`, err);
+    }
+  }
+}
+
 async function createServer() {
+  migrateLegacyJsonStoreIfPresent();
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -1809,7 +2151,11 @@ async function createServer() {
   });
 
   app.get('/api/auth/master-verify', requireMasterAdmin, (req: Request, res: Response) => {
-    let verifiedEmail = PRIMARY_MASTER_ADMIN_EMAIL;
+    const authActor = (req as AuthenticatedRequest).authActor;
+    let verifiedEmail =
+      authActor?.email && isAuthorizedMasterEmail(authActor.email)
+        ? authActor.email
+        : PRIMARY_MASTER_ADMIN_EMAIL;
     const authHeader = req.headers.authorization;
     const cookies = parseCookies(req.headers.cookie);
     const rawToken =
@@ -2056,8 +2402,8 @@ async function createServer() {
     });
   });
 
-  app.get('/api/auth/admin-verify', (req: Request, res: Response) => {
-    const actor = resolveRequestActor(req);
+  app.get('/api/auth/admin-verify', async (req: Request, res: Response) => {
+    const actor = await resolveRequestActorAsync(req);
     if (!actor || actor.role !== 'operational_admin' || !actor.adminId) {
       res.status(401).json({ error: 'Sessão de administrador inválida ou expirada.' });
       return;
@@ -2391,7 +2737,7 @@ async function createServer() {
   });
 
   app.post('/api/master/admins', requireMasterAdmin, (req: Request, res: Response) => {
-    const actor = resolveRequestActor(req);
+    const actor = (req as AuthenticatedRequest).authActor ?? resolveRequestActor(req);
     const name = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 100) : '';
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 160) : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
@@ -2427,21 +2773,27 @@ async function createServer() {
     const hash = hashPasswordScrypt(password, salt);
     const now = new Date().toISOString();
 
-    db.prepare(`
-      INSERT INTO operational_admins (
-        id, name, email, password_hash, salt, permissions_json, active, created_by, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
-    `).run(
-      id,
-      name,
-      email,
-      hash,
-      salt,
-      JSON.stringify(permissions),
-      actor?.email ?? PRIMARY_MASTER_ADMIN_EMAIL,
-      now,
-      now
-    );
+    try {
+      db.prepare(`
+        INSERT INTO operational_admins (
+          id, name, email, password_hash, salt, permissions_json, active, created_by, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+      `).run(
+        id,
+        name,
+        email,
+        hash,
+        salt,
+        JSON.stringify(permissions),
+        actor?.email ?? PRIMARY_MASTER_ADMIN_EMAIL,
+        now,
+        now
+      );
+    } catch (err) {
+      console.error('Erro ao criar administrador operacional:', err);
+      res.status(500).json({ error: 'Não foi possível salvar o administrador no banco de dados.' });
+      return;
+    }
 
     recordAuditLog({
       actorRole: 'master_admin',
@@ -2468,7 +2820,7 @@ async function createServer() {
   });
 
   app.patch('/api/master/admins/:id', requireMasterAdmin, (req: Request, res: Response) => {
-    const actor = resolveRequestActor(req);
+    const actor = (req as AuthenticatedRequest).authActor ?? resolveRequestActor(req);
     const id = String(req.params.id || '').trim();
     const existing = db
       .prepare('SELECT * FROM operational_admins WHERE id = ?')
@@ -2489,9 +2841,15 @@ async function createServer() {
         : existing.name;
     const now = new Date().toISOString();
 
-    db.prepare(
-      'UPDATE operational_admins SET name = ?, permissions_json = ?, active = ?, updated_at = ? WHERE id = ?'
-    ).run(nextName, JSON.stringify(nextPermissions), nextActive, now, id);
+    try {
+      db.prepare(
+        'UPDATE operational_admins SET name = ?, permissions_json = ?, active = ?, updated_at = ? WHERE id = ?'
+      ).run(nextName, JSON.stringify(nextPermissions), nextActive, now, id);
+    } catch (err) {
+      console.error('Erro ao atualizar administrador operacional:', err);
+      res.status(500).json({ error: 'Não foi possível atualizar o administrador.' });
+      return;
+    }
 
     recordAuditLog({
       actorRole: 'master_admin',
@@ -2518,7 +2876,7 @@ async function createServer() {
   });
 
   app.delete('/api/master/admins/:id', requireMasterAdmin, (req: Request, res: Response) => {
-    const actor = resolveRequestActor(req);
+    const actor = (req as AuthenticatedRequest).authActor ?? resolveRequestActor(req);
     const id = String(req.params.id || '').trim();
     const existing = db
       .prepare('SELECT * FROM operational_admins WHERE id = ?')
@@ -2527,7 +2885,13 @@ async function createServer() {
       res.status(404).json({ error: 'Administrador não encontrado.' });
       return;
     }
-    db.prepare('DELETE FROM operational_admins WHERE id = ?').run(id);
+    try {
+      db.prepare('DELETE FROM operational_admins WHERE id = ?').run(id);
+    } catch (err) {
+      console.error('Erro ao remover administrador operacional:', err);
+      res.status(500).json({ error: 'Não foi possível remover o administrador.' });
+      return;
+    }
     recordAuditLog({
       actorRole: 'master_admin',
       actorEmail: actor?.email ?? PRIMARY_MASTER_ADMIN_EMAIL,
@@ -2540,7 +2904,7 @@ async function createServer() {
   });
 
   app.patch('/api/master/stores/:id/status', requireMasterAdmin, (req: Request, res: Response) => {
-    const actor = resolveRequestActor(req);
+    const actor = (req as AuthenticatedRequest).authActor ?? resolveRequestActor(req);
     const id = String(req.params.id || '').trim();
     const rawStatus = typeof req.body?.status === 'string' ? req.body.status.trim() : '';
     const validStatuses = new Set<StoreStatusValue>(['ativa', 'em_analise', 'pausada', 'recusada']);
@@ -2554,29 +2918,41 @@ async function createServer() {
       .prepare('SELECT * FROM managed_stores WHERE id = ?')
       .get(id) as unknown as ManagedStoreRow | undefined;
 
-    if (!existing) {
-      // Sincroniza registro ausente caso a loja tenha sido criada apenas no estado local
-      const fallbackName =
-        typeof req.body?.name === 'string' && req.body.name.trim()
-          ? req.body.name.trim().slice(0, 100)
-          : id;
-      db.prepare(`
-        INSERT INTO managed_stores (
-          id, name, owner_name, owner_email, owner_password_hash, owner_salt,
-          status, created_by_role, created_at, updated_at
-        ) VALUES (?, ?, ?, '', '', '', ?, 'master_admin', ?, ?)
-      `).run(id, fallbackName, 'Responsável', nextStatus, now, now);
-    } else {
-      db.prepare('UPDATE managed_stores SET status = ?, updated_at = ? WHERE id = ?').run(
-        nextStatus,
-        now,
-        id
-      );
-    }
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      if (!existing) {
+        const fallbackName =
+          typeof req.body?.name === 'string' && req.body.name.trim()
+            ? req.body.name.trim().slice(0, 100)
+            : id;
+        db.prepare(`
+          INSERT INTO managed_stores (
+            id, name, owner_name, owner_email, owner_password_hash, owner_salt,
+            status, created_by_role, created_at, updated_at
+          ) VALUES (?, ?, ?, '', '', '', ?, 'master_admin', ?, ?)
+        `).run(id, fallbackName, 'Responsável', nextStatus, now, now);
+      } else {
+        db.prepare('UPDATE managed_stores SET status = ?, updated_at = ? WHERE id = ?').run(
+          nextStatus,
+          now,
+          id
+        );
+      }
 
-    db.prepare(
-      'UPDATE store_rotation_registry SET status = ?, updated_at = ? WHERE id = ?'
-    ).run(nextStatus, now, id);
+      db.prepare(
+        'UPDATE store_rotation_registry SET status = ?, updated_at = ? WHERE id = ?'
+      ).run(nextStatus, now, id);
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      console.error('Erro ao atualizar status da loja:', err);
+      res.status(500).json({ error: 'Não foi possível atualizar o status da loja.' });
+      return;
+    }
 
     recordAuditLog({
       actorRole: 'master_admin',
@@ -2609,7 +2985,7 @@ async function createServer() {
   });
 
   app.patch('/api/master/stores/:id/verify', requireMasterAdmin, (req: Request, res: Response) => {
-    const actor = resolveRequestActor(req);
+    const actor = (req as AuthenticatedRequest).authActor ?? resolveRequestActor(req);
     const id = String(req.params.id || '').trim();
     const existing = db
       .prepare('SELECT * FROM managed_stores WHERE id = ?')
@@ -2620,11 +2996,17 @@ async function createServer() {
     }
     const nextVerified = req.body?.verified !== undefined ? (req.body.verified ? 1 : 0) : existing.verified === 1 ? 0 : 1;
     const now = new Date().toISOString();
-    db.prepare('UPDATE managed_stores SET verified = ?, updated_at = ? WHERE id = ?').run(
-      nextVerified,
-      now,
-      id
-    );
+    try {
+      db.prepare('UPDATE managed_stores SET verified = ?, updated_at = ? WHERE id = ?').run(
+        nextVerified,
+        now,
+        id
+      );
+    } catch (err) {
+      console.error('Erro ao atualizar selo verificado da loja:', err);
+      res.status(500).json({ error: 'Não foi possível atualizar a verificação da loja.' });
+      return;
+    }
     recordAuditLog({
       actorRole: 'master_admin',
       actorEmail: actor?.email ?? PRIMARY_MASTER_ADMIN_EMAIL,
@@ -2637,7 +3019,7 @@ async function createServer() {
   });
 
   app.delete('/api/master/stores/:id', requireMasterAdmin, (req: Request, res: Response) => {
-    const actor = resolveRequestActor(req);
+    const actor = (req as AuthenticatedRequest).authActor ?? resolveRequestActor(req);
     const id = String(req.params.id || '').trim();
     const existing = db
       .prepare('SELECT * FROM managed_stores WHERE id = ?')
@@ -2646,10 +3028,23 @@ async function createServer() {
       res.status(404).json({ error: 'Loja não encontrada.' });
       return;
     }
-    db.prepare('DELETE FROM store_products WHERE store_id = ?').run(id);
-    db.prepare('DELETE FROM store_product_categories WHERE store_id = ?').run(id);
-    db.prepare('DELETE FROM store_rotation_registry WHERE id = ?').run(id);
-    db.prepare('DELETE FROM managed_stores WHERE id = ?').run(id);
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      db.prepare('DELETE FROM store_products WHERE store_id = ?').run(id);
+      db.prepare('DELETE FROM store_product_categories WHERE store_id = ?').run(id);
+      db.prepare('DELETE FROM store_rotation_registry WHERE id = ?').run(id);
+      db.prepare('DELETE FROM managed_stores WHERE id = ?').run(id);
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      console.error('Erro ao remover loja:', err);
+      res.status(500).json({ error: 'Não foi possível remover a loja.' });
+      return;
+    }
     recordAuditLog({
       actorRole: 'master_admin',
       actorEmail: actor?.email ?? PRIMARY_MASTER_ADMIN_EMAIL,
@@ -2671,8 +3066,8 @@ async function createServer() {
   // =====================================================================
   // ADMIN + MASTER Operational Routes (Enforces Delegated Permissions)
   // =====================================================================
-  app.get('/api/admin/stores', (req: Request, res: Response) => {
-    const actor = authorizeAdminOrMaster(req, res);
+  app.get('/api/admin/stores', async (req: Request, res: Response) => {
+    const actor = await authorizeAdminOrMasterAsync(req, res);
     if (!actor) return;
     if (
       actor.role === 'operational_admin' &&
@@ -2710,8 +3105,8 @@ async function createServer() {
     });
   });
 
-  app.post('/api/admin/stores', (req: Request, res: Response) => {
-    const actor = authorizeAdminOrMaster(req, res, 'canManageStores');
+  app.post('/api/admin/stores', async (req: Request, res: Response) => {
+    const actor = await authorizeAdminOrMasterAsync(req, res, 'canManageStores');
     if (!actor) return;
 
     const storeName = typeof req.body?.storeName === 'string' ? req.body.storeName.trim().slice(0, 100) : '';
@@ -2755,49 +3150,60 @@ async function createServer() {
     const salt = crypto.randomBytes(16).toString('hex');
     const hash = hashPasswordScrypt(ownerPassword, salt);
     const now = new Date().toISOString();
-    // Lojas criadas por ADMIN operacional entram em análise para aprovação do MASTER;
-    // lojas criadas diretamente pelo MASTER já podem iniciar ativas (ou em análise se solicitado).
     const initialStatus: StoreStatusValue =
       actor.role === 'master_admin' && req.body?.status === 'ativa' ? 'ativa' : 'em_analise';
 
-    db.prepare(`
-      INSERT INTO managed_stores (
-        id, name, owner_name, owner_email, owner_password_hash, owner_salt,
-        document, whatsapp, address, neighborhood, city, category_label,
-        plan, status, verified, docs_verified, created_by_role, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?)
-    `).run(
-      id,
-      storeName,
-      ownerName,
-      ownerEmail,
-      hash,
-      salt,
-      document,
-      whatsapp,
-      address,
-      neighborhood,
-      city,
-      categoryLabel,
-      plan,
-      initialStatus,
-      actor.role,
-      now,
-      now
-    );
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      db.prepare(`
+        INSERT INTO managed_stores (
+          id, name, owner_name, owner_email, owner_password_hash, owner_salt,
+          document, whatsapp, address, neighborhood, city, category_label,
+          plan, status, verified, docs_verified, created_by_role, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?)
+      `).run(
+        id,
+        storeName,
+        ownerName,
+        ownerEmail,
+        hash,
+        salt,
+        document,
+        whatsapp,
+        address,
+        neighborhood,
+        city,
+        categoryLabel,
+        plan,
+        initialStatus,
+        actor.role,
+        now,
+        now
+      );
 
-    db.prepare(`
-      INSERT INTO store_rotation_registry (
-        id, name, city, neighborhood, plan, status, plan_status, rotation_suspended, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 'ativo', 0, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        name = excluded.name,
-        city = excluded.city,
-        neighborhood = excluded.neighborhood,
-        plan = excluded.plan,
-        status = excluded.status,
-        updated_at = excluded.updated_at
-    `).run(id, storeName, city, neighborhood, plan, initialStatus, now, now);
+      db.prepare(`
+        INSERT INTO store_rotation_registry (
+          id, name, city, neighborhood, plan, status, plan_status, rotation_suspended, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 'ativo', 0, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          name = excluded.name,
+          city = excluded.city,
+          neighborhood = excluded.neighborhood,
+          plan = excluded.plan,
+          status = excluded.status,
+          updated_at = excluded.updated_at
+      `).run(id, storeName, city, neighborhood, plan, initialStatus, now, now);
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      console.error('Erro ao cadastrar loja pelo painel admin:', err);
+      res.status(500).json({ error: 'Não foi possível salvar o cadastro da loja.' });
+      return;
+    }
 
     recordAuditLog({
       actorRole: actor.role,
@@ -2832,8 +3238,8 @@ async function createServer() {
     });
   });
 
-  app.patch('/api/admin/stores/:id/verify-docs', (req: Request, res: Response) => {
-    const actor = authorizeAdminOrMaster(req, res, 'canVerifyDocs');
+  app.patch('/api/admin/stores/:id/verify-docs', async (req: Request, res: Response) => {
+    const actor = await authorizeAdminOrMasterAsync(req, res, 'canVerifyDocs');
     if (!actor) return;
     const id = String(req.params.id || '').trim();
     const existing = db
@@ -2845,11 +3251,17 @@ async function createServer() {
     }
     const nextDocs = req.body?.docsVerified !== undefined ? (req.body.docsVerified ? 1 : 0) : 1;
     const now = new Date().toISOString();
-    db.prepare('UPDATE managed_stores SET docs_verified = ?, updated_at = ? WHERE id = ?').run(
-      nextDocs,
-      now,
-      id
-    );
+    try {
+      db.prepare('UPDATE managed_stores SET docs_verified = ?, updated_at = ? WHERE id = ?').run(
+        nextDocs,
+        now,
+        id
+      );
+    } catch (err) {
+      console.error('Erro ao verificar documentos da loja:', err);
+      res.status(500).json({ error: 'Não foi possível atualizar a verificação de documentos.' });
+      return;
+    }
     recordAuditLog({
       actorRole: actor.role,
       actorEmail: actor.email,
@@ -2861,8 +3273,8 @@ async function createServer() {
     res.json({ ok: true, docsVerified: nextDocs === 1 });
   });
 
-  app.patch('/api/admin/stores/:id/approve', (req: Request, res: Response) => {
-    const actor = authorizeAdminOrMaster(req, res, 'canApproveStores');
+  app.patch('/api/admin/stores/:id/approve', async (req: Request, res: Response) => {
+    const actor = await authorizeAdminOrMasterAsync(req, res, 'canApproveStores');
     if (!actor) return;
     const id = String(req.params.id || '').trim();
     const existing = db
@@ -2874,28 +3286,41 @@ async function createServer() {
     }
     const decision = req.body?.decision === 'recusada' ? 'recusada' : 'ativa';
     const now = new Date().toISOString();
-    db.prepare('UPDATE managed_stores SET status = ?, updated_at = ? WHERE id = ?').run(
-      decision,
-      now,
-      id
-    );
-    db.prepare(`
-      INSERT INTO store_rotation_registry (
-        id, name, city, neighborhood, plan, status, plan_status, rotation_suspended, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 'ativo', 0, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        status = excluded.status,
-        updated_at = excluded.updated_at
-    `).run(
-      id,
-      existing.name,
-      existing.city || 'Balsas - MA',
-      existing.neighborhood || 'Centro',
-      existing.plan || 'gratis',
-      decision,
-      now,
-      now
-    );
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      db.prepare('UPDATE managed_stores SET status = ?, updated_at = ? WHERE id = ?').run(
+        decision,
+        now,
+        id
+      );
+      db.prepare(`
+        INSERT INTO store_rotation_registry (
+          id, name, city, neighborhood, plan, status, plan_status, rotation_suspended, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 'ativo', 0, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          status = excluded.status,
+          updated_at = excluded.updated_at
+      `).run(
+        id,
+        existing.name,
+        existing.city || 'Balsas - MA',
+        existing.neighborhood || 'Centro',
+        existing.plan || 'gratis',
+        decision,
+        now,
+        now
+      );
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      console.error('Erro ao aprovar/recusar loja:', err);
+      res.status(500).json({ error: 'Não foi possível atualizar a aprovação da loja.' });
+      return;
+    }
     recordAuditLog({
       actorRole: actor.role,
       actorEmail: actor.email,
@@ -2907,8 +3332,8 @@ async function createServer() {
     res.json({ ok: true, status: decision });
   });
 
-  app.get('/api/admin/reports', (req: Request, res: Response) => {
-    const actor = authorizeAdminOrMaster(req, res, 'canManageSupport');
+  app.get('/api/admin/reports', async (req: Request, res: Response) => {
+    const actor = await authorizeAdminOrMasterAsync(req, res, 'canManageSupport');
     if (!actor) return;
     const rows = db
       .prepare('SELECT * FROM reports_complaints ORDER BY created_at DESC LIMIT 100')
@@ -2923,7 +3348,7 @@ async function createServer() {
         : 'store';
     const targetId = typeof req.body?.targetId === 'string' ? req.body.targetId.trim().slice(0, 128) : '';
     const targetName = typeof req.body?.targetName === 'string' ? req.body.targetName.trim().slice(0, 120) : '';
-    const reporterName = typeof req.body?.reporterName === 'string' ? req.body.reporterName.trim().slice(0, 100) : 'Usuário ZUNET';
+    const reporterName = typeof req.body?.reporterName === 'string' ? req.body.reporterName.trim().slice(0, 100) : 'Usuário Kora';
     const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 500) : '';
     if (!targetId || !targetName || reason.length < 5) {
       res.status(400).json({ error: 'Informe o alvo e o motivo da denúncia (mín. 5 caracteres).' });
@@ -2931,16 +3356,22 @@ async function createServer() {
     }
     const id = `rep-${crypto.randomUUID().slice(0, 10)}`;
     const now = new Date().toISOString();
-    db.prepare(`
-      INSERT INTO reports_complaints (
-        id, target_type, target_id, target_name, reporter_name, reason, status, resolution_note, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 'aberta', '', ?, ?)
-    `).run(id, targetType, targetId, targetName, reporterName, reason, now, now);
+    try {
+      db.prepare(`
+        INSERT INTO reports_complaints (
+          id, target_type, target_id, target_name, reporter_name, reason, status, resolution_note, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 'aberta', '', ?, ?)
+      `).run(id, targetType, targetId, targetName, reporterName, reason, now, now);
+    } catch (err) {
+      console.error('Erro ao registrar denúncia:', err);
+      res.status(500).json({ error: 'Não foi possível registrar a denúncia.' });
+      return;
+    }
     res.status(201).json({ ok: true, id });
   });
 
-  app.patch('/api/admin/reports/:id', (req: Request, res: Response) => {
-    const actor = authorizeAdminOrMaster(req, res, 'canManageSupport');
+  app.patch('/api/admin/reports/:id', async (req: Request, res: Response) => {
+    const actor = await authorizeAdminOrMasterAsync(req, res, 'canManageSupport');
     if (!actor) return;
     const id = String(req.params.id || '').trim();
     const rawStatus = typeof req.body?.status === 'string' ? req.body.status.trim() : 'resolvida';
@@ -2951,9 +3382,16 @@ async function createServer() {
     const resolutionNote =
       typeof req.body?.resolutionNote === 'string' ? req.body.resolutionNote.trim().slice(0, 400) : '';
     const now = new Date().toISOString();
-    const result = db
-      .prepare('UPDATE reports_complaints SET status = ?, resolution_note = ?, updated_at = ? WHERE id = ?')
-      .run(status, resolutionNote, now, id);
+    let result: { changes: number | bigint };
+    try {
+      result = db
+        .prepare('UPDATE reports_complaints SET status = ?, resolution_note = ?, updated_at = ? WHERE id = ?')
+        .run(status, resolutionNote, now, id);
+    } catch (err) {
+      console.error('Erro ao atualizar denúncia:', err);
+      res.status(500).json({ error: 'Não foi possível atualizar a denúncia.' });
+      return;
+    }
     if (!result.changes) {
       res.status(404).json({ error: 'Denúncia não encontrada.' });
       return;
@@ -2969,8 +3407,8 @@ async function createServer() {
     res.json({ ok: true, status });
   });
 
-  app.get('/api/admin/audit-logs', (req: Request, res: Response) => {
-    const actor = authorizeAdminOrMaster(req, res);
+  app.get('/api/admin/audit-logs', async (req: Request, res: Response) => {
+    const actor = await authorizeAdminOrMasterAsync(req, res);
     if (!actor) return;
     const rows =
       actor.role === 'master_admin'
@@ -3074,10 +3512,11 @@ async function createServer() {
     };
   }
 
-  app.post('/api/orders', (req: Request, res: Response) => {
+  app.post('/api/orders', async (req: Request, res: Response) => {
+    const actor = await resolveRequestActorAsync(req);
     const raw = req.body ?? {};
     const storeId = typeof raw.storeId === 'string' ? raw.storeId.trim().slice(0, 80) : '';
-    const storeName = typeof raw.storeName === 'string' ? raw.storeName.trim().slice(0, 120) : 'Loja ZUNET';
+    const storeName = typeof raw.storeName === 'string' ? raw.storeName.trim().slice(0, 120) : 'Loja Kora';
     const serviceName = typeof raw.serviceName === 'string' ? raw.serviceName.trim().slice(0, 180) : '';
     if (!storeId || !serviceName) {
       res.status(400).json({ error: 'Informe a loja e o serviço/produto do pedido.' });
@@ -3093,8 +3532,14 @@ async function createServer() {
       typeof raw.code === 'string' && raw.code.trim()
         ? raw.code.trim().slice(0, 20)
         : String(4041 + Math.floor(Math.random() * 5000));
-    const clientId = typeof raw.clientId === 'string' && raw.clientId.trim() ? raw.clientId.trim().slice(0, 80) : 'guest';
-    const clientName = typeof raw.clientName === 'string' && raw.clientName.trim() ? raw.clientName.trim().slice(0, 120) : 'Cliente ZUNET';
+    const clientId = actor?.uid
+      ? actor.uid.slice(0, 80)
+      : actor?.email
+      ? actor.email.slice(0, 80)
+      : typeof raw.clientId === 'string' && raw.clientId.trim()
+      ? raw.clientId.trim().slice(0, 80)
+      : 'guest';
+    const clientName = typeof raw.clientName === 'string' && raw.clientName.trim() ? raw.clientName.trim().slice(0, 120) : 'Cliente Kora';
     const clientPhone = typeof raw.clientPhone === 'string' ? raw.clientPhone.trim().slice(0, 32) : '';
     const serviceId = typeof raw.serviceId === 'string' && raw.serviceId.trim() ? raw.serviceId.trim().slice(0, 80) : 'orcamento';
     const deviceModel = typeof raw.deviceModel === 'string' && raw.deviceModel.trim() ? raw.deviceModel.trim().slice(0, 120) : 'Smartphone';
@@ -3124,50 +3569,56 @@ async function createServer() {
       ? raw.statusHistory
       : [{ status, timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) }];
 
-    db.prepare(`
-      INSERT INTO app_orders (
-        id, code, client_id, client_name, client_phone, store_id, store_name,
-        service_id, service_name, device_model, delivery_mode, delivery_address,
-        payment_method, status, total, estimated_time, estimated_delivery_label,
-        warranty_days, internal_notes, quote_note, reviewed, status_history_json,
-        tracking_pin, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, 0, ?, NULL, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        status = excluded.status,
-        total = excluded.total,
-        estimated_time = excluded.estimated_time,
-        estimated_delivery_label = excluded.estimated_delivery_label,
-        quote_note = excluded.quote_note,
-        status_history_json = excluded.status_history_json,
-        updated_at = excluded.updated_at
-    `).run(
-      id,
-      code,
-      clientId,
-      clientName,
-      clientPhone,
-      storeId,
-      storeName,
-      serviceId,
-      serviceName,
-      deviceModel,
-      deliveryMode,
-      deliveryAddress,
-      paymentMethod,
-      status,
-      total,
-      estimatedTime,
-      estimatedDeliveryLabel,
-      warrantyDays,
-      quoteNote,
-      JSON.stringify(statusHistory),
-      now,
-      now
-    );
+    try {
+      db.prepare(`
+        INSERT INTO app_orders (
+          id, code, client_id, client_name, client_phone, store_id, store_name,
+          service_id, service_name, device_model, delivery_mode, delivery_address,
+          payment_method, status, total, estimated_time, estimated_delivery_label,
+          warranty_days, internal_notes, quote_note, reviewed, status_history_json,
+          tracking_pin, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, 0, ?, NULL, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          status = excluded.status,
+          total = excluded.total,
+          estimated_time = excluded.estimated_time,
+          estimated_delivery_label = excluded.estimated_delivery_label,
+          quote_note = excluded.quote_note,
+          status_history_json = excluded.status_history_json,
+          updated_at = excluded.updated_at
+      `).run(
+        id,
+        code,
+        clientId,
+        clientName,
+        clientPhone,
+        storeId,
+        storeName,
+        serviceId,
+        serviceName,
+        deviceModel,
+        deliveryMode,
+        deliveryAddress,
+        paymentMethod,
+        status,
+        total,
+        estimatedTime,
+        estimatedDeliveryLabel,
+        warrantyDays,
+        quoteNote,
+        JSON.stringify(statusHistory),
+        now,
+        now
+      );
+    } catch (err) {
+      console.error('Erro ao persistir pedido no banco de dados:', err);
+      res.status(500).json({ error: 'Não foi possível salvar o pedido no banco de dados.' });
+      return;
+    }
 
     recordAuditLog({
-      actorRole: 'system',
-      actorEmail: clientName,
+      actorRole: actor?.role ?? 'system',
+      actorEmail: actor?.email ?? clientName,
       action: serviceId === 'orcamento' ? 'quote_requested' : 'order_created',
       targetType: 'order',
       targetId: id,
@@ -3178,8 +3629,8 @@ async function createServer() {
     res.status(201).json({ ok: true, order: serializeAppOrder(saved) });
   });
 
-  app.get('/api/store/:storeId/orders', (req: Request, res: Response) => {
-    const actor = resolveRequestActor(req);
+  app.get('/api/store/:storeId/orders', async (req: Request, res: Response) => {
+    const actor = await resolveRequestActorAsync(req);
     const storeId = String(req.params.storeId || '').trim();
     if (!actor) {
       res.status(401).json({ error: 'Autenticação da loja obrigatória.' });
@@ -3199,8 +3650,8 @@ async function createServer() {
     res.json({ orders: rows.map(serializeAppOrder) });
   });
 
-  app.patch('/api/store/:storeId/orders/:orderId', (req: Request, res: Response) => {
-    const actor = resolveRequestActor(req);
+  app.patch('/api/store/:storeId/orders/:orderId', async (req: Request, res: Response) => {
+    const actor = await resolveRequestActorAsync(req);
     const storeId = String(req.params.storeId || '').trim();
     const orderId = String(req.params.orderId || '').trim();
     if (!actor) {
@@ -3252,23 +3703,29 @@ async function createServer() {
       : existing.status_history_json;
     const now = new Date().toISOString();
 
-    db.prepare(`
-      UPDATE app_orders
-      SET status = ?, total = ?, estimated_time = ?, estimated_delivery_label = ?,
-          internal_notes = ?, quote_note = ?, status_history_json = ?, updated_at = ?
-      WHERE id = ? AND store_id = ?
-    `).run(
-      nextStatus,
-      nextTotal,
-      nextEstTime,
-      nextEstLabel,
-      nextNotes,
-      nextQuoteNote,
-      nextHistory,
-      now,
-      orderId,
-      storeId
-    );
+    try {
+      db.prepare(`
+        UPDATE app_orders
+        SET status = ?, total = ?, estimated_time = ?, estimated_delivery_label = ?,
+            internal_notes = ?, quote_note = ?, status_history_json = ?, updated_at = ?
+        WHERE id = ? AND store_id = ?
+      `).run(
+        nextStatus,
+        nextTotal,
+        nextEstTime,
+        nextEstLabel,
+        nextNotes,
+        nextQuoteNote,
+        nextHistory,
+        now,
+        orderId,
+        storeId
+      );
+    } catch (err) {
+      console.error('Erro ao atualizar pedido da loja:', err);
+      res.status(500).json({ error: 'Não foi possível atualizar o pedido no banco de dados.' });
+      return;
+    }
 
     const updated = db
       .prepare('SELECT * FROM app_orders WHERE id = ?')
@@ -3276,8 +3733,8 @@ async function createServer() {
     res.json({ ok: true, order: serializeAppOrder(updated) });
   });
 
-  app.get('/api/admin/orders', (req: Request, res: Response) => {
-    const actor = authorizeAdminOrMaster(req, res);
+  app.get('/api/admin/orders', async (req: Request, res: Response) => {
+    const actor = await authorizeAdminOrMasterAsync(req, res);
     if (!actor) return;
     const rows = db
       .prepare('SELECT * FROM app_orders ORDER BY created_at DESC LIMIT 200')
@@ -3285,7 +3742,8 @@ async function createServer() {
     res.json({ orders: rows.map(serializeAppOrder) });
   });
 
-  app.post('/api/support-tickets', (req: Request, res: Response) => {
+  app.post('/api/support-tickets', async (req: Request, res: Response) => {
+    const actor = await resolveRequestActorAsync(req);
     const subject = typeof req.body?.subject === 'string' ? req.body.subject.trim().slice(0, 140) : '';
     const message = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 1000) : '';
     if (!subject || !message) {
@@ -3296,16 +3754,28 @@ async function createServer() {
       typeof req.body?.id === 'string' && /^[a-zA-Z0-9_-]{3,80}$/.test(req.body.id.trim())
         ? req.body.id.trim()
         : `tkt-${Date.now()}`;
-    const userId = typeof req.body?.userId === 'string' ? req.body.userId.trim().slice(0, 80) : 'guest';
-    const userName = typeof req.body?.userName === 'string' && req.body.userName.trim() ? req.body.userName.trim().slice(0, 120) : 'Visitante ZUNET';
-    const userRole = typeof req.body?.userRole === 'string' ? req.body.userRole.trim().slice(0, 30) : 'cliente';
+    const userId = actor?.uid
+      ? actor.uid.slice(0, 80)
+      : actor?.email
+      ? actor.email.slice(0, 80)
+      : typeof req.body?.userId === 'string'
+      ? req.body.userId.trim().slice(0, 80)
+      : 'guest';
+    const userName = typeof req.body?.userName === 'string' && req.body.userName.trim() ? req.body.userName.trim().slice(0, 120) : 'Visitante Kora';
+    const userRole = actor ? actor.role : typeof req.body?.userRole === 'string' ? req.body.userRole.trim().slice(0, 30) : 'cliente';
     const now = new Date().toISOString();
 
-    db.prepare(`
-      INSERT INTO app_support_tickets (id, user_id, user_name, user_role, subject, message, status, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, 'aberto', ?, ?)
-      ON CONFLICT(id) DO NOTHING
-    `).run(id, userId, userName, userRole, subject, message, now, now);
+    try {
+      db.prepare(`
+        INSERT INTO app_support_tickets (id, user_id, user_name, user_role, subject, message, status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'aberto', ?, ?)
+        ON CONFLICT(id) DO NOTHING
+      `).run(id, userId, userName, userRole, subject, message, now, now);
+    } catch (err) {
+      console.error('Erro ao salvar ticket de suporte:', err);
+      res.status(500).json({ error: 'Não foi possível registrar o ticket de suporte.' });
+      return;
+    }
 
     res.status(201).json({
       ok: true,
@@ -3313,8 +3783,8 @@ async function createServer() {
     });
   });
 
-  app.get('/api/admin/support-tickets', (req: Request, res: Response) => {
-    const actor = authorizeAdminOrMaster(req, res, 'canManageSupport');
+  app.get('/api/admin/support-tickets', async (req: Request, res: Response) => {
+    const actor = await authorizeAdminOrMasterAsync(req, res, 'canManageSupport');
     if (!actor) return;
     const rows = db
       .prepare('SELECT * FROM app_support_tickets ORDER BY created_at DESC LIMIT 150')
@@ -3342,12 +3812,18 @@ async function createServer() {
     });
   });
 
-  app.patch('/api/admin/support-tickets/:id/resolve', (req: Request, res: Response) => {
-    const actor = authorizeAdminOrMaster(req, res, 'canManageSupport');
+  app.patch('/api/admin/support-tickets/:id/resolve', async (req: Request, res: Response) => {
+    const actor = await authorizeAdminOrMasterAsync(req, res, 'canManageSupport');
     if (!actor) return;
     const id = String(req.params.id || '').trim();
     const now = new Date().toISOString();
-    db.prepare("UPDATE app_support_tickets SET status = 'resolvido', updated_at = ? WHERE id = ?").run(now, id);
+    try {
+      db.prepare("UPDATE app_support_tickets SET status = 'resolvido', updated_at = ? WHERE id = ?").run(now, id);
+    } catch (err) {
+      console.error('Erro ao resolver ticket de suporte:', err);
+      res.status(500).json({ error: 'Não foi possível atualizar o ticket de suporte.' });
+      return;
+    }
     res.json({ ok: true });
   });
 
@@ -4074,14 +4550,14 @@ async function createServer() {
     }
   }
 
-  app.get('/api/store-products', (req: Request, res: Response) => {
+  app.get('/api/store-products', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     const storeId =
       typeof req.query.storeId === 'string' && req.query.storeId.trim()
         ? req.query.storeId.trim().slice(0, 80)
         : undefined;
     const includeOutOfStock = req.query.includeOutOfStock !== '0';
-    const actor = resolveRequestActor(req);
+    const actor = await resolveRequestActorAsync(req);
     const inactiveStoreIds = getActiveManagedStoreIds();
     let products = listStoreProductsFromDb(storeId, includeOutOfStock);
     // Oculta produtos de lojas suspensas/pendentes/recusadas no marketplace público
@@ -4099,15 +4575,38 @@ async function createServer() {
     });
   });
 
-  app.post('/api/store-products', handleMulterUpload, (req: Request, res: Response) => {
-    const storeId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim() : '';
-    if (!storeId || storeId.length > 80 || !/^[a-zA-Z0-9_-]+$/.test(storeId)) {
+  app.post('/api/store-products', handleMulterUpload, async (req: Request, res: Response) => {
+    // 1. Autenticação obrigatória ANTES de confiar em qualquer dado do corpo
+    const preActor = await resolveRequestActorAsync(req);
+    if (!preActor) {
+      res.status(401).json({ error: 'Autenticação obrigatória para cadastrar produtos.' });
+      return;
+    }
+
+    const bodyStoreId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim() : '';
+    let effectiveStoreId = bodyStoreId;
+    if (preActor.role === 'store_owner') {
+      if (!preActor.storeId) {
+        res.status(403).json({ error: 'Conta sem loja vinculada.' });
+        return;
+      }
+      if (bodyStoreId && bodyStoreId !== preActor.storeId) {
+        res.status(403).json({
+          error: 'Acesso negado. Cada loja pode cadastrar produtos exclusivamente em seu próprio catálogo.',
+        });
+        return;
+      }
+      effectiveStoreId = preActor.storeId;
+    }
+
+    if (!effectiveStoreId || effectiveStoreId.length > 80 || !/^[a-zA-Z0-9_-]+$/.test(effectiveStoreId)) {
       res.status(400).json({ error: 'Identificador da loja inválido.' });
       return;
     }
-    const actor = authorizeStoreMutation(req, res, storeId);
+    const actor = await authorizeStoreMutationAsync(req, res, effectiveStoreId);
     if (!actor) return;
 
+    const storeId = effectiveStoreId;
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     if (name.length < 2 || name.length > 120) {
       res.status(400).json({ error: 'O nome do produto deve ter entre 2 e 120 caracteres.' });
@@ -4237,7 +4736,14 @@ async function createServer() {
     });
   });
 
-  app.put('/api/store-products/:id', handleMulterUpload, (req: Request, res: Response) => {
+  app.put('/api/store-products/:id', handleMulterUpload, async (req: Request, res: Response) => {
+    // 1. Autenticação obrigatória antes de consultar ou revelar existência de registro
+    const preActor = await resolveRequestActorAsync(req);
+    if (!preActor) {
+      res.status(401).json({ error: 'Autenticação obrigatória para editar produtos.' });
+      return;
+    }
+
     const id = String(req.params.id || '').trim();
     const existing = db
       .prepare('SELECT * FROM store_products WHERE id = ?')
@@ -4248,13 +4754,14 @@ async function createServer() {
       return;
     }
 
+    const actor = await authorizeStoreMutationAsync(req, res, existing.store_id);
+    if (!actor) return;
+
     const reqStoreId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim() : '';
     if (reqStoreId && reqStoreId !== existing.store_id) {
       res.status(403).json({ error: 'Este produto pertence a outra loja.' });
       return;
     }
-    const actor = authorizeStoreMutation(req, res, existing.store_id);
-    if (!actor) return;
 
     const name =
       typeof req.body?.name === 'string' ? req.body.name.trim() : existing.name;
@@ -4356,7 +4863,7 @@ async function createServer() {
         SET name = ?, category = ?, specs = ?, description = ?, condition = ?, price = ?,
             warranty_label = ?, short_warranty = ?, battery_health = ?, image_url = ?,
             stock_quantity = ?, in_stock = ?, updated_at = ?
-        WHERE id = ?
+        WHERE id = ? AND store_id = ?
       `).run(
         name,
         category,
@@ -4371,7 +4878,8 @@ async function createServer() {
         stockQuantity,
         inStock ? 1 : 0,
         now,
-        id
+        id,
+        existing.store_id
       );
       db.exec('COMMIT');
     } catch (err) {
@@ -4402,7 +4910,13 @@ async function createServer() {
     });
   });
 
-  app.patch('/api/store-products/:id', (req: Request, res: Response) => {
+  app.patch('/api/store-products/:id', async (req: Request, res: Response) => {
+    const preActor = await resolveRequestActorAsync(req);
+    if (!preActor) {
+      res.status(401).json({ error: 'Autenticação obrigatória para atualizar produtos.' });
+      return;
+    }
+
     const id = String(req.params.id || '').trim();
     const existing = db
       .prepare('SELECT * FROM store_products WHERE id = ?')
@@ -4413,13 +4927,14 @@ async function createServer() {
       return;
     }
 
+    const actor = await authorizeStoreMutationAsync(req, res, existing.store_id);
+    if (!actor) return;
+
     const reqStoreId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim() : '';
     if (reqStoreId && reqStoreId !== existing.store_id) {
       res.status(403).json({ error: 'Este produto pertence a outra loja.' });
       return;
     }
-    const actor = authorizeStoreMutation(req, res, existing.store_id);
-    if (!actor) return;
 
     let nextPrice = existing.price;
     if (req.body?.price !== undefined) {
@@ -4455,17 +4970,34 @@ async function createServer() {
     }
 
     let nextCategory = existing.category;
-    if (typeof req.body?.category === 'string' && req.body.category.trim().length >= 2) {
+    const categoryChanged =
+      typeof req.body?.category === 'string' && req.body.category.trim().length >= 2;
+    if (categoryChanged) {
       nextCategory = req.body.category.trim().slice(0, 40);
-      ensureCustomCategoryInDb(existing.store_id, nextCategory);
     }
 
     const now = new Date().toISOString();
-    db.prepare(`
-      UPDATE store_products
-      SET price = ?, stock_quantity = ?, in_stock = ?, category = ?, updated_at = ?
-      WHERE id = ?
-    `).run(nextPrice, nextStock, nextInStock ? 1 : 0, nextCategory, now, id);
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      if (categoryChanged) {
+        ensureCustomCategoryInDb(existing.store_id, nextCategory);
+      }
+      db.prepare(`
+        UPDATE store_products
+        SET price = ?, stock_quantity = ?, in_stock = ?, category = ?, updated_at = ?
+        WHERE id = ? AND store_id = ?
+      `).run(nextPrice, nextStock, nextInStock ? 1 : 0, nextCategory, now, id, existing.store_id);
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      console.error('Erro ao aplicar atualização parcial do produto:', err);
+      res.status(500).json({ error: 'Não foi possível atualizar o produto no banco de dados.' });
+      return;
+    }
 
     const updated = db
       .prepare('SELECT * FROM store_products WHERE id = ?')
@@ -4477,7 +5009,13 @@ async function createServer() {
     });
   });
 
-  app.delete('/api/store-products/:id', (req: Request, res: Response) => {
+  app.delete('/api/store-products/:id', async (req: Request, res: Response) => {
+    const preActor = await resolveRequestActorAsync(req);
+    if (!preActor) {
+      res.status(401).json({ error: 'Autenticação obrigatória para excluir produtos.' });
+      return;
+    }
+
     const id = String(req.params.id || '').trim();
     const existing = db
       .prepare('SELECT * FROM store_products WHERE id = ?')
@@ -4487,6 +5025,9 @@ async function createServer() {
       res.status(404).json({ error: 'Produto não encontrado.' });
       return;
     }
+
+    const actor = await authorizeStoreMutationAsync(req, res, existing.store_id);
+    if (!actor) return;
 
     const reqStoreId =
       typeof req.query.storeId === 'string'
@@ -4498,10 +5039,15 @@ async function createServer() {
       res.status(403).json({ error: 'Este produto pertence a outra loja.' });
       return;
     }
-    const actor = authorizeStoreMutation(req, res, existing.store_id);
-    if (!actor) return;
 
-    db.prepare('DELETE FROM store_products WHERE id = ?').run(id);
+    try {
+      db.prepare('DELETE FROM store_products WHERE id = ? AND store_id = ?').run(id, existing.store_id);
+    } catch (err) {
+      console.error('Erro ao excluir produto:', err);
+      res.status(500).json({ error: 'Não foi possível excluir o produto no banco de dados.' });
+      return;
+    }
+
     if (existing.image_url) {
       deleteLocalProductImage(existing.image_url);
     }
@@ -4513,16 +5059,37 @@ async function createServer() {
     });
   });
 
-  app.post('/api/store-products/categories', (req: Request, res: Response) => {
-    const storeId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim() : '';
-    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  app.post('/api/store-products/categories', async (req: Request, res: Response) => {
+    const preActor = await resolveRequestActorAsync(req);
+    if (!preActor) {
+      res.status(401).json({ error: 'Autenticação obrigatória para criar categorias.' });
+      return;
+    }
+
+    const bodyStoreId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim() : '';
+    let storeId = bodyStoreId;
+    if (preActor.role === 'store_owner') {
+      if (!preActor.storeId) {
+        res.status(403).json({ error: 'Conta sem loja vinculada.' });
+        return;
+      }
+      if (bodyStoreId && bodyStoreId !== preActor.storeId) {
+        res.status(403).json({
+          error: 'Acesso negado. Cada loja pode criar categorias exclusivamente em seu próprio catálogo.',
+        });
+        return;
+      }
+      storeId = preActor.storeId;
+    }
 
     if (!storeId || storeId.length > 80 || !/^[a-zA-Z0-9_-]+$/.test(storeId)) {
       res.status(400).json({ error: 'Identificador da loja inválido.' });
       return;
     }
-    const actor = authorizeStoreMutation(req, res, storeId);
+    const actor = await authorizeStoreMutationAsync(req, res, storeId);
     if (!actor) return;
+
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     if (name.length < 2 || name.length > 40) {
       res.status(400).json({ error: 'O nome da categoria deve ter entre 2 e 40 caracteres.' });
       return;
@@ -4543,9 +5110,15 @@ async function createServer() {
 
     const id = `cat-${crypto.randomUUID()}`;
     const now = new Date().toISOString();
-    db.prepare(
-      'INSERT INTO store_product_categories (id, store_id, name, created_at) VALUES (?, ?, ?, ?)'
-    ).run(id, storeId, name, now);
+    try {
+      db.prepare(
+        'INSERT INTO store_product_categories (id, store_id, name, created_at) VALUES (?, ?, ?, ?)'
+      ).run(id, storeId, name, now);
+    } catch (err) {
+      console.error('Erro ao criar categoria:', err);
+      res.status(500).json({ error: 'Não foi possível salvar a categoria no banco de dados.' });
+      return;
+    }
 
     res.status(201).json({
       category: { id, storeId, name, createdAt: now },
@@ -4553,7 +5126,97 @@ async function createServer() {
     });
   });
 
-  app.delete('/api/store-products/categories/:id', (req: Request, res: Response) => {
+  const handleUpdateStoreCategory = async (req: Request, res: Response) => {
+    const preActor = await resolveRequestActorAsync(req);
+    if (!preActor) {
+      res.status(401).json({ error: 'Autenticação obrigatória para editar categorias.' });
+      return;
+    }
+
+    const id = String(req.params.id || '').trim();
+    const existing = db
+      .prepare('SELECT * FROM store_product_categories WHERE id = ?')
+      .get(id) as unknown as StoreCategoryRow | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Categoria não encontrada.' });
+      return;
+    }
+
+    const actor = await authorizeStoreMutationAsync(req, res, existing.store_id);
+    if (!actor) return;
+
+    const reqStoreId = typeof req.body?.storeId === 'string' ? req.body.storeId.trim() : '';
+    if (reqStoreId && reqStoreId !== existing.store_id) {
+      res.status(403).json({ error: 'Esta categoria pertence a outra loja.' });
+      return;
+    }
+
+    const nextName = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    if (nextName.length < 2 || nextName.length > 40) {
+      res.status(400).json({ error: 'O nome da categoria deve ter entre 2 e 40 caracteres.' });
+      return;
+    }
+    if (DEFAULT_PRODUCT_CATEGORIES.some((c) => c.toLowerCase() === nextName.toLowerCase())) {
+      res.status(409).json({ error: 'Esta categoria padrão já existe na loja.' });
+      return;
+    }
+
+    const duplicate = db
+      .prepare(
+        'SELECT id FROM store_product_categories WHERE store_id = ? AND lower(name) = lower(?) AND id != ?'
+      )
+      .get(existing.store_id, nextName, id) as { id: string } | undefined;
+    if (duplicate) {
+      res.status(409).json({ error: 'Já existe uma categoria com este nome.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      db.prepare('UPDATE store_product_categories SET name = ? WHERE id = ? AND store_id = ?').run(
+        nextName,
+        id,
+        existing.store_id
+      );
+      db.prepare(
+        'UPDATE store_products SET category = ?, updated_at = ? WHERE store_id = ? AND lower(category) = lower(?)'
+      ).run(nextName, now, existing.store_id, existing.name);
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      console.error('Erro ao atualizar categoria:', err);
+      res.status(500).json({ error: 'Não foi possível atualizar a categoria no banco de dados.' });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      category: {
+        id: existing.id,
+        storeId: existing.store_id,
+        name: nextName,
+        createdAt: existing.created_at,
+      },
+      products: listStoreProductsFromDb(),
+      categories: listStoreCategoriesFromDb(),
+    });
+  };
+
+  app.put('/api/store-products/categories/:id', handleUpdateStoreCategory);
+  app.patch('/api/store-products/categories/:id', handleUpdateStoreCategory);
+
+  app.delete('/api/store-products/categories/:id', async (req: Request, res: Response) => {
+    const preActor = await resolveRequestActorAsync(req);
+    if (!preActor) {
+      res.status(401).json({ error: 'Autenticação obrigatória para excluir categorias.' });
+      return;
+    }
+
     const id = String(req.params.id || '').trim();
     const existing = db
       .prepare('SELECT * FROM store_product_categories WHERE id = ?')
@@ -4563,6 +5226,9 @@ async function createServer() {
       res.status(404).json({ error: 'Categoria não encontrada.' });
       return;
     }
+
+    const actor = await authorizeStoreMutationAsync(req, res, existing.store_id);
+    if (!actor) return;
 
     const reqStoreId =
       typeof req.query.storeId === 'string'
@@ -4574,8 +5240,6 @@ async function createServer() {
       res.status(403).json({ error: 'Esta categoria pertence a outra loja.' });
       return;
     }
-    const actor = authorizeStoreMutation(req, res, existing.store_id);
-    if (!actor) return;
 
     const now = new Date().toISOString();
     try {
@@ -4583,7 +5247,10 @@ async function createServer() {
       db.prepare(
         'UPDATE store_products SET category = ?, updated_at = ? WHERE store_id = ? AND lower(category) = lower(?)'
       ).run('Acessório', now, existing.store_id, existing.name);
-      db.prepare('DELETE FROM store_product_categories WHERE id = ?').run(id);
+      db.prepare('DELETE FROM store_product_categories WHERE id = ? AND store_id = ?').run(
+        id,
+        existing.store_id
+      );
       db.exec('COMMIT');
     } catch (err) {
       try {
@@ -4685,7 +5352,7 @@ async function createServer() {
     }
   }
 
-  app.post('/api/order-tracking/sync', (req: Request, res: Response) => {
+  app.post('/api/order-tracking/sync', async (req: Request, res: Response) => {
     const orderId = typeof req.body?.orderId === 'string' ? req.body.orderId.trim().slice(0, 128) : '';
     const orderCode =
       typeof req.body?.orderCode === 'string'
@@ -4719,7 +5386,7 @@ async function createServer() {
       return;
     }
 
-    const actor = authorizeStoreMutation(req, res, storeId);
+    const actor = await authorizeStoreMutationAsync(req, res, storeId);
     if (!actor) return;
 
     const existing = db
@@ -4994,7 +5661,7 @@ async function createServer() {
     });
   });
 
-  app.post('/api/order-tracking/:code/notify', (req: Request, res: Response) => {
+  app.post('/api/order-tracking/:code/notify', async (req: Request, res: Response) => {
     const code = String(req.params.code || '').replace(/^#/, '').trim();
     const stage = typeof req.body?.stage === 'string' ? req.body.stage.trim() : '';
     if (!code || !VALID_TRACKING_STATUSES.has(stage)) {
@@ -5008,14 +5675,20 @@ async function createServer() {
       res.status(404).json({ ok: false, error: 'Pedido não encontrado.' });
       return;
     }
-    const actor = authorizeStoreMutation(req, res, existing.store_id);
+    const actor = await authorizeStoreMutationAsync(req, res, existing.store_id);
     if (!actor) return;
     const now = new Date().toISOString();
-    db.prepare(
-      `UPDATE order_tracking
-       SET last_whatsapp_stage = ?, last_whatsapp_sent_at = ?, updated_at = ?
-       WHERE lower(order_code) = lower(?)`
-    ).run(stage, now, now, code);
+    try {
+      db.prepare(
+        `UPDATE order_tracking
+         SET last_whatsapp_stage = ?, last_whatsapp_sent_at = ?, updated_at = ?
+         WHERE lower(order_code) = lower(?)`
+      ).run(stage, now, now, code);
+    } catch (err) {
+      console.error('Erro ao registrar notificação de acompanhamento:', err);
+      res.status(500).json({ ok: false, error: 'Falha ao registrar envio da notificação.' });
+      return;
+    }
     res.json({ ok: true, sentAt: now });
   });
 
@@ -5108,11 +5781,11 @@ async function createServer() {
 
   if (typeof listenTarget === 'string') {
     app.listen(listenTarget, () => {
-      console.log(`ZUNET server rodando em socket ${listenTarget} (${IS_PROD ? 'prod' : 'dev'})`);
+      console.log(`Kora server rodando em socket ${listenTarget} (${IS_PROD ? 'prod' : 'dev'})`);
     });
   } else {
     app.listen(listenTarget, HOST, () => {
-      console.log(`ZUNET server rodando em http://${HOST}:${listenTarget} (${IS_PROD ? 'prod' : 'dev'})`);
+      console.log(`Kora server rodando em http://${HOST}:${listenTarget} (${IS_PROD ? 'prod' : 'dev'})`);
     });
   }
 }

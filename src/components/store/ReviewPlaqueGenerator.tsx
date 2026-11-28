@@ -356,14 +356,14 @@ export function ReviewPlaqueGenerator({
       <div className="bg-white px-4 pt-5 pb-3.5 border-b border-[#ECEDF0] shrink-0">
         <div className="flex items-center justify-between gap-2 h-[44px]">
           <div className="min-w-0">
-            <div className="text-[12px] text-[#5F6368] font-semibold truncate">
+            <div className="text-[13px] text-[#5F6368] font-semibold truncate">
               {store.name} · Gerador de Display
             </div>
-            <div className="text-[20px] font-extrabold tracking-[-0.5px] truncate">
+            <div className="text-[20px] font-bold tracking-[-0.02em] truncate">
               Placa de avaliação
             </div>
           </div>
-          <span className="h-[30px] px-2.5 rounded-full bg-[#16181D] text-white text-[11px] font-bold flex items-center shrink-0 whitespace-nowrap">
+          <span className="h-[30px] px-2.5 rounded-full bg-[#16181D] text-white text-[13px] font-bold flex items-center shrink-0 whitespace-nowrap">
             {plaqueSize === 'grande' ? '15 x 21 cm' : '10 x 15 cm'}
           </span>
         </div>
@@ -373,10 +373,10 @@ export function ReviewPlaqueGenerator({
         {localMsg && (
           <div
             className={`rounded-[12px] px-3.5 py-2.5 text-[13px] font-semibold border ${
-              localMsg.type === 'sucesso'
-                ? 'bg-[#EAF6EE] text-[#17692F] border-[#BFE3CB]'
-                : 'bg-[#FFF2F3] text-[#A8203A] border-[#F5C2CB]'
-            }`}
+ localMsg.type === 'sucesso'
+ ? 'bg-[#EAF6EE] text-[#17692F] border-[#BFE3CB]'
+ : 'bg-[#FFF2F3] text-[#A8203A] border-[#F5C2CB]'
+ }`}
           >
             {localMsg.text}
           </div>
@@ -384,15 +384,15 @@ export function ReviewPlaqueGenerator({
 
         {/* Pré-visualização em tempo real da Placa ZUNET */}
         <div className="flex flex-col items-center">
-          <div className="text-[12px] font-semibold text-[#5F6368] mb-2">
+          <div className="text-[13px] font-semibold text-[#5F6368] mb-2">
             Pré-visualização em tempo real
           </div>
 
           <div
             data-theme-static="true"
             className={`kora-plaque-print w-full max-w-[332px] bg-[#0b0b0c] rounded-[28px] p-[11px] flex flex-col shadow-[0_18px_36px_-10px_rgba(0,0,0,0.42)] transition-all ${
-              plaqueSize === 'grande' ? 'min-h-[545px]' : 'min-h-[505px]'
-            }`}
+ plaqueSize === 'grande' ? 'min-h-[545px]' : 'min-h-[505px]'
+ }`}
           >
             <div className="kora-plaque-border w-full flex-1 rounded-[20px] px-5 pt-6 pb-4 flex flex-col items-center justify-between text-center text-white">
               {/* Topo: Estrelas + Nota + Chamada */}
@@ -404,11 +404,11 @@ export function ReviewPlaqueGenerator({
                   >
                     ★★★★★
                   </span>
-                  <span className="text-[#fbbf24] text-[21px] font-extrabold leading-none tabular-nums">
+                  <span className="text-[#fbbf24] text-[21px] font-bold leading-none tabular-nums">
                     {displayRating}
                   </span>
                 </div>
-                <div className="text-[13.5px] font-extrabold tracking-[0.5px] uppercase text-white mb-4">
+                <div className="text-[14px] font-bold tracking-[0.5px] uppercase text-white mb-4">
                   {displayHeadline}
                 </div>
               </div>
@@ -417,14 +417,14 @@ export function ReviewPlaqueGenerator({
               <div className="flex flex-col items-center w-full">
                 <div
                   className={`w-[74px] h-[74px] rounded-[18px] border flex items-center justify-center mb-3 shadow-[0_8px_16px_rgba(0,0,0,0.45)] overflow-hidden transition-colors ${
-                    iconMode === 'logo' && logoDataUrl && logoBg === 'branco'
-                      ? 'bg-white border-white/25'
-                      : 'bg-[#1c1c1f] border-white/10'
-                  } ${
-                    iconMode === 'logo' && logoDataUrl && logoFit === 'contain'
-                      ? 'p-2'
-                      : ''
-                  }`}
+ iconMode === 'logo' && logoDataUrl && logoBg === 'branco'
+ ? 'bg-white border-white/25'
+ : 'bg-[#1c1c1f] border-white/10'
+ } ${
+ iconMode === 'logo' && logoDataUrl && logoFit === 'contain'
+ ? 'p-2'
+ : ''
+ }`}
                 >
                   {iconMode === 'logo' && logoDataUrl ? (
                     <img
@@ -432,12 +432,12 @@ export function ReviewPlaqueGenerator({
                       src={logoDataUrl}
                       alt={`Logo ${displayName}`}
                       className={`w-full h-full block ${
-                        logoFit === 'contain' ? 'object-contain' : 'object-cover'
-                      }`}
+ logoFit === 'contain' ? 'object-contain' : 'object-cover'
+ }`}
                     />
                   ) : (
                     <span
-                      className={`text-[#e11d48] font-black leading-none -translate-y-0.5 ${siglaFontClass}`}
+                      className={`text-[#e11d48] font-bold leading-none -translate-y-0.5 ${siglaFontClass}`}
                     >
                       {displaySigla}
                     </span>
@@ -445,7 +445,7 @@ export function ReviewPlaqueGenerator({
                 </div>
 
                 <div
-                  className={`font-extrabold tracking-[0.4px] text-white mb-4 break-words max-w-full leading-tight ${nameFontClass}`}
+                  className={`font-bold tracking-[0.4px] text-white mb-4 break-words max-w-full leading-tight ${nameFontClass}`}
                 >
                   {displayName}
                 </div>
@@ -453,7 +453,7 @@ export function ReviewPlaqueGenerator({
 
               {/* Centro Inferior: QR Code */}
               <div className="flex flex-col items-center">
-                <div className="text-[10.5px] font-bold tracking-[1.2px] uppercase text-[#e4e4e7] mb-2">
+                <div className="text-[13px] font-bold tracking-[1.2px] uppercase text-[#e4e4e7] mb-2">
                   ESCANEIE O QR CODE
                 </div>
                 <div className="kora-qr-frame p-[4.5px] rounded-[20px] mb-4 shadow-[0_10px_24px_rgba(0,0,0,0.4)]">
@@ -471,16 +471,16 @@ export function ReviewPlaqueGenerator({
 
               {/* Rodapé */}
               <div className="w-full relative pt-0.5 pb-0.5">
-                <p className="text-[10.5px] text-[#d4d4d8] leading-[1.4]">
+                <p className="text-[13px] text-[#d4d4d8] leading-[1.4]">
                   Avalie-nos para nos ajudar a crescer!
                   <br />
                   Sua opinião é muito importante!
                 </p>
-                <p className="text-[11.5px] font-bold text-white mt-0.5">
+                <p className="text-[13px] font-bold text-white mt-0.5">
                   {displayCity}
                 </p>
                 <div
-                  className="absolute right-0.5 bottom-0 text-[14px] font-black tracking-[-0.5px] leading-none select-none"
+                  className="absolute right-0.5 bottom-0 text-[14px] font-bold tracking-[-0.02em] leading-none select-none"
                   aria-label="ZUNET."
                 >
                   <span className="text-[#e11d48]">ZU</span>
@@ -497,7 +497,7 @@ export function ReviewPlaqueGenerator({
           <button
             type="button"
             onClick={handlePrint}
-            className="flex-1 h-[48px] rounded-[14px] bg-[#16181D] hover:bg-[#262932] text-white text-[13.5px] font-bold flex items-center justify-center gap-1.5 transition-colors"
+            className="flex-1 h-[48px] rounded-[14px] bg-[#16181D] hover:bg-[#262932] text-white text-[14px] font-medium flex items-center justify-center gap-1.5 transition-colors"
           >
             <Printer size={17} strokeWidth={2} className="text-[var(--brand)]" />
             <span>Imprimir / PDF</span>
@@ -506,7 +506,7 @@ export function ReviewPlaqueGenerator({
             type="button"
             disabled={exporting}
             onClick={handleDownloadPNG}
-            className="flex-1 h-[48px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] disabled:opacity-60 text-white text-[13.5px] font-bold flex items-center justify-center gap-1.5 transition-colors"
+            className="flex-1 h-[48px] rounded-[14px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] disabled:opacity-60 text-white text-[14px] font-medium flex items-center justify-center gap-1.5 transition-colors"
           >
             <Download size={17} strokeWidth={2} />
             <span>{exporting ? 'Gerando...' : 'Baixar PNG'}</span>
@@ -516,10 +516,10 @@ export function ReviewPlaqueGenerator({
         {/* Painel de Personalização */}
         <div className="bg-white border border-[#E6E8EE] rounded-[18px] p-4 space-y-4">
           <div>
-            <h2 className="text-[16px] font-extrabold text-[#16181D]">
+            <h2 className="text-[18px] font-semibold text-[#16181D]">
               Personalizar Placa
             </h2>
-            <p className="text-[12.5px] text-[#5F6368] mt-0.5">
+            <p className="text-[13px] text-[#5F6368] mt-0.5">
               Adicione a logo da loja e configure os dados do display.
             </p>
           </div>
@@ -527,18 +527,18 @@ export function ReviewPlaqueGenerator({
           {/* Identidade Visual */}
           <div className="bg-[var(--z-surface-subtle)] border border-[var(--z-border)] rounded-[14px] p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[12px] font-bold text-[#16181D]">
+              <span className="text-[13px] font-bold text-[#16181D]">
                 Identidade visual
               </span>
-              <div className="inline-flex rounded-[10px] bg-[var(--z-surface-hover)] p-0.5 text-[12px] font-semibold shrink-0">
+              <div className="inline-flex rounded-[10px] bg-[var(--z-surface-hover)] p-0.5 text-[13px] font-semibold shrink-0">
                 <button
                   type="button"
                   onClick={() => handleToggleIconMode('logo')}
                   className={`h-[34px] px-2.5 rounded-[8px] whitespace-nowrap transition-colors ${
-                    iconMode === 'logo'
-                      ? 'bg-white text-[#16181D] shadow-xs'
-                      : 'text-[#5F6368]'
-                  }`}
+ iconMode === 'logo'
+ ? 'bg-white text-[#16181D] shadow-xs'
+ : 'text-[#5F6368]'
+ }`}
                 >
                   Usar Logo
                 </button>
@@ -546,10 +546,10 @@ export function ReviewPlaqueGenerator({
                   type="button"
                   onClick={() => handleToggleIconMode('sigla')}
                   className={`h-[34px] px-2.5 rounded-[8px] whitespace-nowrap transition-colors ${
-                    iconMode === 'sigla'
-                      ? 'bg-white text-[#16181D] shadow-xs'
-                      : 'text-[#5F6368]'
-                  }`}
+ iconMode === 'sigla'
+ ? 'bg-white text-[#16181D] shadow-xs'
+ : 'text-[#5F6368]'
+ }`}
                 >
                   Usar Sigla
                 </button>
@@ -557,7 +557,7 @@ export function ReviewPlaqueGenerator({
             </div>
 
             <div className="flex items-center gap-2">
-              <label className="flex-1 min-h-[44px] px-3 rounded-[12px] border-2 border-dashed border-[#CFD3DC] hover:border-[var(--brand)] bg-white text-[#16181D] text-[13px] font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors">
+              <label className="flex-1 min-h-[44px] px-3 rounded-[12px] border-2 border-dashed border-[#CFD3DC] hover:border-[var(--brand)] bg-white text-[#16181D] text-[13px] font-medium flex items-center justify-center gap-2 cursor-pointer transition-colors">
                 <ImageIcon size={17} className="text-[var(--brand)] shrink-0" />
                 <span>{logoDataUrl ? 'Trocar logo da loja' : 'Escolher logo da loja'}</span>
                 <input
@@ -584,26 +584,26 @@ export function ReviewPlaqueGenerator({
             {logoDataUrl && iconMode === 'logo' && (
               <div className="grid grid-cols-2 gap-2">
                 <label className="block">
-                  <span className="text-[11px] font-semibold text-[#5F6368]">
+                  <span className="text-[13px] font-semibold text-[#5F6368]">
                     Ajuste da imagem
                   </span>
                   <select
                     value={logoFit}
                     onChange={(e) => setLogoFit(e.target.value as LogoFit)}
-                    className="w-full h-[44px] mt-1 px-2.5 rounded-[10px] border border-[#D5D8DF] bg-white text-[12.5px] font-medium text-[#16181D]"
+                    className="w-full h-[44px] mt-1 px-2.5 rounded-[10px] border border-[#D5D8DF] bg-white text-[13px] font-medium text-[#16181D]"
                   >
                     <option value="cover">Preencher (Cover)</option>
                     <option value="contain">Inteira (Contain)</option>
                   </select>
                 </label>
                 <label className="block">
-                  <span className="text-[11px] font-semibold text-[#5F6368]">
+                  <span className="text-[13px] font-semibold text-[#5F6368]">
                     Fundo do quadrado
                   </span>
                   <select
                     value={logoBg}
                     onChange={(e) => setLogoBg(e.target.value as LogoBg)}
-                    className="w-full h-[44px] mt-1 px-2.5 rounded-[10px] border border-[#D5D8DF] bg-white text-[12.5px] font-medium text-[#16181D]"
+                    className="w-full h-[44px] mt-1 px-2.5 rounded-[10px] border border-[#D5D8DF] bg-white text-[13px] font-medium text-[#16181D]"
                   >
                     <option value="escuro">Escuro (#1C1C1F)</option>
                     <option value="branco">Branco</option>
@@ -614,7 +614,7 @@ export function ReviewPlaqueGenerator({
 
             {iconMode === 'sigla' && (
               <label className="block">
-                <span className="text-[11.5px] font-semibold text-[#5F6368]">
+                <span className="text-[13px] font-semibold text-[#5F6368]">
                   Letra ou sigla da loja (máx. 3 caracteres)
                 </span>
                 <input
@@ -632,7 +632,7 @@ export function ReviewPlaqueGenerator({
           {/* Campos de texto */}
           <div className="grid grid-cols-3 gap-2.5">
             <label className="block col-span-2">
-              <span className="text-[12px] font-semibold text-[#5F6368]">
+              <span className="text-[13px] font-semibold text-[#5F6368]">
                 Nome da loja
               </span>
               <input
@@ -645,7 +645,7 @@ export function ReviewPlaqueGenerator({
               />
             </label>
             <label className="block">
-              <span className="text-[12px] font-semibold text-[#5F6368]">
+              <span className="text-[13px] font-semibold text-[#5F6368]">
                 Nota
               </span>
               <input
@@ -661,7 +661,7 @@ export function ReviewPlaqueGenerator({
 
           <div className="grid grid-cols-2 gap-2.5">
             <label className="block">
-              <span className="text-[12px] font-semibold text-[#5F6368]">
+              <span className="text-[13px] font-semibold text-[#5F6368]">
                 Cidade e estado
               </span>
               <input
@@ -674,13 +674,13 @@ export function ReviewPlaqueGenerator({
               />
             </label>
             <label className="block">
-              <span className="text-[12px] font-semibold text-[#5F6368]">
+              <span className="text-[13px] font-semibold text-[#5F6368]">
                 Tamanho do display
               </span>
               <select
                 value={plaqueSize}
                 onChange={(e) => setPlaqueSize(e.target.value as PlaqueSize)}
-                className="w-full h-[46px] mt-1 px-2.5 rounded-[12px] border border-[#D5D8DF] bg-white text-[13.5px] font-medium text-[#16181D] outline-none focus:border-[var(--brand)]"
+                className="w-full h-[46px] mt-1 px-2.5 rounded-[12px] border border-[#D5D8DF] bg-white text-[14px] font-medium text-[#16181D] outline-none focus:border-[var(--brand)]"
               >
                 <option value="padrao">Padrão (10x15 cm)</option>
                 <option value="grande">Grande (15x21 cm)</option>
@@ -689,7 +689,7 @@ export function ReviewPlaqueGenerator({
           </div>
 
           <label className="block">
-            <span className="text-[12px] font-semibold text-[#5F6368]">
+            <span className="text-[13px] font-semibold text-[#5F6368]">
               Link de avaliação (gera o QR Code)
             </span>
             <input
@@ -697,12 +697,12 @@ export function ReviewPlaqueGenerator({
               value={reviewUrl}
               onChange={(e) => setReviewUrl(e.target.value)}
               placeholder="https://zunet.com.br/sua-loja"
-              className="w-full h-[46px] mt-1 px-3 rounded-[12px] border border-[#D5D8DF] bg-white text-[13.5px] text-[#16181D] outline-none focus:border-[var(--brand)]"
+              className="w-full h-[46px] mt-1 px-3 rounded-[12px] border border-[#D5D8DF] bg-white text-[14px] text-[#16181D] outline-none focus:border-[var(--brand)]"
             />
           </label>
 
           <label className="block">
-            <span className="text-[12px] font-semibold text-[#5F6368]">
+            <span className="text-[13px] font-semibold text-[#5F6368]">
               Frase superior
             </span>
             <input
@@ -711,7 +711,7 @@ export function ReviewPlaqueGenerator({
               value={headline}
               onChange={(e) => setHeadline(e.target.value)}
               placeholder="AVALIE NOSSO SERVIÇO NO"
-              className="w-full h-[46px] mt-1 px-3 rounded-[12px] border border-[#D5D8DF] bg-white text-[13.5px] font-medium text-[#16181D] outline-none focus:border-[var(--brand)]"
+              className="w-full h-[46px] mt-1 px-3 rounded-[12px] border border-[#D5D8DF] bg-white text-[14px] font-medium text-[#16181D] outline-none focus:border-[var(--brand)]"
             />
           </label>
         </div>

@@ -300,10 +300,10 @@ export function NotificationsScreen({
         type="button"
         onClick={() => handleOpenNotification(notif)}
         className={`w-full text-left flex items-center gap-3 p-3.5 rounded-2xl border transition-all active:scale-[0.985] ${
-          unread
-            ? 'bg-[#FFFFFF] border-[#E5E7EB] shadow-[0_2px_8px_rgba(17,17,17,0.04)]'
-            : 'bg-[#FFFFFF]/80 border-[#ECEEF2] hover:bg-[#FFFFFF]'
-        }`}
+ unread
+ ? 'bg-[#FFFFFF] border-[#E5E7EB] shadow-[0_2px_8px_rgba(17,17,17,0.04)]'
+ : 'bg-[#FFFFFF]/80 border-[#ECEEF2] hover:bg-[#FFFFFF]'
+ }`}
       >
         <div className="relative shrink-0">
           {renderCategoryIcon(notif)}
@@ -311,8 +311,8 @@ export function NotificationsScreen({
             <span
               aria-label="Não lida"
               className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-[#FFFFFF] ${renderUnreadDotColor(
-                notif
-              )}`}
+ notif
+ )}`}
             />
           )}
         </div>
@@ -320,20 +320,20 @@ export function NotificationsScreen({
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline justify-between gap-2">
             <h3
-              className={`text-[14px] leading-snug truncate ${
-                unread
-                  ? 'font-bold text-[#111111]'
-                  : 'font-semibold text-[#374151]'
-              }`}
+              className={`text-[16px] leading-snug truncate ${
+ unread
+ ? 'font-semibold text-[#111111]'
+ : 'font-semibold text-[#374151]'
+ }`}
             >
               {notif.title}
             </h3>
             <span
-              className={`text-[11.5px] whitespace-nowrap shrink-0 tabular-nums ${
-                unread
-                  ? 'font-semibold text-[#111111]'
-                  : 'font-medium text-[#6B7280]'
-              }`}
+              className={`text-[13px] whitespace-nowrap shrink-0 tabular-nums ${
+ unread
+ ? 'font-semibold text-[#111111]'
+ : 'font-medium text-[#6B7280]'
+ }`}
             >
               {notif.timeLabel}
             </span>
@@ -379,7 +379,7 @@ export function NotificationsScreen({
             >
               <ChevronLeft size={22} strokeWidth={2.2} />
             </button>
-            <h1 className="text-[19px] font-extrabold tracking-[-0.45px] text-[#111111] truncate">
+            <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#111111] truncate">
               Notificações
             </h1>
           </div>
@@ -391,10 +391,10 @@ export function NotificationsScreen({
               aria-label={soundMuted ? 'Ativar som' : 'Mutar som'}
               title={soundMuted ? 'Som mutado — toque para ativar' : 'Som ativo — toque para mutar'}
               className={`w-[38px] h-[38px] rounded-xl border flex items-center justify-center transition-all active:scale-95 ${
-                soundMuted
-                  ? 'bg-[#F3F4F6] border-[#E5E7EB] text-[#6B7280]'
-                  : 'bg-[#FFFFFF] border-[#E5E7EB] text-[#111111] hover:bg-[#F8F9FA]'
-              }`}
+ soundMuted
+ ? 'bg-[#F3F4F6] border-[#E5E7EB] text-[#6B7280]'
+ : 'bg-[#FFFFFF] border-[#E5E7EB] text-[#111111] hover:bg-[#F8F9FA]'
+ }`}
             >
               {soundMuted ? (
                 <VolumeX size={17} strokeWidth={2} />
@@ -408,14 +408,14 @@ export function NotificationsScreen({
         {/* Ação rápida: somente quando houver notificações não lidas */}
         {unreadCounts.todas > 0 && (
           <div className="flex items-center justify-between mt-1.5 pl-0.5">
-            <span className="text-[12px] text-[#6B7280] font-medium tabular-nums">
+            <span className="text-[13px] text-[#6B7280] font-medium tabular-nums">
               {unreadCounts.todas}{' '}
               {unreadCounts.todas === 1 ? 'não lida' : 'não lidas'}
             </span>
             <button
               type="button"
               onClick={handleMarkAllRead}
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#111111] hover:text-[#374151] py-1 px-1.5 -mr-1.5 rounded-lg active:scale-95 transition-all"
+              className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#111111] hover:text-[#374151] py-1 px-1.5 -mr-1.5 rounded-lg active:scale-95 transition-all"
             >
               <CheckCheck size={15} strokeWidth={2.2} className="text-[#10B981]" />
               <span>Marcar todas como lidas</span>
@@ -438,18 +438,18 @@ export function NotificationsScreen({
                 aria-selected={active}
                 type="button"
                 onClick={() => handleSelectFilter(tab.id)}
-                className={`h-[36px] px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-all active:scale-95 tabular-nums ${
-                  active
-                    ? 'bg-[#111111] text-[#FFFFFF] shadow-[0_2px_6px_rgba(17,17,17,0.16)]'
-                    : 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#374151] hover:border-[#D1D5DB]'
-                }`}
+                className={`h-[36px] px-3.5 rounded-full text-[14px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-all active:scale-95 tabular-nums ${
+ active
+ ? 'bg-[#111111] text-[#FFFFFF] shadow-[0_2px_6px_rgba(17,17,17,0.16)]'
+ : 'bg-[#FFFFFF] border border-[#E5E7EB] text-[#374151] hover:border-[#D1D5DB]'
+ }`}
               >
                 <span>{tab.label}</span>
                 {tab.unread > 0 && (
                   <span
-                    className={`text-[11.5px] font-bold ${
-                      active ? 'text-white/85' : 'text-[#6B7280]'
-                    }`}
+                    className={`text-[13px] font-semibold ${
+ active ? 'text-white/85' : 'text-[#6B7280]'
+ }`}
                   >
                     ({tab.unread})
                   </span>
@@ -467,7 +467,7 @@ export function NotificationsScreen({
             <div className="w-12 h-12 rounded-2xl bg-[#F3F4F6] text-[#111111] mx-auto flex items-center justify-center">
               <Bell size={20} strokeWidth={2} />
             </div>
-            <h2 className="text-[15px] font-bold text-[#111111] mt-3.5">
+            <h2 className="text-[18px] font-semibold text-[#111111] mt-3.5">
               Nenhuma notificação nesta aba
             </h2>
             <p className="text-[13px] text-[#6B7280] mt-1 max-w-[260px] mx-auto leading-relaxed">
@@ -479,10 +479,10 @@ export function NotificationsScreen({
             {grouped.hoje.length > 0 && (
               <section aria-label="Notificações de hoje">
                 <div className="flex items-center justify-between px-1 mb-2.5">
-                  <h2 className="text-[12px] font-bold uppercase tracking-[0.07em] text-[#6B7280]">
+                  <h2 className="text-[18px] font-semibold uppercase tracking-[0.07em] text-[#6B7280]">
                     Hoje
                   </h2>
-                  <span className="text-[11.5px] font-medium text-[#9CA3AF] tabular-nums">
+                  <span className="text-[13px] font-medium text-[#9CA3AF] tabular-nums">
                     {grouped.hoje.length}
                   </span>
                 </div>
@@ -495,10 +495,10 @@ export function NotificationsScreen({
             {grouped.ontem.length > 0 && (
               <section aria-label="Notificações de ontem">
                 <div className="flex items-center justify-between px-1 mb-2.5">
-                  <h2 className="text-[12px] font-bold uppercase tracking-[0.07em] text-[#6B7280]">
+                  <h2 className="text-[18px] font-semibold uppercase tracking-[0.07em] text-[#6B7280]">
                     Ontem
                   </h2>
-                  <span className="text-[11.5px] font-medium text-[#9CA3AF] tabular-nums">
+                  <span className="text-[13px] font-medium text-[#9CA3AF] tabular-nums">
                     {grouped.ontem.length}
                   </span>
                 </div>
@@ -532,14 +532,14 @@ export function NotificationsScreen({
               <div className="flex items-center gap-3 min-w-0">
                 {renderCategoryIcon(selectedNotif, 'md')}
                 <div className="min-w-0">
-                  <div className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#6B7280]">
+                  <div className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#6B7280]">
                     {selectedNotif.type === 'promocao'
                       ? 'Cupom exclusivo'
                       : selectedNotif.type === 'reparo'
                       ? 'Assistência técnica'
                       : 'Acompanhamento de pedido'}
                   </div>
-                  <h2 className="text-[17px] font-extrabold text-[#111111] tracking-[-0.3px] leading-snug">
+                  <h2 className="text-[18px] font-semibold text-[#111111] tracking-[-0.01em] leading-snug">
                     {selectedNotif.title}
                   </h2>
                 </div>
@@ -587,10 +587,10 @@ export function NotificationsScreen({
                   return (
                     <div className="bg-[#F8F9FA] border border-[#ECEEF2] rounded-2xl p-4">
                       <div className="flex items-center justify-between mb-3">
-                        <span className="text-[12px] font-bold text-[#111111]">
+                        <span className="text-[13px] font-semibold text-[#111111]">
                           Status em tempo real
                         </span>
-                        <span className={`text-[12px] font-bold ${accentText}`}>
+                        <span className={`text-[13px] font-semibold ${accentText}`}>
                           {steps[stepIdx]}
                         </span>
                       </div>
@@ -606,15 +606,15 @@ export function NotificationsScreen({
                               <div className="w-full flex items-center">
                                 <div
                                   className={`h-[3px] flex-1 rounded-full ${
-                                    i === 0
-                                      ? 'bg-transparent'
-                                      : reached
-                                      ? accentBg
-                                      : 'bg-[#E5E7EB]'
-                                  }`}
+ i === 0
+ ? 'bg-transparent'
+ : reached
+ ? accentBg
+ : 'bg-[#E5E7EB]'
+ }`}
                                 />
                                 <div
-                                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 transition-colors ${
+                                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[13px] font-semibold shrink-0 transition-colors ${
                                     reached
                                       ? `${accentBg} text-[#FFFFFF]`
                                       : 'bg-[#E5E7EB] text-[#6B7280]'
@@ -628,20 +628,20 @@ export function NotificationsScreen({
                                 </div>
                                 <div
                                   className={`h-[3px] flex-1 rounded-full ${
-                                    i === steps.length - 1
-                                      ? 'bg-transparent'
-                                      : i < stepIdx
-                                      ? accentBg
-                                      : 'bg-[#E5E7EB]'
-                                  }`}
+ i === steps.length - 1
+ ? 'bg-transparent'
+ : i < stepIdx
+ ? accentBg
+ : 'bg-[#E5E7EB]'
+ }`}
                                 />
                               </div>
                               <span
-                                className={`text-[11px] mt-2 leading-tight ${
-                                  reached
-                                    ? 'font-bold text-[#111111]'
-                                    : 'font-medium text-[#6B7280]'
-                                }`}
+                                className={`text-[13px] mt-2 leading-tight ${
+ reached
+ ? 'font-semibold text-[#111111]'
+ : 'font-medium text-[#6B7280]'
+ }`}
                               >
                                 {label}
                               </span>
@@ -660,19 +660,19 @@ export function NotificationsScreen({
                       <StoreIcon size={14} className="text-[#6B7280]" />
                       Loja parceira
                     </span>
-                    <span className="font-bold text-[#111111]">
+                    <span className="font-semibold text-[#111111]">
                       {deriveStoreName(selectedNotif)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between px-4 py-3 text-[13px] gap-3">
                     <span className="text-[#6B7280] shrink-0">Item / Serviço</span>
-                    <span className="font-bold text-[#111111] text-right truncate">
+                    <span className="font-semibold text-[#111111] text-right truncate">
                       {deriveItemLabel(selectedNotif)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between px-4 py-3 text-[13px]">
                     <span className="text-[#6B7280]">Código</span>
-                    <span className="font-bold text-[#111111] tabular-nums">
+                    <span className="font-semibold text-[#111111] tabular-nums">
                       {deriveOrderCode(selectedNotif)}
                     </span>
                   </div>
@@ -689,7 +689,7 @@ export function NotificationsScreen({
                         setSelectedNotifId(null);
                         onOpenOrder(ordId);
                       }}
-                      className="w-full h-[44px] rounded-xl bg-[#FFFFFF] hover:bg-[#F8F9FA] border border-[#E5E7EB] text-[#111111] text-[13.5px] font-semibold active:scale-[0.98] transition-all"
+                      className="w-full h-[44px] rounded-xl bg-[#FFFFFF] hover:bg-[#F8F9FA] border border-[#E5E7EB] text-[#111111] text-[14px] font-medium active:scale-[0.98] transition-all"
                     >
                       Acompanhar pedido completo
                     </button>
@@ -700,7 +700,7 @@ export function NotificationsScreen({
               /* Conteúdo: PROMOÇÃO / CUPOM */
               <div className="mt-5 space-y-4">
                 <div className="bg-[#F8F9FA] border-2 border-dashed border-[#D1D5DB] rounded-2xl p-4">
-                  <div className="flex items-center justify-between text-[12px] text-[#6B7280]">
+                  <div className="flex items-center justify-between text-[13px] text-[#6B7280]">
                     <span className="font-semibold text-[#111111]">
                       {deriveStoreName(selectedNotif)}
                     </span>
@@ -711,10 +711,10 @@ export function NotificationsScreen({
 
                   <div className="mt-3 flex items-center justify-between gap-3 bg-[#FFFFFF] border border-[#ECEEF2] rounded-xl px-3.5 py-3">
                     <div>
-                      <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#6B7280]">
+                      <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#6B7280]">
                         Código do cupom
                       </div>
-                      <div className="text-[22px] font-black tracking-[0.08em] text-[#111111] font-mono leading-tight mt-0.5">
+                      <div className="text-[22px] font-semibold tracking-[0.08em] text-[#111111] tabular-nums leading-tight mt-0.5">
                         {selectedNotif.couponCode || 'ZUNET10'}
                       </div>
                     </div>
@@ -724,11 +724,11 @@ export function NotificationsScreen({
                       onClick={() =>
                         handleCopyCoupon(selectedNotif.couponCode || 'ZUNET10')
                       }
-                      className={`h-[40px] px-3.5 rounded-xl text-[13px] font-bold inline-flex items-center gap-1.5 transition-all active:scale-95 shrink-0 ${
-                        copiedCoupon
-                          ? 'bg-[#10B981] text-[#FFFFFF]'
-                          : 'bg-[#111111] text-[#FFFFFF] hover:bg-[#262626]'
-                      }`}
+                      className={`h-[40px] px-3.5 rounded-xl text-[14px] font-medium inline-flex items-center gap-1.5 transition-all active:scale-95 shrink-0 ${
+ copiedCoupon
+ ? 'bg-[#10B981] text-[#FFFFFF]'
+ : 'bg-[#111111] text-[#FFFFFF] hover:bg-[#262626]'
+ }`}
                     >
                       {copiedCoupon ? (
                         <>
@@ -744,7 +744,7 @@ export function NotificationsScreen({
                     </button>
                   </div>
 
-                  <p className="text-[12px] text-[#6B7280] mt-3 leading-relaxed">
+                  <p className="text-[13px] text-[#6B7280] mt-3 leading-relaxed">
                     Aplique na compra de cabos, carregadores, fones e películas na loja{' '}
                     <strong className="font-semibold text-[#111111]">
                       {deriveStoreName(selectedNotif)}
@@ -756,7 +756,7 @@ export function NotificationsScreen({
                 <button
                   type="button"
                   onClick={() => handleUseCoupon(selectedNotif)}
-                  className="w-full h-[50px] rounded-xl bg-[#111111] hover:bg-[#262626] text-[#FFFFFF] text-[14.5px] font-bold flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(17,17,17,0.16)] active:scale-[0.98] transition-all"
+                  className="w-full h-[50px] rounded-xl bg-[#111111] hover:bg-[#262626] text-[#FFFFFF] text-[15px] font-medium flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(17,17,17,0.16)] active:scale-[0.98] transition-all"
                 >
                   <span>Usar cupom agora</span>
                   <ChevronRight size={17} strokeWidth={2.4} />

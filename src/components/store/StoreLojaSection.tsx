@@ -524,8 +524,8 @@ export function StoreLojaSection({
       <div
         key={prod.id}
         className={`bg-white rounded-[16px] p-3.5 border border-[#E3E4E8] transition-opacity ${
-          available ? '' : 'opacity-75'
-        }`}
+ available ? '' : 'opacity-75'
+ }`}
       >
         <div className="flex items-start gap-3">
           {/* Thumbnail */}
@@ -543,46 +543,46 @@ export function StoreLojaSection({
 
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2">
-              <div className="text-[14.5px] font-bold text-[#16181D] leading-snug">
+              <div className="text-[15px] font-semibold text-[#16181D] leading-snug">
                 {prod.name}
               </div>
               <span
-                className={`text-[10.5px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                  available
-                    ? 'bg-[#EAF8EE] text-[#17692F]'
-                    : 'bg-[#F2F3F5] text-[#5F6368]'
-                }`}
+                className={`text-[13px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+ available
+ ? 'bg-[#EAF8EE] text-[#17692F]'
+ : 'bg-[#F2F3F5] text-[#5F6368]'
+ }`}
               >
                 {available ? `${stockQty} un.` : 'Indisponível'}
               </span>
             </div>
 
             <div className="flex items-center flex-wrap gap-1.5 mt-1">
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#F2F3F5] text-[#5F6368]">
+              <span className="text-[13px] font-semibold px-2 py-0.5 rounded-md bg-[#F2F3F5] text-[#5F6368]">
                 {prod.category}
               </span>
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#F2F3F5] text-[#16181D]">
+              <span className="text-[13px] font-semibold px-2 py-0.5 rounded-md bg-[#F2F3F5] text-[#16181D]">
                 {prod.condition}
               </span>
               {prod.condition === 'Seminovo' && prod.batteryHealth && (
-                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#17692F]">
+                <span className="inline-flex items-center gap-0.5 text-[13px] font-semibold text-[#17692F]">
                   <BatteryCharging size={12} /> {prod.batteryHealth}%
                 </span>
               )}
             </div>
 
             {(prod.description || prod.specs) && (
-              <p className="text-[12px] text-[#5F6368] mt-1 line-clamp-2 leading-snug">
+              <p className="text-[13px] text-[#5F6368] mt-1 line-clamp-2 leading-snug">
                 {prod.description || prod.specs}
               </p>
             )}
 
             <div className="mt-2 flex items-center justify-between gap-2">
               <div>
-                <span className="text-[15.5px] font-extrabold text-[#16181D] tabular-nums">
+                <span className="text-[16px] font-semibold text-[#16181D] tabular-nums">
                   {formatBRL(prod.price)}
                 </span>
-                <span className="text-[11px] text-[#5F6368] ml-1.5">
+                <span className="text-[13px] text-[#5F6368] ml-1.5">
                   · {prod.shortWarranty || prod.warrantyLabel}
                 </span>
               </div>
@@ -594,7 +594,7 @@ export function StoreLojaSection({
         <div className="mt-3 pt-2.5 border-t border-[#F0F1F4] flex items-center justify-between gap-2">
           {isDeleting ? (
             <div className="w-full flex items-center justify-between gap-2">
-              <span className="text-[12px] font-semibold text-[#A8203A]">
+              <span className="text-[13px] font-semibold text-[#A8203A]">
                 Excluir este produto?
               </span>
               <div className="flex items-center gap-1.5">
@@ -602,7 +602,7 @@ export function StoreLojaSection({
                   type="button"
                   disabled={isBusy}
                   onClick={() => setConfirmDeleteProductId(null)}
-                  className="h-[32px] px-3 rounded-[9px] border border-[#E3E4E8] text-[12px] font-semibold text-[#5F6368]"
+                  className="h-[32px] px-3 rounded-[9px] border border-[#E3E4E8] text-[14px] font-medium text-[#5F6368]"
                 >
                   Cancelar
                 </button>
@@ -610,7 +610,7 @@ export function StoreLojaSection({
                   type="button"
                   disabled={isBusy}
                   onClick={() => void handleDeleteProduct(prod)}
-                  className="h-[32px] px-3 rounded-[9px] bg-[#A8203A] text-white text-[12px] font-bold disabled:opacity-60"
+                  className="h-[32px] px-3 rounded-[9px] bg-[#A8203A] text-white text-[14px] font-medium disabled:opacity-60"
                 >
                   {isBusy ? 'Excluindo...' : 'Confirmar'}
                 </button>
@@ -622,11 +622,11 @@ export function StoreLojaSection({
                 type="button"
                 disabled={isBusy}
                 onClick={() => void handleToggleAvailability(prod)}
-                className={`h-[32px] px-3 rounded-[9px] text-[12px] font-bold border transition-colors ${
-                  available
-                    ? 'border-[#C6EBD0] bg-[#EAF8EE] text-[#17692F]'
-                    : 'border-[#E3E4E8] bg-[#F7F8FA] text-[#5F6368]'
-                }`}
+                className={`h-[32px] px-3 rounded-[9px] text-[14px] font-medium border transition-colors ${
+ available
+ ? 'border-[#C6EBD0] bg-[#EAF8EE] text-[#17692F]'
+ : 'border-[#E3E4E8] bg-[#F7F8FA] text-[#5F6368]'
+ }`}
               >
                 {available ? 'Na vitrine' : 'Pausado'}
               </button>
@@ -635,7 +635,7 @@ export function StoreLojaSection({
                 <button
                   type="button"
                   onClick={() => openEditModal(prod)}
-                  className="h-[32px] px-3 rounded-[9px] border border-[#E3E4E8] bg-white text-[#16181D] text-[12px] font-bold inline-flex items-center gap-1"
+                  className="h-[32px] px-3 rounded-[9px] border border-[#E3E4E8] bg-white text-[#16181D] text-[14px] font-medium inline-flex items-center gap-1"
                 >
                   <Pencil size={13} /> Editar
                 </button>
@@ -661,17 +661,17 @@ export function StoreLojaSection({
       <div className="bg-white px-4 zunet-header-safe-top pb-3 border-b border-[#ECEDF0] shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-[12px] text-[#5F6368] font-medium truncate">
+            <div className="text-[13px] text-[#5F6368] font-medium truncate">
               {store.name} · Vitrine sincronizada
             </div>
-            <h1 className="text-[20px] font-extrabold tracking-[-0.4px] text-[#16181D]">
+            <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#16181D]">
               Loja
             </h1>
           </div>
           <button
             type="button"
             onClick={() => openCreateModal()}
-            className="h-[38px] px-3.5 rounded-[11px] bg-[var(--brand)] text-white text-[13px] font-bold inline-flex items-center gap-1.5 shrink-0"
+            className="h-[38px] px-3.5 rounded-[11px] bg-[var(--brand)] text-white text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0"
           >
             <Plus size={16} /> Produto
           </button>
@@ -680,26 +680,26 @@ export function StoreLojaSection({
         {/* Compact KPI Strip */}
         <div className="grid grid-cols-4 gap-2 mt-3">
           <div className="rounded-[12px] bg-[#F7F8FA] border border-[#ECEDF0] px-2.5 py-2">
-            <div className="text-[10.5px] text-[#5F6368] font-semibold">Produtos</div>
-            <div className="text-[16px] font-extrabold text-[#16181D] tabular-nums">
+            <div className="text-[13px] text-[#5F6368] font-semibold">Produtos</div>
+            <div className="text-[16px] font-semibold text-[#16181D] tabular-nums">
               {stats.total}
             </div>
           </div>
           <div className="rounded-[12px] bg-[#F7F8FA] border border-[#ECEDF0] px-2.5 py-2">
-            <div className="text-[10.5px] text-[#5F6368] font-semibold">Ativos</div>
-            <div className="text-[16px] font-extrabold text-[#17692F] tabular-nums">
+            <div className="text-[13px] text-[#5F6368] font-semibold">Ativos</div>
+            <div className="text-[16px] font-semibold text-[#17692F] tabular-nums">
               {stats.available}
             </div>
           </div>
           <div className="rounded-[12px] bg-[#F7F8FA] border border-[#ECEDF0] px-2.5 py-2">
-            <div className="text-[10.5px] text-[#5F6368] font-semibold">Esgotados</div>
-            <div className="text-[16px] font-extrabold text-[#A8203A] tabular-nums">
+            <div className="text-[13px] text-[#5F6368] font-semibold">Esgotados</div>
+            <div className="text-[16px] font-semibold text-[#A8203A] tabular-nums">
               {stats.outOfStock}
             </div>
           </div>
           <div className="rounded-[12px] bg-[#F7F8FA] border border-[#ECEDF0] px-2.5 py-2">
-            <div className="text-[10.5px] text-[#5F6368] font-semibold">Pedidos</div>
-            <div className="text-[16px] font-extrabold text-[#16181D] tabular-nums">
+            <div className="text-[13px] text-[#5F6368] font-semibold">Pedidos</div>
+            <div className="text-[16px] font-semibold text-[#16181D] tabular-nums">
               {stats.activeOrders}
             </div>
           </div>
@@ -714,11 +714,11 @@ export function StoreLojaSection({
                 key={item.id}
                 type="button"
                 onClick={() => setSection(item.id)}
-                className={`h-[36px] px-3 rounded-full text-[12.5px] font-bold whitespace-nowrap inline-flex items-center gap-1.5 border transition-colors ${
-                  active
-                    ? 'bg-[#16181D] text-white border-[#16181D]'
-                    : 'bg-white text-[#16181D] border-[#E3E4E8]'
-                }`}
+                className={`h-[36px] px-3 rounded-full text-[14px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 border transition-colors ${
+ active
+ ? 'bg-[#16181D] text-white border-[#16181D]'
+ : 'bg-white text-[#16181D] border-[#E3E4E8]'
+ }`}
               >
                 {item.icon}
                 <span>{item.label}</span>
@@ -743,7 +743,7 @@ export function StoreLojaSection({
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar produto, categoria ou especificação..."
-                className="w-full h-[42px] pl-10 pr-9 rounded-[12px] bg-white border border-[#E3E4E8] text-[13.5px] text-[#16181D] placeholder:text-[#8E939E]"
+                className="w-full h-[42px] pl-10 pr-9 rounded-[12px] bg-white border border-[#E3E4E8] text-[14px] text-[#16181D] placeholder:text-[#8E939E]"
               />
               {searchTerm && (
                 <button
@@ -758,14 +758,14 @@ export function StoreLojaSection({
             </div>
 
             {activeCategoryFilter !== 'Todas' && (
-              <div className="flex items-center justify-between bg-white border border-[#E3E4E8] rounded-[12px] px-3 py-2 text-[12.5px]">
+              <div className="flex items-center justify-between bg-white border border-[#E3E4E8] rounded-[12px] px-3 py-2 text-[13px]">
                 <span>
                   Filtrando categoria: <strong>{activeCategoryFilter}</strong>
                 </span>
                 <button
                   type="button"
                   onClick={() => setActiveCategoryFilter('Todas')}
-                  className="text-[var(--brand)] font-bold"
+                  className="text-[var(--brand)] font-medium"
                 >
                   Limpar
                 </button>
@@ -781,7 +781,7 @@ export function StoreLojaSection({
                   <button
                     type="button"
                     onClick={() => openCreateModal()}
-                    className="w-full h-[44px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                    className="w-full h-[44px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium"
                   >
                     Cadastrar primeiro produto
                   </button>
@@ -800,17 +800,17 @@ export function StoreLojaSection({
           <>
             <div className="flex items-center justify-between bg-white border border-[#E3E4E8] rounded-[14px] px-3.5 py-2.5">
               <div>
-                <div className="text-[14px] font-bold text-[#16181D]">
+                <div className="text-[14px] font-semibold text-[#16181D]">
                   Aparelhos e Celulares ({celularProducts.length})
                 </div>
-                <div className="text-[12px] text-[#5F6368]">
+                <div className="text-[13px] text-[#5F6368]">
                   Novos, lacrados e seminovos com saúde de bateria
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => openCreateModal('Celular')}
-                className="h-[34px] px-3 rounded-[10px] bg-[var(--brand)] text-white text-[12px] font-bold inline-flex items-center gap-1 shrink-0"
+                className="h-[34px] px-3 rounded-[10px] bg-[var(--brand)] text-white text-[14px] font-medium inline-flex items-center gap-1 shrink-0"
               >
                 <Plus size={14} /> Celular
               </button>
@@ -825,7 +825,7 @@ export function StoreLojaSection({
                   <button
                     type="button"
                     onClick={() => openCreateModal('Celular')}
-                    className="w-full h-[44px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                    className="w-full h-[44px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium"
                   >
                     Cadastrar celular
                   </button>
@@ -844,17 +844,17 @@ export function StoreLojaSection({
           <>
             <div className="flex items-center justify-between bg-white border border-[#E3E4E8] rounded-[14px] px-3.5 py-2.5">
               <div>
-                <div className="text-[14px] font-bold text-[#16181D]">
+                <div className="text-[14px] font-semibold text-[#16181D]">
                   Acessórios e Periféricos ({accessoryProducts.length})
                 </div>
-                <div className="text-[12px] text-[#5F6368]">
+                <div className="text-[13px] text-[#5F6368]">
                   Fones, carregadores, capas, películas e cabos
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => openCreateModal('Acessório')}
-                className="h-[34px] px-3 rounded-[10px] bg-[var(--brand)] text-white text-[12px] font-bold inline-flex items-center gap-1 shrink-0"
+                className="h-[34px] px-3 rounded-[10px] bg-[var(--brand)] text-white text-[14px] font-medium inline-flex items-center gap-1 shrink-0"
               >
                 <Plus size={14} /> Acessório
               </button>
@@ -869,7 +869,7 @@ export function StoreLojaSection({
                   <button
                     type="button"
                     onClick={() => openCreateModal('Acessório')}
-                    className="w-full h-[44px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold"
+                    className="w-full h-[44px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium"
                   >
                     Cadastrar acessório
                   </button>
@@ -890,7 +890,7 @@ export function StoreLojaSection({
               onSubmit={(e) => void handleAddCategory(e)}
               className="bg-white rounded-[16px] p-3.5 border border-[#E3E4E8] space-y-2.5"
             >
-              <div className="text-[14px] font-bold text-[#16181D]">
+              <div className="text-[14px] font-semibold text-[#16181D]">
                 Nova categoria da loja
               </div>
               <div className="flex gap-2">
@@ -900,12 +900,12 @@ export function StoreLojaSection({
                   onChange={(e) => setNewCategoryName(e.target.value)}
                   maxLength={40}
                   placeholder="Ex.: Películas, Smartwatches, Cabos..."
-                  className="flex-1 h-[42px] px-3 rounded-[11px] border border-[#D5D8DF] text-[13.5px]"
+                  className="flex-1 h-[42px] px-3 rounded-[11px] border border-[#D5D8DF] text-[14px]"
                 />
                 <button
                   type="submit"
                   disabled={savingCategory}
-                  className="h-[42px] px-4 rounded-[11px] bg-[var(--brand)] text-white text-[13px] font-bold disabled:opacity-60 shrink-0"
+                  className="h-[42px] px-4 rounded-[11px] bg-[var(--brand)] text-white text-[14px] font-medium disabled:opacity-60 shrink-0"
                 >
                   {savingCategory ? 'Salvando...' : 'Adicionar'}
                 </button>
@@ -937,16 +937,16 @@ export function StoreLojaSection({
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[14px] font-bold text-[#16181D] truncate">
+                            <span className="text-[14px] font-semibold text-[#16181D] truncate">
                               {catName}
                             </span>
                             {isDefault && (
-                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#F2F3F5] text-[#5F6368]">
+                              <span className="text-[13px] font-semibold px-1.5 py-0.5 rounded bg-[#F2F3F5] text-[#5F6368]">
                                 Padrão
                               </span>
                             )}
                           </div>
-                          <div className="text-[12px] text-[#5F6368]">
+                          <div className="text-[13px] text-[#5F6368]">
                             {count} {count === 1 ? 'produto cadastrado' : 'produtos cadastrados'}
                           </div>
                         </div>
@@ -959,7 +959,7 @@ export function StoreLojaSection({
                             setActiveCategoryFilter(catName);
                             setSection('produtos');
                           }}
-                          className="h-[32px] px-2.5 rounded-[9px] border border-[#E3E4E8] text-[12px] font-bold text-[#16181D]"
+                          className="h-[32px] px-2.5 rounded-[9px] border border-[#E3E4E8] text-[14px] font-medium text-[#16181D]"
                         >
                           Ver itens
                         </button>
@@ -978,14 +978,14 @@ export function StoreLojaSection({
 
                     {isConfirming && customRecord && (
                       <div className="pt-2 border-t border-[#F0F1F4] flex items-center justify-between gap-2">
-                        <span className="text-[11.5px] text-[#A8203A] font-medium">
+                        <span className="text-[13px] text-[#A8203A] font-medium">
                           Excluir? Itens irão para Acessório.
                         </span>
                         <div className="flex gap-1.5">
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteCategoryId(null)}
-                            className="h-[30px] px-2.5 rounded-[8px] border border-[#E3E4E8] text-[11.5px] font-semibold"
+                            className="h-[30px] px-2.5 rounded-[8px] border border-[#E3E4E8] text-[14px] font-medium"
                           >
                             Cancelar
                           </button>
@@ -993,7 +993,7 @@ export function StoreLojaSection({
                             type="button"
                             disabled={savingCategory}
                             onClick={() => void handleDeleteCategory(customRecord.id, customRecord.name)}
-                            className="h-[30px] px-2.5 rounded-[8px] bg-[#A8203A] text-white text-[11.5px] font-bold"
+                            className="h-[30px] px-2.5 rounded-[8px] bg-[#A8203A] text-white text-[14px] font-medium"
                           >
                             Excluir
                           </button>
@@ -1011,10 +1011,10 @@ export function StoreLojaSection({
         {section === 'precos' && (
           <>
             <div className="bg-white border border-[#E3E4E8] rounded-[14px] px-3.5 py-2.5">
-              <div className="text-[14px] font-bold text-[#16181D]">
+              <div className="text-[14px] font-semibold text-[#16181D]">
                 Tabela rápida de preços
               </div>
-              <div className="text-[12px] text-[#5F6368]">
+              <div className="text-[13px] text-[#5F6368]">
                 Alterações são salvas no banco e refletem imediatamente na vitrine pública.
               </div>
             </div>
@@ -1042,24 +1042,24 @@ export function StoreLojaSection({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="text-[14px] font-bold text-[#16181D] truncate">
+                          <div className="text-[14px] font-semibold text-[#16181D] truncate">
                             {prod.name}
                           </div>
-                          <div className="text-[11.5px] text-[#5F6368]">
+                          <div className="text-[13px] text-[#5F6368]">
                             {prod.category} · {prod.condition} ·{' '}
                             {Number.isFinite(numericDraft) && numericDraft > 0
                               ? formatInstallmentShort(numericDraft)
                               : formatInstallmentShort(prod.price)}
                           </div>
                         </div>
-                        <span className="text-[11.5px] font-bold text-[#5F6368] tabular-nums shrink-0">
+                        <span className="text-[13px] font-semibold text-[#5F6368] tabular-nums shrink-0">
                           Atual: {formatBRL(prod.price)}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-2">
                         <div className="relative flex-1">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[13px] font-bold text-[#5F6368]">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-[#5F6368]">
                             R$
                           </span>
                           <input
@@ -1074,18 +1074,18 @@ export function StoreLojaSection({
                               }))
                             }
                             aria-label={`Preço de ${prod.name}`}
-                            className="w-full h-[40px] pl-9 pr-3 rounded-[10px] border border-[#D5D8DF] text-[14px] font-bold tabular-nums text-[#16181D]"
+                            className="w-full h-[40px] pl-9 pr-3 rounded-[10px] border border-[#D5D8DF] text-[14px] font-semibold tabular-nums text-[#16181D]"
                           />
                         </div>
                         <button
                           type="button"
                           disabled={isBusy || !isDirty}
                           onClick={() => void handleQuickPriceSave(prod)}
-                          className={`h-[40px] px-4 rounded-[10px] text-[13px] font-bold inline-flex items-center gap-1 shrink-0 transition-colors ${
-                            isDirty
-                              ? 'bg-[var(--brand)] text-white'
-                              : 'bg-[#F2F3F5] text-[#8E939E]'
-                          }`}
+                          className={`h-[40px] px-4 rounded-[10px] text-[14px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors ${
+ isDirty
+ ? 'bg-[var(--brand)] text-white'
+ : 'bg-[#F2F3F5] text-[#8E939E]'
+ }`}
                         >
                           <Check size={14} />
                           {isBusy ? 'Salvando' : 'Salvar'}
@@ -1103,10 +1103,10 @@ export function StoreLojaSection({
         {section === 'estoque' && (
           <>
             <div className="bg-white border border-[#E3E4E8] rounded-[14px] px-3.5 py-2.5">
-              <div className="text-[14px] font-bold text-[#16181D]">
+              <div className="text-[14px] font-semibold text-[#16181D]">
                 Controle de estoque e disponibilidade
               </div>
-              <div className="text-[12px] text-[#5F6368]">
+              <div className="text-[13px] text-[#5F6368]">
                 Produtos zerados ou pausados saem automaticamente da vitrine do cliente.
               </div>
             </div>
@@ -1131,18 +1131,18 @@ export function StoreLojaSection({
                       className="bg-white rounded-[14px] p-3.5 border border-[#E3E4E8] flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="text-[14px] font-bold text-[#16181D] truncate">
+                        <div className="text-[14px] font-semibold text-[#16181D] truncate">
                           {prod.name}
                         </div>
                         <div className="flex items-center gap-1.5 mt-1">
                           <span
-                            className={`text-[10.5px] font-bold px-2 py-0.5 rounded-full ${
-                              !available
-                                ? 'bg-[#FDECEF] text-[#A8203A]'
-                                : lowStock
-                                ? 'bg-[#FFF5E5] text-[#8A5300]'
-                                : 'bg-[#EAF8EE] text-[#17692F]'
-                            }`}
+                            className={`text-[13px] font-semibold px-2 py-0.5 rounded-full ${
+ !available
+ ? 'bg-[#FDECEF] text-[#A8203A]'
+ : lowStock
+ ? 'bg-[#FFF5E5] text-[#8A5300]'
+ : 'bg-[#EAF8EE] text-[#17692F]'
+ }`}
                           >
                             {!available
                               ? 'Esgotado / Pausado'
@@ -1150,7 +1150,7 @@ export function StoreLojaSection({
                               ? 'Estoque baixo'
                               : 'Disponível'}
                           </span>
-                          <span className="text-[11.5px] text-[#5F6368]">{prod.category}</span>
+                          <span className="text-[13px] text-[#5F6368]">{prod.category}</span>
                         </div>
                       </div>
 
@@ -1165,7 +1165,7 @@ export function StoreLojaSection({
                           >
                             <Minus size={14} />
                           </button>
-                          <span className="w-[34px] text-center text-[13.5px] font-extrabold tabular-nums text-[#16181D] bg-white h-[34px] flex items-center justify-center border-x border-[#D5D8DF]">
+                          <span className="w-[34px] text-center text-[14px] font-semibold tabular-nums text-[#16181D] bg-white h-[34px] flex items-center justify-center border-x border-[#D5D8DF]">
                             {qty}
                           </span>
                           <button
@@ -1183,11 +1183,11 @@ export function StoreLojaSection({
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleToggleAvailability(prod)}
-                          className={`h-[34px] px-2.5 rounded-[10px] text-[11.5px] font-bold border ${
-                            available
-                              ? 'border-[#C6EBD0] bg-[#EAF8EE] text-[#17692F]'
-                              : 'border-[#E3E4E8] bg-[#F2F3F5] text-[#5F6368]'
-                          }`}
+                          className={`h-[34px] px-2.5 rounded-[10px] text-[14px] font-medium border ${
+ available
+ ? 'border-[#C6EBD0] bg-[#EAF8EE] text-[#17692F]'
+ : 'border-[#E3E4E8] bg-[#F2F3F5] text-[#5F6368]'
+ }`}
                         >
                           {available ? 'Ativo' : 'Ativar'}
                         </button>
@@ -1242,11 +1242,11 @@ export function StoreLojaSection({
                     key={chip.id}
                     type="button"
                     onClick={() => setOrderFilter(chip.id)}
-                    className={`h-[34px] px-3 rounded-full text-[12px] font-bold whitespace-nowrap border ${
-                      active
-                        ? 'bg-[#16181D] text-white border-[#16181D]'
-                        : 'bg-white text-[#16181D] border-[#E3E4E8]'
-                    }`}
+                    className={`h-[34px] px-3 rounded-full text-[14px] font-medium whitespace-nowrap border ${
+ active
+ ? 'bg-[#16181D] text-white border-[#16181D]'
+ : 'bg-white text-[#16181D] border-[#E3E4E8]'
+ }`}
                   >
                     {chip.label}
                   </button>
@@ -1283,30 +1283,30 @@ export function StoreLojaSection({
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="text-[12px] text-[#5F6368] font-medium">
+                            <div className="text-[13px] text-[#5F6368] font-medium">
                               #{ord.code} · {ord.clientName}
                             </div>
-                            <div className="text-[14.5px] font-bold text-[#16181D] truncate">
+                            <div className="text-[15px] font-semibold text-[#16181D] truncate">
                               {ord.serviceName}
                             </div>
-                            <div className="text-[12.5px] text-[#5F6368] truncate">
+                            <div className="text-[13px] text-[#5F6368] truncate">
                               {ord.deviceModel}
                             </div>
                           </div>
                           <span
-                            className="text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0"
+                            className="text-[13px] font-semibold px-2.5 py-1 rounded-full shrink-0"
                             style={{ backgroundColor: st.bg, color: st.text }}
                           >
                             {ORDER_STATUS_LABEL[ord.status]}
                           </span>
                         </div>
 
-                        <div className="mt-2 pt-2 border-t border-[#F0F1F4] flex items-center justify-between text-[12.5px]">
+                        <div className="mt-2 pt-2 border-t border-[#F0F1F4] flex items-center justify-between text-[13px]">
                           <span className="text-[#5F6368] inline-flex items-center gap-1">
                             <Clock size={13} />
                             {lastEvent?.timestamp || ord.estimatedDeliveryLabel}
                           </span>
-                          <span className="font-extrabold text-[#16181D] tabular-nums">
+                          <span className="font-semibold text-[#16181D] tabular-nums">
                             {ord.total > 0 ? formatBRL(ord.total) : 'Sob orçamento'}
                           </span>
                         </div>
@@ -1315,13 +1315,13 @@ export function StoreLojaSection({
                       {/* History preview for delivered/cancelled orders */}
                       {orderFilter === 'historico' && ord.statusHistory.length > 0 && (
                         <div className="rounded-[10px] bg-[#F7F8FA] p-2.5 space-y-1">
-                          <div className="text-[11px] font-bold text-[#5F6368] uppercase tracking-[0.04em]">
+                          <div className="text-[13px] font-semibold text-[#5F6368] uppercase tracking-[0.04em]">
                             Histórico do pedido
                           </div>
                           {ord.statusHistory.map((ev, idx) => (
                             <div
                               key={`${ord.id}-ev-${idx}`}
-                              className="flex items-center justify-between text-[11.5px] text-[#16181D]"
+                              className="flex items-center justify-between text-[13px] text-[#16181D]"
                             >
                               <span className="font-semibold">
                                 {ORDER_STATUS_LABEL[ev.status]}
@@ -1337,7 +1337,7 @@ export function StoreLojaSection({
                         <button
                           type="button"
                           onClick={() => onSelectOrder(ord.id)}
-                          className="h-[36px] px-3 rounded-[10px] border border-[#E3E4E8] text-[12.5px] font-bold text-[#16181D]"
+                          className="h-[36px] px-3 rounded-[10px] border border-[#E3E4E8] text-[14px] font-medium text-[#16181D]"
                         >
                           Ver detalhes
                         </button>
@@ -1346,7 +1346,7 @@ export function StoreLojaSection({
                           <button
                             type="button"
                             onClick={() => onOpenQuoteModal(ord)}
-                            className="flex-1 h-[36px] px-3 rounded-[10px] bg-[#16181D] text-white text-[12.5px] font-bold"
+                            className="flex-1 h-[36px] px-3 rounded-[10px] bg-[#16181D] text-white text-[14px] font-medium"
                           >
                             Enviar valor
                           </button>
@@ -1356,7 +1356,7 @@ export function StoreLojaSection({
                           <button
                             type="button"
                             onClick={() => onAdvanceStatus(ord, nextAction.next)}
-                            className="flex-1 h-[36px] px-3 rounded-[10px] bg-[var(--brand)] text-white text-[12.5px] font-bold truncate"
+                            className="flex-1 h-[36px] px-3 rounded-[10px] bg-[var(--brand)] text-white text-[14px] font-medium truncate"
                           >
                             {nextAction.label}
                           </button>
@@ -1379,7 +1379,7 @@ export function StoreLojaSection({
             className="w-full max-h-[92%] overflow-y-auto bg-white rounded-t-[20px] p-4 pb-6 space-y-3"
           >
             <div className="flex items-center justify-between">
-              <div className="text-[17px] font-extrabold text-[#16181D]">
+              <div className="text-[18px] font-semibold text-[#16181D]">
                 {editingProduct ? 'Editar produto' : 'Novo produto da loja'}
               </div>
               <button
@@ -1393,7 +1393,7 @@ export function StoreLojaSection({
             </div>
 
             {pFormError && (
-              <div className="rounded-[12px] bg-[#FDECEF] border border-[#F5CBD1] px-3 py-2 text-[12.5px] font-semibold text-[#A8203A]">
+              <div className="rounded-[12px] bg-[#FDECEF] border border-[#F5CBD1] px-3 py-2 text-[13px] font-semibold text-[#A8203A]">
                 {pFormError}
               </div>
             )}
@@ -1412,15 +1412,15 @@ export function StoreLojaSection({
                 )}
               </div>
               <div className="flex-1 min-w-0 space-y-1.5">
-                <div className="text-[13px] font-bold text-[#16181D]">Foto do produto</div>
-                <div className="text-[11.5px] text-[#5F6368]">
+                <div className="text-[13px] font-semibold text-[#16181D]">Foto do produto</div>
+                <div className="text-[13px] text-[#5F6368]">
                   PNG, JPG ou WebP até 5 MB
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => imageInputRef.current?.click()}
-                    className="h-[32px] px-3 rounded-[9px] bg-[#16181D] text-white text-[12px] font-bold"
+                    className="h-[32px] px-3 rounded-[9px] bg-[#16181D] text-white text-[14px] font-medium"
                   >
                     {pImagePreview && !pRemoveImage ? 'Trocar foto' : 'Adicionar foto'}
                   </button>
@@ -1432,7 +1432,7 @@ export function StoreLojaSection({
                         setPImagePreview('');
                         setPRemoveImage(true);
                       }}
-                      className="h-[32px] px-2.5 rounded-[9px] border border-[#E3E4E8] bg-white text-[12px] font-semibold text-[#A8203A]"
+                      className="h-[32px] px-2.5 rounded-[9px] border border-[#E3E4E8] bg-white text-[14px] font-medium text-[#A8203A]"
                     >
                       Remover
                     </button>
@@ -1457,7 +1457,7 @@ export function StoreLojaSection({
                 value={pName}
                 onChange={(e) => setPName(e.target.value)}
                 placeholder="Ex.: iPhone 14 128GB ou Cabo USB-C Turbo"
-                className="w-full h-[44px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[14.5px]"
+                className="w-full h-[44px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[15px]"
               />
             </label>
 
@@ -1505,7 +1505,7 @@ export function StoreLojaSection({
                   value={pBatteryHealth}
                   onChange={(e) => setPBatteryHealth(e.target.value)}
                   placeholder="Ex.: 95"
-                  className="w-full h-[44px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[14.5px] tabular-nums"
+                  className="w-full h-[44px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[15px] tabular-nums"
                 />
               </label>
             )}
@@ -1535,7 +1535,7 @@ export function StoreLojaSection({
                   value={pPrice}
                   onChange={(e) => setPPrice(e.target.value)}
                   placeholder="0,00"
-                  className="w-full h-[44px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[14.5px] font-bold tabular-nums"
+                  className="w-full h-[44px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[15px] font-semibold tabular-nums"
                 />
               </label>
 
@@ -1552,7 +1552,7 @@ export function StoreLojaSection({
                     if (Number(e.target.value) === 0) setPInStock(false);
                     else if (Number(e.target.value) > 0 && !pInStock) setPInStock(true);
                   }}
-                  className="w-full h-[44px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[14.5px] font-bold tabular-nums"
+                  className="w-full h-[44px] mt-1 px-3.5 rounded-[12px] border border-[#D5D8DF] text-[15px] font-semibold tabular-nums"
                 />
               </label>
             </div>
@@ -1571,10 +1571,10 @@ export function StoreLojaSection({
 
             <label className="flex items-center justify-between rounded-[12px] bg-[#F7F8FA] border border-[#E3E4E8] px-3.5 py-2.5 cursor-pointer">
               <div>
-                <div className="text-[13.5px] font-bold text-[#16181D]">
+                <div className="text-[14px] font-semibold text-[#16181D]">
                   Disponível na vitrine
                 </div>
-                <div className="text-[11.5px] text-[#5F6368]">
+                <div className="text-[13px] text-[#5F6368]">
                   Exibir este produto publicamente na ZUNET
                 </div>
               </div>
@@ -1591,14 +1591,14 @@ export function StoreLojaSection({
               <button
                 type="button"
                 onClick={() => setProductModalOpen(false)}
-                className="flex-1 h-[46px] rounded-[12px] border border-[#E3E4E8] text-[14px] font-bold text-[#16181D]"
+                className="flex-1 h-[46px] rounded-[12px] border border-[#E3E4E8] text-[14px] font-medium text-[#16181D]"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={pSaving}
-                className="flex-1 h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-bold disabled:opacity-60"
+                className="flex-1 h-[46px] rounded-[12px] bg-[var(--brand)] text-white text-[14px] font-medium disabled:opacity-60"
               >
                 {pSaving
                   ? 'Salvando...'

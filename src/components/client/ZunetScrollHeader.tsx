@@ -250,7 +250,6 @@ export function ZunetScrollHeader({
         data-collapsed={collapsed ? 'true' : 'false'}
         data-transitioning={transitioning ? 'true' : 'false'}
         className={`shrink-0 sticky top-0 z-30 ${headerBgClass} ${headerTextClass} transition-colors duration-200`}
-        style={{ fontFamily: "'Inter', sans-serif" }}
       >
         <div className={`${headerBgClass} zunet-header-safe-top px-4 transition-colors duration-200`}>
           {/* (a) Linha superior binária: grid 1fr (aberto, 100% nítido) -> 0fr (recolhido) */}
@@ -298,7 +297,7 @@ export function ZunetScrollHeader({
                     <Bell className="w-[22px] h-[22px]" color={iconColor} strokeWidth={1.9} />
                     {unreadNotificationsCount > 0 ? (
                       <span
-                        className={`absolute top-[4px] right-[4px] min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] text-[#FFFFFF] text-[10px] font-extrabold tabular-nums flex items-center justify-center ring-[1.5px] ${notifRingClass}`}
+                        className={`absolute top-[4px] right-[4px] min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] text-[#FFFFFF] text-[13px] font-semibold tabular-nums flex items-center justify-center ring-[1.5px] ${notifRingClass}`}
                       >
                         {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                       </span>
@@ -318,7 +317,7 @@ export function ZunetScrollHeader({
                   >
                     <ShoppingBag className="w-[22px] h-[22px]" color={iconColor} strokeWidth={1.9} />
                     <span
-                      className={`absolute top-[4px] right-[4px] min-w-[18px] h-[18px] px-1 rounded-full text-[10.5px] font-extrabold tabular-nums flex items-center justify-center ${bagBadgeClass}`}
+                      className={`absolute top-[4px] right-[4px] min-w-[18px] h-[18px] px-1 rounded-full text-[13px] font-semibold tabular-nums flex items-center justify-center ${bagBadgeClass}`}
                     >
                       {bagCount > 99 ? '99+' : bagCount}
                     </span>
@@ -348,10 +347,10 @@ export function ZunetScrollHeader({
                   onClick={() => onSearchChange('')}
                   aria-label="Limpar busca"
                   className={`w-[34px] h-[34px] rounded-full flex items-center justify-center shrink-0 ${
-                    isDark
-                      ? 'text-[#A1A1AA] hover:bg-[#272731]'
-                      : 'text-[#555555] hover:bg-[#F3F4F6]'
-                  }`}
+ isDark
+ ? 'text-[#A1A1AA] hover:bg-[#272731]'
+ : 'text-[#555555] hover:bg-[#F3F4F6]'
+ }`}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -375,7 +374,7 @@ export function ZunetScrollHeader({
           <button
             type="button"
             onClick={onOpenCityPicker}
-            className={`h-[44px] inline-flex items-center gap-1.5 min-w-0 text-[16px] font-semibold group p-0 ${locationTextClass}`}
+            className={`h-[44px] inline-flex items-center gap-1.5 min-w-0 text-[16px] font-medium group p-0 ${locationTextClass}`}
           >
             <MapPin className={`w-5 h-5 shrink-0 ${pinColorClass}`} strokeWidth={1.9} />
             <span className="truncate">{cityName}</span>
