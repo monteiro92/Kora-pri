@@ -4231,19 +4231,32 @@ async function createServer() {
 
     bannerSseClients.add(res);
 
+    // A conexão SSE pertence à resposta, não ao ciclo de leitura do request.
+    // IncomingMessage 'close' pode disparar assim que o GET termina de ser lido,
+    // mesmo que a resposta continue aberta. Use ServerResponse 'close' para
+    // liberar o heartbeat e o slot somente quando o cliente desconectar.
+    let cleanedUp = false;
+    const cleanup = () => {
+      if (cleanedUp) return;
+      cleanedUp = true;
+      clearInterval(heartbeat);
+      bannerSseClients.delete(res);
+    };
+
     const heartbeat = setInterval(() => {
-      try {
-        res.write(': keep-alive\n\n');
-      } catch {
-        clearInterval(heartbeat);
-        bannerSseClients.delete(res);
+      if (res.destroyed || res.writableEnded) {
+        cleanup();
+        return;
+      }
+      if (!res.write(': keep-alive\n\n')) {
+        // Backpressure: o socket está ocupado; o próximo heartbeat tentará
+        // novamente sem criar outra fila de escrita.
       }
     }, 25000);
 
-    req.on('close', () => {
-      clearInterval(heartbeat);
-      bannerSseClients.delete(res);
-    });
+    res.on('close', cleanup);
+    res.on('error', cleanup);
+    req.on('aborted', cleanup);
   });
 
   // =====================================================================
