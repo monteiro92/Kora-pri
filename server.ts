@@ -73,6 +73,8 @@ async function verifyFirebaseIdToken(token: string): Promise<DecodedIdToken | nu
 const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
+db.exec('PRAGMA busy_timeout = 5000;');
+db.exec('PRAGMA synchronous = NORMAL;');
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS app_meta (
@@ -4177,7 +4179,9 @@ async function createServer() {
   // Public Banner Endpoint + Real-Time SSE Stream (Home Screen)
   // =====================================================================
   const bannerSseClients = new Set<Response>();
-  const MAX_SSE_CLIENTS = 500;
+  const bannerSseCleanups = new Map<Response, () => void>();
+  const configuredSseLimit = Number.parseInt(process.env.MAX_SSE_CLIENTS || '40', 10);
+  const MAX_SSE_CLIENTS = Number.isFinite(configuredSseLimit) ? Math.max(5, Math.min(100, configuredSseLimit)) : 40;
 
   function broadcastActiveBanners() {
     if (bannerSseClients.size === 0) return;
@@ -4187,10 +4191,15 @@ async function createServer() {
     });
     const frame = `event: banners:updated\ndata: ${payload}\n\n`;
     for (const client of bannerSseClients) {
+      if (client.destroyed || client.writableEnded) {
+        bannerSseCleanups.get(client)?.();
+        continue;
+      }
       try {
         client.write(frame);
       } catch {
-        bannerSseClients.delete(client);
+        bannerSseCleanups.get(client)?.();
+        if (!client.writableEnded) client.destroy();
       }
     }
   }
@@ -4221,6 +4230,8 @@ async function createServer() {
     res.setHeader('Cache-Control', 'no-store, no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
+    req.setTimeout(0);
+    res.setTimeout(0);
     res.flushHeaders?.();
 
     const initPayload = JSON.stringify({
@@ -4236,27 +4247,45 @@ async function createServer() {
     // mesmo que a resposta continue aberta. Use ServerResponse 'close' para
     // liberar o heartbeat e o slot somente quando o cliente desconectar.
     let cleanedUp = false;
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
+    let maxLifetime: ReturnType<typeof setTimeout> | undefined;
     const cleanup = () => {
       if (cleanedUp) return;
       cleanedUp = true;
-      clearInterval(heartbeat);
+      if (heartbeat) clearInterval(heartbeat);
+      if (maxLifetime) clearTimeout(maxLifetime);
       bannerSseClients.delete(res);
+      bannerSseCleanups.delete(res);
     };
-
-    const heartbeat = setInterval(() => {
-      if (res.destroyed || res.writableEnded) {
-        cleanup();
-        return;
-      }
-      if (!res.write(': keep-alive\n\n')) {
-        // Backpressure: o socket está ocupado; o próximo heartbeat tentará
-        // novamente sem criar outra fila de escrita.
-      }
+    bannerSseCleanups.set(res, cleanup);
+    heartbeat = setInterval(() => {
+      if (res.destroyed || res.writableEnded) { cleanup(); return; }
+      try { res.write(': keep-alive\\n\\n'); }
+      catch { cleanup(); if (!res.writableEnded) res.destroy(); }
     }, 25000);
-
+    maxLifetime = setTimeout(() => {
+      if (!res.writableEnded && !res.destroyed) res.end();
+      cleanup();
+    }, 30 * 60 * 1000);
     res.on('close', cleanup);
     res.on('error', cleanup);
     req.on('aborted', cleanup);
+  });
+
+  app.get('/health', (_req: Request, res: Response) => {
+    let sqlite = 'ok';
+    try { db.prepare('SELECT 1 AS ok').get(); }
+    catch (err) { sqlite = 'error'; console.error('[health] SQLite indisponível:', err); }
+    const healthy = sqlite === 'ok';
+    res.status(healthy ? 200 : 503).json({
+      status: healthy ? 'ok' : 'degraded',
+      uptimeSeconds: Math.floor(process.uptime()),
+      memory: process.memoryUsage(),
+      sqlite,
+      firebaseAdminConfigured: Boolean(firebaseAdminApp),
+      activeSseConnections: bannerSseClients.size,
+      timestamp: new Date().toISOString(),
+    });
   });
 
   // =====================================================================
@@ -7589,90 +7618,81 @@ async function createServer() {
     app.use(vite.middlewares);
   } else {
     const publicDir = path.resolve(__dirname, 'public');
-    const findBuiltDistDir = (): string | null => {
-      const candidates = [
-        path.resolve(__dirname, 'dist'),
-        path.resolve(process.cwd(), 'dist'),
-      ];
-      for (const dir of candidates) {
-        const idx = path.join(dir, 'index.html');
-        if (fs.existsSync(idx)) return dir;
-      }
-      return null;
-    };
+    const candidates = [path.resolve(__dirname, 'dist'), path.resolve(process.cwd(), 'dist')];
+    const distDir = candidates.find((dir) => fs.existsSync(path.join(dir, 'index.html'))) ?? null;
+    if (!distDir) console.error('[startup] dist/index.html não encontrado. Execute npm run build antes de iniciar em produção.');
 
-    let resolvedDistDir = findBuiltDistDir();
-    let pendingBuild: Promise<string | null> | null = null;
+    app.get('/favicon.ico', (_req: Request, res: Response) => res.redirect(302, '/favicon.svg'));
+    if (fs.existsSync(publicDir)) app.use(express.static(publicDir, { index: false, fallthrough: true }));
+    if (distDir) app.use(express.static(distDir, { index: false, fallthrough: true }));
 
-    const ensureDistBuilt = async (): Promise<string | null> => {
-      if (resolvedDistDir && fs.existsSync(path.join(resolvedDistDir, 'index.html'))) {
-        return resolvedDistDir;
-      }
-      resolvedDistDir = findBuiltDistDir();
-      if (resolvedDistDir) return resolvedDistDir;
-
-      if (!pendingBuild) {
-        pendingBuild = (async () => {
-          try {
-            const { build } = await import('vite');
-            const rootDir = fs.existsSync(path.join(__dirname, 'index.html'))
-              ? __dirname
-              : process.cwd();
-            await build({ root: rootDir });
-            resolvedDistDir = findBuiltDistDir() ?? path.resolve(rootDir, 'dist');
-          } catch (err) {
-            console.error('Falha ao gerar build do frontend em produção:', err);
-          } finally {
-            pendingBuild = null;
-          }
-          return resolvedDistDir;
-        })();
-      }
-      return pendingBuild;
-    };
-
-    // Pré-verifica ou constrói o bundle em segundo plano sem bloquear o app.listen()
-    void ensureDistBuilt();
-
-    app.use(async (req: Request, res: Response, next: NextFunction) => {
-      if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next();
-      const distDir = await ensureDistBuilt();
-      if (!distDir) return next();
-      express.static(distDir, { index: 'index.html' })(req, res, next);
-    });
-
-    if (fs.existsSync(publicDir)) {
-      app.use(express.static(publicDir));
-    }
-
-    app.use(async (req: Request, res: Response, next: NextFunction) => {
+    app.use((req: Request, res: Response, next: NextFunction) => {
       if (req.method !== 'GET' && req.method !== 'HEAD') return next();
       if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next();
-      const distDir = await ensureDistBuilt();
-      const indexPath = distDir ? path.join(distDir, 'index.html') : '';
-      if (!indexPath || !fs.existsSync(indexPath)) {
-        res.status(503).type('text/plain').send('Build do aplicativo indisponível. Execute npm run build.');
+      if (!distDir) {
+        res.status(503).type('text/plain').send('Frontend não compilado. Execute npm run build durante a publicação.');
         return;
       }
-      res.sendFile(indexPath);
+      res.sendFile(path.join(distDir, 'index.html'));
     });
   }
+
+  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) return next(err);
+    console.error('[express] Erro não tratado:', { method: req.method, path: req.path, error: err instanceof Error ? err.message : String(err) });
+    res.status(500).json({ error: 'Erro interno do servidor.' });
+  });
 
   const rawPort = process.env.PORT;
-  const listenTarget =
-    rawPort && !/^\d+$/.test(String(rawPort).trim())
-      ? String(rawPort).trim()
-      : PORT;
+  const listenTarget = rawPort && !/^\\d+$/.test(String(rawPort).trim()) ? String(rawPort).trim() : PORT;
+  const httpServer = typeof listenTarget === 'string'
+    ? app.listen(listenTarget, () => console.log(`Kora server rodando em socket ${listenTarget} (${IS_PROD ? 'prod' : 'dev'})`))
+    : app.listen(listenTarget, HOST, () => console.log(`Kora server rodando em http://${HOST}:${listenTarget} (${IS_PROD ? 'prod' : 'dev'})`));
 
-  if (typeof listenTarget === 'string') {
-    app.listen(listenTarget, () => {
-      console.log(`Kora server rodando em socket ${listenTarget} (${IS_PROD ? 'prod' : 'dev'})`);
+  httpServer.keepAliveTimeout = 65_000;
+  httpServer.headersTimeout = 66_000;
+  httpServer.requestTimeout = 120_000;
+
+  let shuttingDown = false;
+  const shutdown = (reason: string, exitCode = 0) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[shutdown] Encerrando servidor: ${reason}`);
+    for (const [client, cleanup] of bannerSseCleanups.entries()) {
+      try { if (!client.writableEnded && !client.destroyed) client.end(); }
+      catch (err) { console.error('[shutdown] Falha ao encerrar SSE:', err); }
+      finally { cleanup(); }
+    }
+    const forceTimer = setTimeout(() => {
+      console.error('[shutdown] Prazo excedido; fechando conexões restantes.');
+      httpServer.closeAllConnections();
+      try { db.close(); } catch (err) { console.error('[shutdown] Erro ao fechar SQLite:', err); }
+      process.exit(exitCode);
+    }, 8000);
+    forceTimer.unref();
+    httpServer.close((err) => {
+      clearTimeout(forceTimer);
+      if (err) console.error('[shutdown] Erro ao fechar HTTP:', err);
+      try { db.close(); } catch (dbErr) { console.error('[shutdown] Erro ao fechar SQLite:', dbErr); }
+      process.exit(exitCode);
     });
-  } else {
-    app.listen(listenTarget, HOST, () => {
-      console.log(`Kora server rodando em http://${HOST}:${listenTarget} (${IS_PROD ? 'prod' : 'dev'})`);
-    });
-  }
+    httpServer.closeIdleConnections();
+  };
+
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
+  process.on('unhandledRejection', (reason) => {
+    console.error('[process] unhandledRejection:', reason);
+    shutdown('unhandledRejection', 1);
+  });
+  process.once('uncaughtException', (error) => {
+    console.error('[process] uncaughtException:', error);
+    shutdown('uncaughtException', 1);
+  });
 }
 
-void createServer();
+void createServer().catch((error) => {
+  console.error('[startup] Falha ao iniciar o servidor:', error);
+  try { db.close(); } catch (closeError) { console.error('[startup] Falha ao fechar SQLite:', closeError); }
+  process.exitCode = 1;
+});
