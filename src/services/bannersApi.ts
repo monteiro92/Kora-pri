@@ -82,47 +82,62 @@ export function subscribeToBannerUpdates(
   let eventSource: EventSource | null = null;
   let reconnectTimer: number | null = null;
   let channel: BroadcastChannel | null = null;
+  let reconnectAttempt = 0;
+  let fallbackRequested = false;
 
+  const clearReconnect = () => {
+    if (reconnectTimer !== null) { window.clearTimeout(reconnectTimer); reconnectTimer = null; }
+  };
+  const closeSse = () => { if (eventSource) { eventSource.close(); eventSource = null; } };
+  const requestFallbackOnce = () => {
+    if (fallbackRequested) return;
+    fallbackRequested = true;
+    onFallbackRefresh();
+  };
   const parseAndEmit = (raw: string) => {
     try {
       const parsed = JSON.parse(raw) as { banners?: HomeBanner[] };
       if (Array.isArray(parsed?.banners)) {
+        fallbackRequested = false;
+        reconnectAttempt = 0;
         onUpdate(parsed.banners);
       }
-    } catch {
-      onFallbackRefresh();
-    }
+    } catch { requestFallbackOnce(); }
   };
-
+  const scheduleReconnect = () => {
+    if (closed || document.visibilityState === 'hidden' || reconnectTimer !== null) return;
+    const baseDelay = Math.min(30000, 3000 * 2 ** reconnectAttempt);
+    const delay = Math.round(baseDelay * (0.8 + Math.random() * 0.4));
+    reconnectAttempt = Math.min(reconnectAttempt + 1, 5);
+    reconnectTimer = window.setTimeout(() => { reconnectTimer = null; connectSse(); }, delay);
+  };
   const connectSse = () => {
-    if (closed || typeof EventSource === 'undefined') return;
+    if (closed || document.visibilityState === 'hidden' || typeof EventSource === 'undefined') return;
     try {
-      eventSource = new EventSource('/api/banners/stream');
-      eventSource.addEventListener('banners:init', (evt) => {
-        parseAndEmit((evt as MessageEvent).data);
+      const source = new EventSource('/api/banners/stream');
+      eventSource = source;
+      source.addEventListener('banners:init', (evt) => {
+        if (eventSource === source) parseAndEmit((evt as MessageEvent).data);
       });
-      eventSource.addEventListener('banners:updated', (evt) => {
-        parseAndEmit((evt as MessageEvent).data);
+      source.addEventListener('banners:updated', (evt) => {
+        if (eventSource === source) parseAndEmit((evt as MessageEvent).data);
       });
-      eventSource.onerror = () => {
-        if (eventSource) {
-          eventSource.close();
-          eventSource = null;
-        }
-        if (!closed && reconnectTimer === null) {
-          reconnectTimer = window.setTimeout(() => {
-            reconnectTimer = null;
-            onFallbackRefresh();
-            connectSse();
-          }, 4000);
-        }
+      source.onerror = () => {
+        if (eventSource !== source) return;
+        source.close();
+        eventSource = null;
+        requestFallbackOnce();
+        scheduleReconnect();
       };
-    } catch {
-      // Fallback to manual/visibility refresh if SSE unavailable
-    }
+    } catch { requestFallbackOnce(); scheduleReconnect(); }
+  };
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === 'hidden') { clearReconnect(); closeSse(); }
+    else if (!eventSource) connectSse();
   };
 
   connectSse();
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 
   if (typeof BroadcastChannel !== 'undefined') {
     try {
@@ -144,12 +159,9 @@ export function subscribeToBannerUpdates(
 
   return () => {
     closed = true;
-    if (reconnectTimer !== null) {
-      window.clearTimeout(reconnectTimer);
-    }
-    if (eventSource) {
-      eventSource.close();
-    }
+    clearReconnect();
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+    closeSse();
     if (channel) {
       channel.close();
     }
