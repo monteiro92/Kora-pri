@@ -9,7 +9,7 @@
     "build": "vite build",
     "postinstall": "vite build",
     "preview": "vite preview",
-    "start": "NODE_ENV=production node --import tsx server.ts",
+    "start": "NODE_ENV=production node server.js",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit"
   },
@@ -46,5 +46,8 @@
   },
   "overrides": {
     "@grpc/grpc-js": "^1.14.5"
+  },
+  "engines": {
+    "node": ">=24.12.0"
   }
 }
